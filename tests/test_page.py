@@ -16,7 +16,7 @@ with sync_playwright() as p:
         g.on("pageerror", lambda e: err.append(str(e))); g.route("**api.analysis-royale**", lambda r: r.abort()); g.route("**fonts.g*/**", lambda r: r.abort())
         g.goto(U + os.environ.get("QUERY", "?p=YP9GLURRP")); g.wait_for_selector("#ntop:visible")
         for m in ("", "Ranqueada", "Troféus"):
-            for n in ("s", "7", ""):
+            for n in ("s", "t", ""):
                 g.click(f'#fm [data-k="{m}"]'); g.click(f'#per [data-n="{n}"]')
                 if w == 390: print(m or "Geral", n or "tudo", g.inner_text("#wr") if g.is_visible("#main") else "vazio", g.inner_text("#rc").strip())
                 for h in ("partidas", "cartas", "decks", "tops", "resumo"):

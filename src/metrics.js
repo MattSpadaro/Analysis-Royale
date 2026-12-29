@@ -56,7 +56,9 @@ function byDeck(a){const m={};a.forEach(b=>(m[b.deck]??=[]).push(b));
 
 // Geral = ranqueada + troféus (e partidas antigas sem modo conhecido)
 const byMode=(a,m)=>a.filter(b=>m?b.m===m:!b.m||b.m==='Ranqueada'||b.m==='Troféus');
-const byPeriod=(a,p,now=Date.now())=>p==='s'?lastSession(a):p==='7'?a.filter(b=>now-b.ts<7*864e5):a;
+const byPeriod=(a,p,now=Date.now())=>p==='s'?lastSession(a):p==='t'?a.filter(b=>b.ts>=seasonStart(now)):a;
+// temporada: começa na primeira segunda-feira do mês, perto das 9h UTC
+function seasonStart(now){const f=(y,m)=>{const d=new Date(Date.UTC(y,m,1,9));return d.setUTCDate(1+(8-d.getUTCDay())%7)},d=new Date(now),y=d.getUTCFullYear(),m=d.getUTCMonth(),s=f(y,m);return now>=s?s:f(y,m-1)}
 // mesmo deck separado pela combinação de evolução e herói usada
 function byEvo(a){const g={};a.filter(b=>b.me).forEach(b=>(g[Object.entries(b.me).sort().join(';')]??=[]).push(b));
   return Object.values(g).map(x=>({me:x[0].me,list:x,...rec(x)})).sort((p,q)=>q.n-p.n)}
@@ -90,11 +92,11 @@ function compare(yes,all,total=layers(all)){
 // Muitos testes de uma vez acham coincidências: Benjamini-Hochberg segura isso em 10%.
 function judge(L){const s=[...L].sort((x,y)=>x.p-y.p);let cut=0;s.forEach((x,i)=>{if(x.p<=.1*(i+1)/s.length)cut=i+1});
   s.forEach((x,i)=>{x.real=i<cut&&(x.yes.r-x.no.r)*x.diff>0;x.state=x.real?(x.diff>0?'bom':'ruim'):x.conf>=1?'nada':'cedo'});return L}
-function analyze(a){
+function analyze(a,min=5){
   const tot=layers(a),L=[];
   for(const q of FEATS){const pool=[],yes=[];for(const b of a){const v=q.f(b);if(v==null)continue;pool.push(b);if(v)yes.push(b)}
     if(yes.length&&yes.length<pool.length)L.push({...q,list:yes,rest:pool,...compare(yes,pool)})}
-  for(const c of byCard(a))if(c.n>=5&&c.n<a.length)L.push({id:c.id,ehCarta:true,par:['Rival com '+(CARDS[c.id]?.[2]||'ela'),'Rival sem'],fr:['Quando o rival tem '+(CARDS[c.id]?.[2]||'essa carta')+' no deck','Quando ele não tem'],fase:'rival',nome:'Contra '+(CARDS[c.id]?.[2]||'Carta '+c.id),txt:'contra '+(CARDS[c.id]?.[2]||'Carta '+c.id),grupo:'carta',card:i=>i===c.id,list:c.list,rest:a,...compare(c.list,a,tot)});
+  for(const c of byCard(a))if(c.n>=min&&c.n<a.length)L.push({id:c.id,ehCarta:true,par:['Rival com '+(CARDS[c.id]?.[2]||'ela'),'Rival sem ela'],fr:['Quando o rival tem '+(CARDS[c.id]?.[2]||'essa carta')+' no deck','Quando ele não tem'],fase:'rival',nome:'Contra '+(CARDS[c.id]?.[2]||'Carta '+c.id),txt:'contra '+(CARDS[c.id]?.[2]||'Carta '+c.id),grupo:'carta',card:i=>i===c.id,list:c.list,rest:a,...compare(c.list,a,tot)});
   return judge(L);
 }
 // O que mais separa vitória de derrota antes de a partida começar. "Durante" fica fora: perder também faz vazar.
