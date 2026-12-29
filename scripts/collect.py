@@ -84,6 +84,10 @@ def compact(b):
             out[k] = v
     if op.get("startingTrophies") is not None:
         out["otr"] = op["startingTrophies"]
+    for k, p in (("tw", me), ("otw", op)):
+        if p.get("kingTowerHitPoints") is not None:
+            # vida de cada torre de pé: [Rei, princesas...]
+            out[k] = [p["kingTowerHitPoints"], *(p.get("princessTowersHitPoints") or [])]
     for k, p in (("nv", me), ("onv", op)):
         if all(c.get("level") and c.get("maxLevel") for c in p["cards"]):
             # nível médio como o jogo mostra: toda carta no máximo vira 16
@@ -182,7 +186,7 @@ def tops():
         for b in battles:
             x = compact(b) if b.get("type") == "pathOfLegend" else None
             if x:
-                new.append({**x, "p": name, "g": groups})
+                new.append({**{k: v for k, v in x.items() if k not in ("ot", "og", "ob", "otr", "tw", "otw")}, "p": name, "g": groups})
         time.sleep(0.15)
     if not new:
         raise SystemExit("Nenhuma partida de top coletada")

@@ -6,7 +6,7 @@ const ACTIVE = 45 * 864e5; // para de acompanhar contas que ninguém abre há 45
 const NEW_PER_DAY = 300;   // freio contra abuso
 const MAX_ROWS = 5000;
 const CAREER = 6 * 36e5;   // a carreira muda devagar
-const FORMAT = 2;          // suba quando compact() ganhar campos: regrava as partidas que o jogo ainda informa
+const FORMAT = 3;          // suba quando compact() ganhar campos: regrava as partidas que o jogo ainda informa
 const HEAD = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
 const json = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: HEAD });
 

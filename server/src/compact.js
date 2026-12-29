@@ -13,6 +13,8 @@ export function expand(b) {
 const side = p => ({
   c: p.crowns,
   hp: (p.kingTowerHitPoints || 0) + (p.princessTowersHitPoints || []).reduce((a, x) => a + x, 0),
+  // vida de cada torre de pé: [Rei, princesas...]
+  tw: p.kingTowerHitPoints == null ? null : [p.kingTowerHitPoints, ...(p.princessTowersHitPoints || [])],
   lk: p.elixirLeaked == null ? null : Math.round(p.elixirLeaked * 10) / 10,
   d: p.cards.map(c => c.id),
   // nível médio como o jogo mostra: toda carta no máximo vira 16
@@ -35,6 +37,8 @@ export function compact(b) {
   if (op.clan?.name) out.og = op.clan.name;
   if (op.clan?.badgeId) out.ob = op.clan.badgeId;
   if (op.startingTrophies != null) out.otr = op.startingTrophies;
+  if (x.tw) out.tw = x.tw;
+  if (y.tw) out.otw = y.tw;
   if (x.nv != null) out.nv = x.nv;
   if (y.nv != null) out.onv = y.nv;
   return out;
