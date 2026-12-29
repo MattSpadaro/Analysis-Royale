@@ -217,6 +217,17 @@ def cards():
     print("Tipos de arte:", sorted({k for c in d["items"] for k in c.get("iconUrls") or {}}))
     (DATA / "cards.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf8")
     print(f"Cartas: {len(out)}")
+    # a imagem de compartilhar não consegue usar arte do site do jogo; carta fora da folha do app ganha cópia aqui
+    have = json.loads((pathlib.Path(__file__).parent.parent / "src/sprite.json").read_text("utf8"))["m"]
+    (DATA / "arte").mkdir(exist_ok=True)
+    for i, c in out.items():
+        for v, url in enumerate(c[2:]):
+            f = DATA / "arte" / f"{i}-{v}.png"
+            if isinstance(url, str) and str(i) not in have and not f.exists():
+                try:
+                    f.write_bytes(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=20).read())
+                except OSError as e:
+                    print("Arte não veio:", c[0], e)
 
 
 if __name__ == "__main__":

@@ -132,3 +132,12 @@ const tiebreak=b=>!!b.tw&&!!b.otw&&Math.abs(b.c-b.oc)===1&&b.tw[0]===b.otw[0]&&!
 function damage(tw,b,nv){if(!tw||!(nv>=15))return null;const f=KING.indexOf(tw[0])===1?1:0,dr=tiebreak(b)?KING[0]-tw[0]:0,up=[1,2].filter(i=>tw[i]>0).length;return KING[f]+2*PRIN[f]-tw.reduce((a,x)=>a+x,0)-dr*(1+up)}
 const robbed=b=>{const a=damage(b.otw,b,b.onv),z=damage(b.tw,b,b.nv);return!b.win&&a!=null&&z!=null&&a-z>=1500?[a,z]:null};
 function endings(a){const f=w=>{const g=[[],[],[]];for(const b of a)if(b.tw&&b.win===w)g[ending(b)].push(b);return g};return{win:f(true),loss:f(false),n:a.filter(b=>b.tw).length,tie:a.filter(tiebreak),rob:a.filter(robbed)}}
+
+// Reencontros: rivais que apareceram mais de uma vez, em qualquer modo. As rodadas de um mesmo duelo são um encontro só.
+function reencontros(a,cla,tags=[]){const m=new Map();
+  for(const b of a){delete b.enc;if(!b.ot&&b.m!=='Amistosa')continue;const id=b.ot||'nome:'+b.o,g=m.get(id)||[],u=g.at(-1);if(!g.length)m.set(id,g);
+    if(u&&b.m==='Duelo'&&u.L[0].m==='Duelo'&&b.ts-u.L.at(-1).ts<=36e5)u.L.push(b);else g.push({L:[b]})}
+  const out=[];for(const [id,g] of m){if(g.length<2)continue;const L=g.flatMap(x=>x.L),b=L.at(-1);let w=0;
+    g.forEach((x,i)=>{const v=x.L.filter(b=>b.win).length;x.win=v*2>x.L.length;if(x.win)w++;for(const q of x.L)q.enc=[i+1,id]});
+    out.push({id,o:b.o,og:b.og,ob:b.ob,n:g.length,w,l:g.length-w,L,amigo:!!cla&&b.og===cla||tags.includes(b.ot)||L.some(q=>q.m==='Amistosa')})}
+  return out.sort((x,y)=>y.amigo-x.amigo||y.n-x.n||y.L.at(-1).ts-x.L.at(-1).ts)}

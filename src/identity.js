@@ -12,20 +12,23 @@ const flag=(seed,badge,anos=0)=>{const {base,peca,d}=colors(seed),id='f'+fid++,n
 const um=(L,seed)=>L[hash(seed)%L.length];
 // Vexames: cada um só entra se for verdade nos dados de quem está na tela. Do pior para o mais leve.
 // t: frase; big: número da imagem; card: carta da imagem; bom: não é derrota, então não sai em vermelho
-function vexames(a,c){const V=[],add=(ok,t,big,card,bom)=>{if(ok)V.push({t,big,card,bom})},r=rec(a),s=streaks(a),D=a.filter(b=>!b.win),G=a.filter(b=>b.win),e=endings(a),max=(L,f)=>L.reduce((m,b)=>!m||f(b)>f(m)?b:m,null),sum=(L,f)=>L.reduce((t,b)=>t+f(b),0),vdt=(w,l)=>`${w}V ${l}D`,clean=n=>[...String(n)].slice(0,24).join('');
-  const dorme=max(D.filter(b=>num(b.olk)&&b.olk>LARGOU),b=>b.olk);add(dorme,dorme&&`${clean(dorme.o)} jogou ${f1(dorme.olk)} de elixir fora e te ganhou mesmo assim. Ele nem tava olhando pra tela.`,dorme&&f1(dorme.olk));
-  const quase=max(D.filter(b=>b.otw&&ending(b)===0),b=>-weak(b.otw));add(quase,quase&&`Perdeu pra ${clean(quase.o)} com a torre dele em ${k(weak(quase.otw))} de vida. Um espirro resolvia.`,quase&&k(weak(quase.otw)));
+function vexames(a,c,RV=[]){const V=[],add=(ok,t,big,card,bom)=>{if(ok)V.push({t,big,card,bom})},r=rec(a),s=streaks(a),D=a.filter(b=>!b.win),G=a.filter(b=>b.win),e=endings(a),max=(L,f)=>L.reduce((m,b)=>!m||f(b)>f(m)?b:m,null),sum=(L,f)=>L.reduce((t,b)=>t+f(b),0),vdt=(w,l)=>`${w}V ${l}D`;
+  // nome de rival só entra se vocês já se enfrentaram mais de uma vez; de quem passou uma vez ninguém lembra
+  for(const x of RV.slice(0,3))V.push({t:zoaRival(x),big:`${x.w}–${x.l}`,rv:x,bom:x.w>=x.l});
+  const dorme=max(D.filter(b=>num(b.olk)&&b.olk>LARGOU),b=>b.olk);add(dorme,dorme&&`O rival jogou ${f1(dorme.olk)} de elixir fora, largado, e você perdeu mesmo assim.`,dorme&&f1(dorme.olk));
+  const quase=max(D.filter(b=>b.otw&&ending(b)===0),b=>-weak(b.otw));add(quase,quase&&`Perdeu com a torre do cara em ${k(weak(quase.otw))} de vida. Um espirro resolvia.`,quase&&k(weak(quase.otw)));
+  const ses=lastSession(a),sr=rec(ses);add(ses.length>=4&&sr.l>sr.w,`Última sessão: ${vdt(sr.w,sr.l)}. Dava pra ter parado bem antes.`,vdt(sr.w,sr.l));
+  const DK=byDeck(a).filter(d=>d.n>=5),dp=DK.length>1&&DK.reduce((m,d)=>d.r<m.r?d:m);add(dp&&dp.r<.45,dp&&`Com ${names[dp.key]||'um dos seus decks'} você faz ${vdt(dp.w,dp.l)}. E continua escolhendo ele.`,dp&&vdt(dp.w,dp.l),dp&&mainCard(dp.ids));
   const M={};for(const b of a)if(b.arq)(M[b.arq]??=[]).push(b);const car=Object.entries(M).map(([i,L])=>({i:+i,...rec(L)})).filter(x=>x.n>=3&&x.l>x.w).sort((x,y)=>(y.l-y.w)-(x.l-x.w))[0];
   if(car){const n=nm(car.i),x=vdt(car.w,car.l);add(1,`${n} aparece e você já sabe o final. ${x}.`,x,car.i);add(c.cargo==='leader'&&c.cla,`Líder do ${c.cla}. Contra ${n}, ${x}. Que exemplo pra tropa.`,x,car.i);add(c.cargo==='coLeader'&&c.cla,`Colíder do ${c.cla}. Contra ${n}, ${x}. Ainda bem que não é o líder.`,x,car.i)}
   const pior=byCard(a).filter(x=>x.n>=4&&x.l/x.n>=.6&&x.id!==car?.i).sort((x,y)=>y.l/y.n-x.l/x.n||y.n-x.n);
   if(pior[0]){const x=pior[0];add(1,`${nm(x.id)}: ${pl(x.l,'derrota','derrotas')} em ${x.n}. O rival nem precisa jogar a carta, é só mostrar.`,vdt(x.w,x.l),x.id)}
   if(pior[1]){const x=pior[1];add(1,`Tem gente com medo de altura. Você tem de ${nm(x.id)}: ${vdt(x.w,x.l)}.`,vdt(x.w,x.l),x.id)}
-  const surra=D.filter(b=>b.oc===3&&!b.c).at(-1);add(surra,surra&&`Tomou 3 a 0 de ${clean(surra.o)}. Ele nem lembra. Você lembra.`,'0–3');
   const tres=D.filter(b=>b.oc===3).length;add(tres>=2,`Levou três coroas ${tres} vezes. Nem o Rei ficou pra ver.`,`${tres}x`);
   const rb=e.rob.at(-1),R=rb&&robbed(rb);add(R,R&&`Tirou ${k(R[0])} de vida, tomou só ${k(R[1])} e perdeu mesmo assim. Isso não é azar, é dom.`,R&&k(R[0]));
-  const menor=max(D.filter(b=>num(b.tr)&&num(b.otr)&&b.tr-b.otr>=100),b=>b.tr-b.otr);add(menor,menor&&`Perdeu pra ${clean(menor.o)}, que tinha ${k(menor.tr-menor.otr)} troféus a menos. Ele printou.`,menor&&'−'+k(menor.tr-menor.otr));
-  const niv=D.filter(b=>num(b.nv)&&num(b.onv)&&b.nv-b.onv>=.5);add(niv.length,niv.length===1?`Perdeu pra ${clean(niv[0]?.o)} com cartas de nível maior que as dele. Nem com vantagem.`:`${niv.length} derrotas com cartas de nível maior que as do rival. Nem com vantagem.`,`${niv.length}x`);
-  const tur=D.filter(b=>{const t=towers(b.otw);return t&&t.every(x=>x>=.999)}).at(-1);add(tur,tur&&`Contra ${clean(tur.o)}, você não arranhou uma torre. Foi a passeio.`,'0');
+  const menor=max(D.filter(b=>num(b.tr)&&num(b.otr)&&b.tr-b.otr>=100),b=>b.tr-b.otr);add(menor,menor&&`Perdeu pra um cara com ${k(menor.tr-menor.otr)} troféus a menos. Ele deve ter printado.`,menor&&'−'+k(menor.tr-menor.otr));
+  const niv=D.filter(b=>num(b.nv)&&num(b.onv)&&b.nv-b.onv>=.5);add(niv.length,niv.length===1?'Já perdeu com cartas de nível maior que as do rival. Nem com vantagem.':`${niv.length} derrotas com cartas de nível maior que as do rival. Nem com vantagem.`,`${niv.length}x`);
+  const tur=D.filter(b=>{const t=towers(b.otw);return t&&t.every(x=>x>=.999)}).length;add(tur,tur===1?'Teve derrota em que você não arranhou uma torre. Foi a passeio.':`${tur} derrotas sem arranhar uma torre. Foi a passeio.`,`${tur}x`);
   add(s.now<=-2,`${-s.now} derrotas seguidas neste exato momento. Fecha o app. O outro.`,`${-s.now}D`);
   add(s.worst>=3&&s.now>-2,`Já perdeu ${s.worst} seguidas. E em cada uma pensou: "agora vai".`,`${s.worst}D`);
   const lix=max(a.filter(b=>num(b.lk)&&b.lk>LARGOU),b=>b.lk);add(lix,lix&&`Jogou ${f1(lix.lk)} de elixir fora numa partida só. Dava ${Math.floor(lix.lk/4)} Corredores. Não saiu nenhum.`,lix&&f1(lix.lk),26000021);
@@ -69,3 +72,10 @@ function zoaPartida(b){const p=b.o+b.t,e=ending(b),me=towers(b.tw),he=towers(b.o
   if(b.oc===3&&!b.c)return um(['Três coroas na cabeça. Essa eu fingiria que não vi.','Foi rápido e doeu. Três coroas.'],p);const r=robbed(b);if(r)return`Você tirou ${k(r[0])} de vida, ele tirou ${k(r[1])}. E ele ganhou. Clash.`;if(e===0)return`${tiebreak(b)?'Perdeu no desempate. ':''}A torre dele ficou com ${k(weak(b.otw))} de vida. Faltou um tiquinho. Sempre falta.`;if(intact(he))return'Não encostou numa torre dele. Foi só assistir.';if(num(b.lk)&&b.lk>LARGOU)return`Vazou ${f1(b.lk)} de elixir. Foi buscar água e não voltou.`;if(num(b.lk)&&num(b.olk)&&b.lk>=5&&b.lk>b.olk)return`Vazou ${f1(b.lk)} de elixir. Dava pra outro deck.`;if(b.c)return`Derrubou ${b.c===1?'uma':'duas'}, perdeu mais. Matemática cruel.`;return um(['Aconteceu. De novo.','O rival agradece os troféus.'],p)}
 // mudança de aproveitamento de antes para depois de um balanceamento
 function zoaPatch(a,z,k,own){const d=Math.round((z.r-a.r)*100),few=Math.min(a.n,z.n)<8?' Com tão pouca partida, ainda é só pista.':'';if(Math.abs(d)<5)return'Mudaram a carta e pra você não mudou nada.'+few;const up=d>0,t=`Desde então você ganha ${Math.abs(d)} pontos ${up?'a mais':'a menos'}.`;return t+(own?up?k<0?' Enfraqueceram e você melhorou. Explica essa.':' Agradece à Supercell.':k>0?' Fortaleceram a sua carta e você piorou. Parabéns.':' Tiraram a sua muleta.':up?' Obrigado pelo presente, Supercell.':' Pode xingar o balanceamento.')+few}
+
+// quem você já enfrentou mais de uma vez
+const zoaRival=x=>{const o=[...String(x.o)].slice(0,18).join('').trim().replace(/ /g,'\u00a0'),{w,l,n}=x,v=n===2?'duas vezes':n+' vezes',p=w>l?`${w} a ${l}`:`${l} a ${w}`,s=x.id+n;
+  if(x.amigo)return w>l?um([`${o} é da casa e apanha igual: ${p} pra você. Manda isso no clã.`,`${p} em cima de ${o}. Amizade é amizade, torre à parte.`],s):l>w?um([`${o} é da casa e manda em você: ${p}. Constrangedor no chat.`,`${p} pra ${o}. E você ainda vai ter que ver ele no clã amanhã.`],s):`${o} e você: ${p}. O clã inteiro esperando o desempate.`;
+  if(!w)return um([`Encontrou ${o} ${v} e perdeu todas. Já pode chamar de pai.`,`${o} te achou ${v}. Ganhou todas. Coincidência é que não é.`],s);
+  if(!l)return um([`${o} cruzou com você ${v} e não levou uma. Freguês.`,`Enfrentou ${o} ${v}. Ganhou todas. Ele já te reconhece pelo medo.`],s);
+  return w>l?`${o} insiste em voltar: ${p} pra você.`:l>w?`${o} de novo. ${p} pra ele. Virou rotina.`:`${o} e você: ${p}. Isso pede desempate.`};

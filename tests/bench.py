@@ -28,7 +28,7 @@ with sync_playwright() as p:
     cd = c.new_cdp_session(g); cd.send("Emulation.setCPUThrottlingRate", {"rate": 4})
     cd.send("Network.enable"); cd.send("Network.emulateNetworkConditions", {"offline": False, "latency": 150, "downloadThroughput": 1.6e6 / 8 * 5, "uploadThroughput": 1e6})
     for n in ("primeira abertura", "segunda abertura"):
-        g.goto(U + "?p=2PP", wait_until="commit"); g.wait_for_selector("#main:visible", timeout=120000); print(n, g.evaluate("window.aberta"), "ms")
+        g.goto(U + "?p=2PP", wait_until="commit"); g.wait_for_selector("#wr:visible", timeout=120000); print(n, g.evaluate("window.aberta"), "ms")
         g.wait_for_selector("#ntop:visible", timeout=120000); g.wait_for_timeout(2500)
     for h in ("partidas", "cartas", "decks", "tops", "resumo"):
         print(h, g.evaluate("""h=>new Promise(r=>{const t=performance.now();location.hash=h;addEventListener('hashchange',()=>{document.body.offsetHeight;setTimeout(()=>r(Math.round(performance.now()-t)+' ms'))},{once:true})})""", h))
