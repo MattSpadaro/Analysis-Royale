@@ -30,6 +30,7 @@ try {
   let [s, b, h] = await get('/p/%23yp9glurrp'); assert.equal(s, 200); assert.equal(h.get('access-control-allow-origin'), '*');
   assert.equal(b.nome, 'eu "aspas"'); assert.equal(b.battles.length, 5); assert.deepEqual(b.battles[0], py[0]);
   await get('/p/YP9GLURRP'); assert.equal(calls, 1, 'dentro de 1 minuto não consulta de novo');
+  assert.deepEqual((await get('/p/YP9GLURRP?depois=20261229T090000.000Z'))[1].battles.map(b => b.t.slice(9, 11)), ['10', '09']); assert.equal((await get('/p/YP9GLURRP?depois=x'))[0], 400);
   assert.equal((await get('/p/999'))[0], 404); assert.equal((await get('/p/abc!'))[0], 400); assert.equal((await get('/p/' + encodeURIComponent("Y' OR 1=1")))[0], 400);
   data = []; assert.equal((await get('/p/888'))[0], 404); data = LOG;
   down = true; assert.equal((await get('/p/PPP'))[0], 502); down = false;

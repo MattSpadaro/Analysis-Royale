@@ -13,7 +13,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(args=["--no-proxy-server"]); err = []
     for w, th in ((390, "dark"), (360, "light")):
         g = b.new_context(viewport=dict(width=w, height=800), color_scheme=th, timezone_id="America/Sao_Paulo", locale="pt-BR").new_page()
-        g.on("pageerror", lambda e: err.append(str(e))); g.route("**/data/config.json", lambda r: r.fulfill(json={"api": ""})); g.route("**fonts.g*/**", lambda r: r.abort())
+        g.on("pageerror", lambda e: err.append(str(e))); g.route("**api.analysis-royale**", lambda r: r.abort()); g.route("**fonts.g*/**", lambda r: r.abort())
         g.goto(U + os.environ.get("QUERY", "?p=YP9GLURRP")); g.wait_for_selector("#ntop:visible")
         for m in ("", "Ranqueada", "Troféus"):
             for n in ("s", "7", ""):
@@ -30,6 +30,6 @@ with sync_playwright() as p:
             g.evaluate("location.hash='partidas'"); g.wait_for_timeout(100); g.click(".mt >> nth=5"); g.wait_for_timeout(300); g.screenshot(path=str(OUT / "folha.png")); g.click("#shx"); g.wait_for_timeout(300)
             g.click("#acc"); g.wait_for_timeout(300); g.screenshot(path=str(OUT / "contas.png")); g.click("#shx"); g.wait_for_timeout(300)
             g.click("#how"); g.wait_for_timeout(300); g.screenshot(path=str(OUT / "como.png"))
-    g.goto(U + "?p=NAOTEM"); g.wait_for_timeout(300); assert "ainda não tem partidas" in g.inner_text("#none")
+    g.goto(U + "?p=2PP"); g.wait_for_selector("#hi:visible"); assert "Sem conexão" in g.inner_text("#hi [role=alert]")
     assert not err, err
 print("OK")

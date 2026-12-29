@@ -31,7 +31,9 @@ async function collect(env, tag, now) {
     return null;
   }
   const nome = log.find(b => b.team?.length === 1)?.team[0].name ?? null;
-  const rows = log.flatMap(expand).map(compact).filter(Boolean);
+  // grava só o que é novo
+  const { t: last } = await env.DB.prepare('SELECT max(t) t FROM battles WHERE tag=?').bind(tag).first();
+  const rows = log.flatMap(expand).map(compact).filter(b => b && (!last || b.t >= last));
   const put = env.DB.prepare('INSERT OR IGNORE INTO battles VALUES(?,?,?,?,?)');
   await env.DB.batch([
     env.DB.prepare('INSERT INTO accounts VALUES(?1,?2,?3,?3,?3) ON CONFLICT(tag) DO UPDATE SET nome=coalesce(?2,nome), checked=?3').bind(tag, nome, now),
@@ -40,7 +42,7 @@ async function collect(env, tag, now) {
   return true;
 }
 
-async function player(env, tag) {
+async function player(env, tag, since) {
   const now = Date.now(), db = env.DB;
   let acc = await db.prepare('SELECT * FROM accounts WHERE tag=?').bind(tag).first(), warn;
   if (!acc) {
@@ -57,14 +59,14 @@ async function player(env, tag) {
     acc = await db.prepare('SELECT * FROM accounts WHERE tag=?').bind(tag).first();
   }
   await db.prepare('UPDATE accounts SET seen=? WHERE tag=?').bind(now, tag).run();
-  const { results } = await db.prepare('SELECT j FROM battles WHERE tag=? ORDER BY t DESC, n DESC LIMIT ?').bind(tag, MAX_ROWS).all();
+  const { results } = await db.prepare('SELECT j FROM battles WHERE tag=? AND t>=? ORDER BY t DESC, n DESC LIMIT ?').bind(tag, since, MAX_ROWS).all();
   // junta os textos prontos, sem reprocessar cada partida
   return json(`{"tag":"${tag}","nome":${JSON.stringify(acc.nome || '#' + tag)},"at":"${new Date(acc.checked).toISOString()}"${warn ? ',"atrasado":true' : ''},"battles":[${results.map(r => r.j).join(',')}]}`);
 }
 
 export default {
   async fetch(req, env) {
-    const path = new URL(req.url).pathname;
+    const { pathname: path, searchParams } = new URL(req.url);
     if (path === '/chave' && req.method === 'POST') {
       await setup(env.DB);
       const s = await saveKey(req, env);
@@ -83,7 +85,10 @@ export default {
     const tag = decodeURIComponent(path.match(/^\/p\/([^/]{1,40})$/)?.[1] || '').replace(/^#/, '').toUpperCase().replace(/O/g, '0');
     if (!/^[0289PYLQGRJCUV]{3,14}$/.test(tag)) return json({ erro: 'Tag inválida.' }, 400);
     await setup(env.DB);
-    return player(env, tag);
+    // ?depois=20261229T100000.000Z devolve só dali em diante
+    const since = searchParams.get('depois') || '';
+    if (!/^(\d{8}T\d{6}\.\d{3}Z)?$/.test(since)) return json({ erro: 'Data inválida.' }, 400);
+    return player(env, tag, since);
   },
   // a cada minuto, atualiza as 2 contas há mais tempo sem busca
   async scheduled(_, env) {
