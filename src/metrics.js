@@ -5,18 +5,26 @@ const mean=a=>{let s=0,n=0;for(const x of a)if(typeof x==='number'){s+=x;n++}ret
 const score=(n,w)=>({n,w,l:n-w,r:n?w/n:null}),rec=a=>score(a.length,wins(a));
 const dkey=d=>[...d].sort((a,b)=>a-b).join('-');
 const avgCost=d=>mean(d.map(i=>CARDS[i]?.[1]));
+// carta principal: a primeira desta lista que o deck tiver. As que mandam no plano do deck vêm antes das que só acompanham.
+const MAIN=[27000008,27000002,26000009,26000029,26000067,26000085,26000060,26000003,26000024,26000028,28000010,26000006,26000059,26000051,26000021,27000013,28000004,26000107,26000036,26000058,26000032,26000056,26000047,26000055,26000004,26000033];
+const mainCard=d=>MAIN.find(i=>d.includes(i))||0;
+// mesmo deck com até 2 cartas trocadas e a mesma principal é a mesma família
+function families(a){const m=new Map(),L=[];for(const b of a){const x=m.get(b.deck);if(x)x.n++;else m.set(b.deck,{k:b.deck,ids:b.md,n:1})}
+  for(const d of [...m.values()].sort((p,q)=>q.n-p.n)){const g=L.find(l=>mainCard(l.ids)===mainCard(d.ids)&&d.ids.filter(i=>l.ids.includes(i)).length>=6);if(g)d.f=g.k;else{d.f=d.k;L.push(d)}}
+  for(const b of a)b.fam=m.get(b.deck).f}
 function merge(docs){
   const seen=new Map(),out=[];
   for(const d of [...docs].sort((a,b)=>String(a.at).localeCompare(String(b.at))))
     for(const b of [...(d.battles||[])].reverse()){
       if(!Array.isArray(b.md)||!Array.isArray(b.od))continue;
       const k=[b.o,b.hp,b.ohp,dkey(b.od)].join('|');
-      const n={...b,m:b.m==='Estrada'?'Troféus':b.m,win:b.c>b.oc,deck:dkey(b.md),ts:ms(b.t),ac:avgCost(b.od)};
+      const n={...b,m:b.m==='Estrada'?'Troféus':b.m,win:b.c>b.oc,deck:dkey(b.md),ts:ms(b.t),ac:avgCost(b.od),arq:mainCard(b.od)};
       // mesma partida só se o horário bater (ou faltar em uma das duas)
       const L=seen.get(k)||[],old=L.find(x=>!x.t||!b.t||x.t===b.t&&(x.n||0)===(b.n||0));
       if(old){Object.assign(old,b.t?n:{...n,...old});continue}
       L.push(n);seen.set(k,L);out.push(n);
     }
+  families(out);
   // sem horário = mais antigas; o resto em ordem de jogo
   return out.map((b,i)=>[b,i]).sort(([a,i],[b,j])=>(a.t||'').localeCompare(b.t||'')||i-j).map(([b],i,A)=>{const p=i?A[i-1][0]:null,near=p&&b.ts-p.ts<=36e5;b.i=i;b.pos=b.t?near?(p.pos||1)+1:1:0;b.prev=near?p.win:null;return b});
 }
@@ -51,8 +59,12 @@ const FEATS=[
 ];
 function byCard(a){const m={};for(const b of a)for(const i of b.od)(m[i]??=[]).push(b);
   return Object.entries(m).map(([id,x])=>({id:+id,list:x,...rec(x)}))}
-function byDeck(a){const m={};a.forEach(b=>(m[b.deck]??=[]).push(b));
-  return Object.entries(m).map(([key,x])=>({key,ids:x[0].md,list:x,...rec(x),lk:mean(x.map(b=>b.lk))})).sort((p,q)=>q.n-p.n)}
+// um item por família; ids é a versão mais usada
+function byDeck(a){const m={};for(const b of a)(m[b.fam||b.deck]??=[]).push(b);
+  return Object.entries(m).map(([key,x])=>({key,ids:key.split('-').map(Number).sort((p,q)=>x[0].md.indexOf(p)-x[0].md.indexOf(q)),list:x,...rec(x),lk:mean(x.map(b=>b.lk))})).sort((p,q)=>q.n-p.n)}
+function byList(a){const m={};for(const b of a)(m[b.deck]??=[]).push(b);return Object.entries(m).map(([key,x])=>({key,ids:x[0].md,list:x,...rec(x)})).sort((p,q)=>q.n-p.n)}
+// dentro de um tipo de deck rival, quais cartas a mais mudam o seu resultado
+function company(a,main,min){return byCard(a).filter(c=>c.id!==main&&c.n>=min&&a.length-c.n>=min).map(c=>{const T=rec(a),y=score(c.n,c.w),n=score(T.n-c.n,T.w-c.w),d=y.r-n.r;return{id:c.id,list:c.list,yes:y,no:n,diff:d,...guess(d,y.n*n.n/T.n,(T.w+1)/(T.n+2))}}).sort((p,q)=>q.sure-p.sure)}
 
 // Geral = ranqueada + troféus (e partidas antigas sem modo conhecido)
 const byMode=(a,m)=>a.filter(b=>m?b.m===m:!b.m||b.m==='Ranqueada'||b.m==='Troféus');
@@ -73,7 +85,7 @@ const rolling=(a,n=10)=>a.slice(n-1).map((_,i)=>rate(a.slice(i,i+n)));
 
 // ---- comparação justa ----
 // Só entram partidas em que você usou o mesmo deck, no mesmo modo, com e sem o fator (Mantel-Haenszel).
-const layer=b=>b.deck+'|'+(b.m||''),layers=a=>{const m={};for(const b of a){const s=m[layer(b)]??=[0,0];s[0]+=b.win;s[1]++}return m};
+const layer=b=>(b.fam||b.deck)+'|'+(b.m||''),layers=a=>{const m={};for(const b of a){const s=m[layer(b)]??=[0,0];s[0]+=b.win;s[1]++}return m};
 const erfc=x=>{const t=1/(1+.3275911*x);return((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x)};
 // faixa onde o aproveitamento real deve estar, com 90% de confiança (Wilson)
 const range=(w,n,z=1.645)=>{if(!n)return[0,1];const c=(w+z*z/2)/(n+z*z),h=z*Math.sqrt(w*(n-w)/n+z*z/4)/(n+z*z);return[Math.max(0,c-h),Math.min(1,c+h)]};
