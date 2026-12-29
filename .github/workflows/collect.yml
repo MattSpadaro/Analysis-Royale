@@ -1,0 +1,27 @@
+name: Coletar partidas
+on:
+  schedule:
+    - cron: "17 */2 * * *"   # suas partidas, a cada 2 horas
+    - cron: "41 8 * * *"     # tops, 1 vez por dia
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: collect
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CR_TOKEN: ${{ secrets.CR_TOKEN }}
+      CR_TAG: YP9GLURRP
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/collect.py mine
+      - if: github.event_name == 'workflow_dispatch' || github.event.schedule == '41 8 * * *'
+        run: python3 scripts/collect.py tops
+      - name: Salvar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "Atualiza partidas" && git pull --rebase && git push)

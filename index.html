@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Raio-x das partidas</title>
+<meta name="claude:search" content="App de estatísticas de partidas de Clash Royale com quatro abas: resumo, partidas, cartas e decks. Mostra a curva de forma, fatores que mais mudam o resultado, elixir vazado, desempenho contra cada carta e detalhe de cada partida. Visual sóbrio de app esportivo, claro ou escuro; parecido com StatsRoyale ou RoyaleAPI.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f0f0f2,#101113);--sf:light-dark(#fff,#1b1c1f);--ink:light-dark(#171a21,#f1f3f7);--mut:light-dark(#5d6068,#a4a7b0);--ln:light-dark(#e3e4e8,#2c2e33);--win:light-dark(#1f5fd6,#74a5ff);--los:light-dark(#c93a3a,#ff8b80);--elx:light-dark(#a02bb0,#df86ea);--off:light-dark(#e6e7eb,#292b30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,p{margin:0}h2{font-size:18px;font-weight:700}h3{font-size:16px;font-weight:600}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;text-align:start}
+:focus-visible{outline:2px solid var(--win);outline-offset:2px}
+.w{color:var(--win)}.l{color:var(--los)}.m{color:var(--mut);font-size:14px}
+.num{font-stretch:75%;font-weight:700;line-height:1}
+.wrap{max-width:1080px;margin:auto;padding:0 16px}
+.sf{background:var(--sf);border-radius:12px;padding:16px}.hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+.sw{display:flex;background:var(--off);border-radius:9px;padding:3px}.sw button{flex:1;min-height:38px;padding:0 12px;border-radius:7px;text-align:center;font-size:14px;font-weight:600;color:var(--mut);position:relative;white-space:nowrap}.sw button::after{content:"";position:absolute;inset:-3px 0}
+.sw [aria-pressed=true]{background:var(--sf);color:var(--ink)}
+svg{display:block;width:100%}svg text{fill:var(--mut);font:500 13px Archivo,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{padding-block:14px 12px}.id{display:flex;gap:12px;align-items:center}.av{width:48px;height:48px;border-radius:50%;background:#1f5fd6;color:#fff;display:grid;place-items:center;font-size:20px;flex:none}.top h1{font-size:22px;font-weight:800;line-height:1.15}
+.fl{display:flex;gap:8px;margin-top:12px}#fdeck{flex:1;height:44px;border-radius:9px;background:var(--off);padding:0 12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px}#fdn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fdeck svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.md{margin-top:10px;overflow-x:auto;scrollbar-width:none}.md[hidden]{display:none}.md button{flex:1 0 auto}#fcards{margin-top:10px}#fcards:empty{display:none}.fl .sw{flex:none}.fl .sw button{flex:none}
+</style>
+<header class="wrap top"><div class="id"><span class="av num" aria-hidden="true">DD</span><div><h1>DanDrimmic</h1><p class="m" id="upd">Abrindo partidas</p></div></div>
+<div class="fl"><button id="fdeck" aria-haspopup="dialog"><span id="fdn">Todos os decks</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+<div class="sw" id="per" role="group" aria-label="Período"><button data-n="10" aria-pressed="false">10</button><button data-n="20" aria-pressed="false">20</button><button data-n="0" aria-pressed="true">Todas</button></div></div><div id="fcards"></div><div class="sw md" id="fm" role="group" aria-label="Modo de jogo" hidden></div></header>
+<p class="wrap" id="none" hidden style="padding-block:40px;text-align:center">Nenhuma partida com esses filtros. Troque o deck, o modo ou o período.</p>
+<main class="wrap" id="main" hidden>
+<style>
+.view{display:grid;gap:12px}.view[hidden]{display:none}
+.hero{display:grid;gap:14px}.hl{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.hl .num{font-size:72px;letter-spacing:-.02em}.hl p{text-align:end}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 8px;text-align:center}.kp .num{display:block;font-size:26px;margin-bottom:5px}.kp .m{line-height:1.25;display:block}
+.lnk{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;gap:2px 10px;align-items:center;width:100%;min-height:48px;padding:10px 0;border-top:1px solid var(--ln);text-align:start}.lnk:first-child{border:0}.lnk>.num{font-size:22px}.lnk::after{content:"";width:8px;height:8px;border:solid var(--mut);border-width:2px 2px 0 0;transform:rotate(45deg);justify-self:center;grid-column:3;grid-row:1}.lnk .bb{grid-column:1/-1;height:8px;background:var(--off);border-radius:2px;margin-top:4px}.bb i{display:block;height:100%;border-radius:2px;background:var(--win)}.bb i.l{background:var(--los)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cmp button{background:var(--bg);border-radius:12px;padding:12px;text-align:center}.cmp .num{font-size:40px;display:block}.cmp .m{display:block;margin:4px 0 2px}#dg .gr{margin:10px 0 0}
+.fr{width:100%;display:flex;gap:3px;margin-bottom:8px}.fr{min-height:44px;align-items:center}.fr i{flex:1;max-width:34px;display:block;height:26px;border-radius:3px;background:var(--win)}.fr i.l{background:var(--los)}
+button.dmb{display:block;width:100%}.dmb{padding:12px 0;border-top:1px solid var(--ln)}.dmb:first-child{border:0;padding-top:0}.dmb:last-child{padding-bottom:0}.dmb div{display:flex;justify-content:space-between;gap:12px}
+.dmb svg{margin-top:6px}
+@media(min-width:820px){#v-resumo{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.hero{grid-column:1/-1}body{padding-bottom:32px}}
+</style>
+<section class="view" id="v-resumo">
+ <div class="sf hero"><div class="hl"><span class="num" id="wr"></span><p><b id="rc"></b><br><span class="m" id="tr"></span></p></div>
+ <svg id="form" height="170" role="img" aria-label="Saldo acumulado de vitórias menos derrotas"></svg></div>
+ <div class="sf" id="dg" hidden></div>
+<div class="sf" id="ev" hidden><div class="hd"><h2 id="ev-h"></h2></div><svg id="evo" height="150" role="img" aria-label="Aproveitamento a cada 10 partidas"></svg><p class="m" id="evn" style="margin-top:8px"></p></div>
+ <div class="sf" id="ls1" hidden></div>
+ <div class="sf"><div class="hd"><h2 id="mo-h"></h2></div><div id="mo"></div></div>
+ <div class="sf" id="lkb"><div class="hd"><h2 id="lk-h"></h2></div><div id="lk"></div><svg id="sct" height="230" role="img" aria-label="Elixir vazado por você e pelo rival em cada partida" style="margin-top:14px"></svg><p class="m" id="lkn" style="margin-top:8px"></p></div>
+ <div class="sf"><div class="hd"><h2 id="to-h"></h2></div><div id="to"></div></div>
+ <div class="sf"><div class="hd"><h2>Outros fatores</h2></div><div id="gp"></div><p class="m" id="gpn" style="margin-top:12px"></p></div>
+</section>
+<style>
+.mt{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px 12px;align-items:center;width:100%;padding:11px 16px;border-top:1px solid var(--ln);min-height:64px}.mt:first-child{border:0}
+.sc{font-size:22px;text-align:center;padding:9px 0;border-radius:7px;color:#fff;background:#1f5fd6}.sc.l{background:#c0392f;color:#fff}
+.mt b,.mt .m{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt b{font-weight:600}.mt .r{text-align:end}
+.mt .gr{grid-column:1/-1}.fit{padding:0;overflow:hidden}.btn{width:100%;min-height:48px;text-align:center;font-weight:600;color:var(--win);border-top:1px solid var(--ln)}
+</style>
+<section class="view" id="v-partidas" hidden><div class="sw" id="res" role="group" aria-label="Resultado"><button data-r="" aria-pressed="true">Todas</button><button data-r="w" aria-pressed="false">Vitórias</button><button data-r="l" aria-pressed="false">Derrotas</button></div><div class="sf fit" id="ls"></div></section>
+<style>
+#q{width:100%;height:44px;border:0;border-radius:9px;background:var(--sf);padding:0 14px;font-size:16px}#q::placeholder{color:var(--mut)}
+table{width:100%;border-collapse:collapse}th{font-size:14px;font-weight:500;color:var(--mut);text-align:end;padding:12px 3px 8px}th:first-child,td:first-child{text-align:start;padding-left:16px}th:last-child,td:last-child{padding-right:16px}
+td{border-top:1px solid var(--ln);padding:7px 3px;text-align:end;height:48px}td:first-child{font-weight:600}td .num{font-size:19px}
+.dv{display:inline-block;position:relative;width:34px;height:8px;background:var(--off);vertical-align:middle;border-radius:2px}.dv i{position:absolute;top:0;bottom:0}.dv::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mut)}
+</style>
+<section class="view" id="v-cartas" hidden><input id="q" type="search" placeholder="Buscar carta do rival" aria-label="Buscar carta do rival"><div class="sw" id="ord" role="group" aria-label="Ordem"><button data-o="bad" aria-pressed="true">Piores</button><button data-o="good" aria-pressed="false">Melhores</button><button data-o="n" aria-pressed="false">Mais vistas</button></div>
+<div class="sf fit"><table><thead><tr><th>Carta do rival</th><th>Resultado</th><th>%</th><th>Média</th></tr></thead><tbody id="cd"></tbody></table></div><p class="m" id="cdn"></p></section>
+<style>
+.dk .hd .num{font-size:40px}.gr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}.cc{position:relative;display:block;width:100%}.ct{display:block;aspect-ratio:108/130;background:url(cards.webp) 0 0/1200% auto no-repeat}.ct.tx{background:var(--off);border-radius:8px;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.1;font-weight:700;padding:4px;overflow:hidden}
+.un{display:block;text-align:center;font-size:14px;margin-top:3px;white-space:nowrap}.cc>b{position:absolute;left:-3px;top:-5px;min-width:26px;height:26px;padding:0 4px;border-radius:13px;background:#a02bb0;color:#fff;display:grid;place-items:center;font-size:17px;border:2px solid var(--sf)}
+.gr.s{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:0;max-width:380px}.gr.s .tx{font-size:0;border-radius:5px}.gr.s .tx::after{content:attr(aria-label);font-size:9px;overflow-wrap:anywhere}
+.nmc>.ct+*{overflow-wrap:anywhere}.nmc{font-weight:600;min-height:44px;display:flex;align-items:center;gap:10px}.nmc .ct{width:32px;flex:none}.nmc .tx{font-size:9px;border-radius:5px;padding:1px}
+.st{display:flex;gap:3px;flex-wrap:wrap}.st i{width:9px;height:18px;border-radius:2px;background:var(--win)}.st i.l{background:var(--los);height:9px;align-self:flex-end}
+.fx{display:flex;gap:24px;margin-top:14px}.fx b{display:block;font-size:20px}
+@media(min-width:820px){#v-decks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="view" id="v-decks" hidden></section>
+<style>.du{display:grid;grid-template-columns:1fr auto 1fr;gap:4px 10px;align-items:baseline;padding:11px 0;border-top:1px solid var(--ln)}.du:first-of-type{border:0}.du b{font-size:21px}.du b:last-child{text-align:end}@media(min-width:820px){#v-tops{grid-template-columns:repeat(2,minmax(0,1fr))}#v-tops>.sw,#v-tops>p{grid-column:1/-1}}</style>
+<section class="view" id="v-tops" hidden><div class="sw" id="tm" role="group" aria-label="Partidas dos tops"><button data-t="deck" aria-pressed="true">Seu deck</button><button data-t="mundo" aria-pressed="false">Mundo</button><button data-t="br" aria-pressed="false">Brasil</button><button data-t="meus" aria-pressed="false">Escolhidos</button></div><p class="m" id="tn"></p><div class="sf" id="t1"></div><div class="sf" id="t2"></div><div class="sf fit" id="t3"></div><div class="sf" id="t4"></div></section>
+<footer style="padding:24px 0 8px"><p class="m">Dados públicos do jogo, via StatsRoyale e API oficial. Ainda não mostra evolução, herói nem a posição das cartas. Este material não é oficial e não é endossado pela Supercell; veja a <a style="color:inherit" href="https://supercell.com/en/fan-content-policy/">Política de Conteúdo de Fãs</a>. Versão 0.7.0.</p></footer>
+</main>
+<style>
+nav a[hidden]{display:none}nav{position:fixed;inset:auto 0 0;background:var(--sf);border-top:1px solid var(--ln);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom,0px);z-index:2}
+nav a{display:grid;justify-items:center;gap:3px;padding:9px 0 8px;font-size:13px;font-weight:600;color:var(--mut);text-decoration:none}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}nav [aria-current]{color:var(--win)}
+@media(min-width:820px){nav{position:static;order:-1;max-width:1048px;margin:0 auto 12px;border:0;border-radius:12px}nav a{display:flex;justify-content:center;align-items:center;min-height:48px;font-size:15px}body{display:flex;flex-direction:column}.wrap{width:100%}.top{order:-2}}
+html.lk,html.lk body{overflow:hidden}html.lk body{position:fixed;inset-inline:0;width:100%}
+dialog{width:100%;max-width:560px;height:auto;max-height:92dvh;margin:auto auto 0;border:0;border-radius:18px 18px 0 0;background:var(--sf);color:var(--ink);padding:0;overflow:hidden;overscroll-behavior:contain}dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#000a}
+@media(min-width:820px){dialog{margin:auto;border-radius:18px;max-height:86dvh}}@media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.4}}}
+.sh{flex:none;position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;padding:14px 8px 6px;touch-action:none}.sh::before{content:"";position:absolute;top:7px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--mut);opacity:.5}.sh h2{text-align:center;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh h2:focus{outline:none}.sh button{width:44px;height:44px;display:grid;place-items:center}.sh svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.sh button[hidden]{display:block;visibility:hidden}
+.sb{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 16px calc(28px + env(safe-area-inset-bottom,0px))}.sb .mt{padding-inline:0}
+.pl{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;text-align:center;padding:4px 0 16px}.pl .num{font-size:52px}.pl b{overflow-wrap:anywhere}
+.pd{background:var(--bg);border-radius:14px;padding:14px;margin-top:14px}.pd .hd{margin:0}.pd .gr{margin:14px 0 0;gap:12px 10px}.pd .cc>b{border-color:var(--bg)}
+.op{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;width:100%;padding:14px;margin-top:10px;border-radius:14px;background:var(--bg);text-align:start;border:2px solid transparent}.op[aria-pressed=true]{border-color:var(--win)}.op .num{font-size:24px}.op .gr{grid-column:1/-1;max-width:none;gap:5px}@media(max-width:600px){.op .gr{grid-template-columns:repeat(8,minmax(0,1fr));margin-inline:-6px;gap:2px}}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--ln)}.vs b{font-size:20px}.vs b:nth-of-type(2){text-align:end}.vs .bt{grid-column:1/-1;display:flex;gap:3px;height:6px}.bt i{background:var(--win);border-radius:2px}.bt i+i{background:var(--los)}
+</style>
+<nav aria-label="Seções"><a href="#resumo"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9M3 21h18"/></svg>Resumo</a><a href="#partidas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Partidas</a><a href="#cartas"><svg viewBox="0 0 24 24"><path d="M4 5h9v14H4zM16 6l4 1-3 12"/></svg>Cartas</a><a href="#decks"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Decks</a><a href="#tops" id="ntop" hidden><svg viewBox="0 0 24 24"><path d="M4 18V7l5 5 3-7 3 7 5-5v11z"/></svg>Tops</a></nav>
+<dialog id="dlg" aria-labelledby="sht"><div class="sh" id="shh"><button id="shb" aria-label="Voltar" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="sht" tabindex="-1"></h2><button id="shx" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sb" id="shc"></div></dialog>
+<script>
+{
+const CARDS={"26000000":["Knight",3,"Cavaleiro"],"26000001":["Archers",3,"Arqueiras"],"26000002":["Goblins",2,"Goblins"],"26000003":["Giant",5,"Gigante"],"26000004":["P.E.K.K.A",7,"P.E.K.K.A"],"26000005":["Minions",3,"Servos"],"26000006":["Balloon",5,"Balão"],"26000007":["Witch",5,"Bruxa"],"26000008":["Barbarians",5,"Bárbaros"],"26000009":["Golem",8,"Golem"],"26000010":["Skeletons",1,"Esqueletos"],"26000011":["Valkyrie",4,"Valquíria"],"26000012":["Skeleton Army",3,"Exército de Esqueletos"],"26000013":["Bomber",2,"Bombardeiro"],"26000014":["Musketeer",4,"Mosqueteira"],"26000015":["Baby Dragon",4,"Bebê Dragão"],"26000016":["Prince",5,"Príncipe"],"26000017":["Wizard",5,"Mago"],"26000018":["Mini P.E.K.K.A",4,"Mini P.E.K.K.A"],"26000019":["Spear Goblins",2,"Goblins Lanceiros"],"26000020":["Giant Skeleton",6,"Esqueleto Gigante"],"26000021":["Hog Rider",4,"Corredor"],"26000022":["Minion Horde",5,"Horda de Servos"],"26000023":["Ice Wizard",3,"Mago de Gelo"],"26000024":["Royal Giant",6,"Gigante Real"],"26000025":["Guards",3,"Guardas"],"26000026":["Princess",3,"Princesa"],"26000027":["Dark Prince",4,"Príncipe das Trevas"],"26000028":["Three Musketeers",9,"Três Mosqueteiras"],"26000029":["Lava Hound",7,"Lava Hound"],"26000030":["Ice Spirit",1,"Espírito de Gelo"],"26000031":["Fire Spirit",1,"Espírito de Fogo"],"26000032":["Miner",3,"Mineiro"],"26000033":["Sparky",6,"Sparky"],"26000034":["Bowler",5,"Lançador"],"26000035":["Lumberjack",4,"Lenhador"],"26000036":["Battle Ram",4,"Aríete de Batalha"],"26000037":["Inferno Dragon",4,"Dragão Infernal"],"26000038":["Ice Golem",2,"Golem de Gelo"],"26000039":["Mega Minion",3,"Megasservo"],"26000040":["Dart Goblin",3,"Goblin com Dardo"],"26000041":["Goblin Gang",3,"Gangue de Goblins"],"26000042":["Electro Wizard",4,"Mago Elétrico"],"26000043":["Elite Barbarians",6,"Bárbaros de Elite"],"26000044":["Hunter",4,"Caçador"],"26000045":["Executioner",5,"Executor"],"26000046":["Bandit",3,"Bandida"],"26000047":["Royal Recruits",7,"Recrutas Reais"],"26000048":["Night Witch",4,"Bruxa Sombria"],"26000049":["Bats",2,"Morcegos"],"26000050":["Royal Ghost",3,"Fantasma Real"],"26000051":["Ram Rider",5,"Domadora de Carneiro"],"26000052":["Zappies",4,"Eletrocutadores"],"26000053":["Rascals",5,"Patifes"],"26000054":["Cannon Cart",5,"Carrinho de Canhão"],"26000055":["Mega Knight",7,"Megacavaleiro"],"26000056":["Skeleton Barrel",3,"Barril de Esqueletos"],"26000057":["Flying Machine",4,"Máquina Voadora"],"26000058":["Wall Breakers",2,"Destruidores de Muros"],"26000059":["Royal Hogs",5,"Porcos Reais"],"26000060":["Goblin Giant",6,"Goblin Gigante"],"26000061":["Fisherman",3,"Pescador"],"26000062":["Magic Archer",4,"Arqueiro Mágico"],"26000063":["Electro Dragon",5,"Dragão Elétrico"],"26000064":["Firecracker",3,"Pirotécnica"],"26000065":["Mighty Miner",4,"Mineiro Bombado"],"26000067":["Elixir Golem",3,"Golem de Elixir"],"26000068":["Battle Healer",4,"Curadora Guerreira"],"26000069":["Skeleton King",4,"Rei Esqueleto"],"26000072":["Archer Queen",5,"Rainha Arqueira"],"26000074":["Golden Knight",4,"Cavaleiro Dourado"],"26000077":["Monk",5,"Monge"],"26000080":["Skeleton Dragons",4,"Dragões Esqueleto"],"26000083":["Mother Witch",4,"Bruxa Mãe"],"26000084":["Electro Spirit",1,"Espírito Elétrico"],"26000085":["Electro Giant",7,"Gigante Elétrico"],"26000087":["Phoenix",4,"Fênix"],"26000093":["Little Prince",3,"Pequeno Príncipe"],"26000095":["Goblin Demolisher",4,"Goblin Demolidor"],"26000096":["Goblin Machine",5,"Máquina Goblin"],"26000097":["Suspicious Bush",2,"Arbusto Traiçoeiro"],"26000099":["Goblinstein",5,"Goblinstein"],"26000101":["Rune Giant",4,"Gigante das Runas"],"26000102":["Berserker",2,"Berserker"],"26000103":["Boss Bandit",6,"Bandida-líder"],"26000106":["Ronin",5,"Ronin"],"27000000":["Cannon",3,"Canhão"],"27000001":["Goblin Hut",4,"Cabana de Goblins"],"27000002":["Mortar",4,"Morteiro"],"27000003":["Inferno Tower",5,"Torre Inferno"],"27000004":["Bomb Tower",4,"Torre de Bombas"],"27000005":["Barbarian Hut",6,"Cabana de Bárbaros"],"27000006":["Tesla",4,"Tesla"],"27000007":["Elixir Collector",6,"Coletor de Elixir"],"27000008":["X-Bow",6,"X-Besta"],"27000009":["Tombstone",3,"Lápide"],"27000010":["Furnace",4,"Fornalha"],"27000012":["Goblin Cage",4,"Jaula de Goblin"],"27000013":["Goblin Drill",4,"Escavadeira de Goblins"],"28000000":["Fireball",4,"Bola de Fogo"],"28000001":["Arrows",3,"Flechas"],"28000002":["Rage",2,"Fúria"],"28000003":["Rocket",6,"Foguete"],"28000004":["Goblin Barrel",3,"Barril de Goblins"],"28000005":["Freeze",4,"Gelo"],"28000006":["Mirror",null,"Espelho"],"28000007":["Lightning",6,"Relâmpago"],"28000008":["Zap",2,"Zap"],"28000009":["Poison",4,"Veneno"],"28000010":["Graveyard",5,"Cemitério"],"28000011":["The Log",2,"O Tronco"],"28000012":["Tornado",3,"Tornado"],"28000013":["Clone",3,"Clone"],"28000014":["Earthquake",3,"Terremoto"],"28000015":["Barbarian Barrel",2,"Barril de Bárbaro"],"28000016":["Heal Spirit",1,"Espírito Curador"],"28000017":["Giant Snowball",2,"Bola de Neve"],"28000018":["Royal Delivery",3,"Encomenda Real"],"28000023":["Void",5,"Vácuo"],"28000024":["Goblin Curse",2,"Maldição Goblin"],"28000025":["Spirit Empress",6,"Imperatriz Espiritual"],"28000026":["Vines",3,"Vinhas"],"26000108":["Barbarian King",7,"Rei Bárbaro"]},SP={"n": 12, "rows": 11, "m": {"26000000": 0, "26000001": 1, "26000002": 2, "26000003": 3, "26000004": 4, "26000005": 5, "26000006": 6, "26000007": 7, "26000008": 8, "26000009": 9, "26000010": 10, "26000011": 11, "26000012": 12, "26000013": 13, "26000014": 14, "26000015": 15, "26000016": 16, "26000017": 17, "26000018": 18, "26000019": 19, "26000020": 20, "26000021": 21, "26000022": 22, "26000023": 23, "26000024": 24, "26000025": 25, "26000026": 26, "26000027": 27, "26000028": 28, "26000029": 29, "26000030": 30, "26000031": 31, "26000032": 32, "26000033": 33, "26000034": 34, "26000035": 35, "26000036": 36, "26000037": 37, "26000038": 38, "26000039": 39, "26000040": 40, "26000041": 41, "26000042": 42, "26000043": 43, "26000044": 44, "26000045": 45, "26000046": 46, "26000047": 47, "26000048": 48, "26000049": 49, "26000050": 50, "26000051": 51, "26000052": 52, "26000053": 53, "26000054": 54, "26000055": 55, "26000056": 56, "26000057": 57, "26000058": 58, "26000059": 59, "26000060": 60, "26000061": 61, "26000062": 62, "26000063": 63, "26000064": 64, "26000065": 65, "26000067": 66, "26000068": 67, "26000069": 68, "26000072": 69, "26000074": 70, "26000077": 71, "26000080": 72, "26000083": 73, "26000084": 74, "26000085": 75, "26000087": 76, "26000093": 77, "26000095": 78, "26000096": 79, "26000097": 80, "26000099": 81, "26000101": 82, "26000102": 83, "26000103": 84, "27000000": 85, "27000001": 86, "27000002": 87, "27000003": 88, "27000004": 89, "27000005": 90, "27000006": 91, "27000007": 92, "27000008": 93, "27000009": 94, "27000010": 95, "27000012": 96, "27000013": 97, "28000000": 98, "28000001": 99, "28000002": 100, "28000003": 101, "28000004": 102, "28000005": 103, "28000006": 104, "28000007": 105, "28000008": 106, "28000009": 107, "28000010": 108, "28000011": 109, "28000012": 110, "28000013": 111, "28000014": 112, "28000015": 113, "28000016": 114, "28000017": 115, "28000018": 116, "28000023": 117, "28000024": 118, "28000025": 119, "28000026": 120}};
+// Funções puras: recebem partidas em ordem cronológica, devolvem métricas.
+const rate=a=>a.length?a.filter(b=>b.win).length/a.length:null;
+const mean=a=>{a=a.filter(x=>typeof x==='number');return a.length?a.reduce((s,x)=>s+x,0)/a.length:null};
+const rec=a=>({n:a.length,w:a.filter(b=>b.win).length,l:a.filter(b=>!b.win).length,r:rate(a)});
+const dkey=d=>[...d].sort((a,b)=>a-b).join('-');
+const avgCost=d=>mean(d.map(i=>CARDS[i]?.[1]));
+function merge(docs){
+  const seen=new Set(),out=[];
+  for(const d of [...docs].sort((a,b)=>String(a.at).localeCompare(String(b.at))))
+    for(const b of [...(d.battles||[])].reverse()){
+      if(!Array.isArray(b.md)||!Array.isArray(b.od))continue;
+      const k=[b.o,b.hp,b.ohp,dkey(b.od)].join('|');
+      if(seen.has(k))continue;seen.add(k);
+      out.push({...b,m:b.m==='Estrada'?'Troféus':b.m,win:b.c>b.oc,deck:dkey(b.md)});
+    }
+  return out;
+}
+function streaks(a){
+  let w=0,l=0,mw=0,ml=0;const aw=[],al=[],al2=[];
+  a.forEach((b,i)=>{
+    if(i){(a[i-1].win?aw:al).push(b)}
+    if(l>=2)al2.push(b);
+    if(b.win){w++;l=0}else{l++;w=0}
+    mw=Math.max(mw,w);ml=Math.max(ml,l);
+  });
+  return{best:mw,worst:ml,now:w||-l,afterWin:rec(aw),afterLoss:rec(al),afterTwo:rec(al2)};
+}
+const isSpell=i=>i>=28e6&&i<29e6,isBuild=i=>i>=27e6&&i<28e6;
+const P0=i=>isSpell(i)&&CARDS[i]?.[1]!=null&&CARDS[i][1]<=2,P1=i=>isSpell(i)&&CARDS[i]?.[1]>=4,P2=i=>!isSpell(i)&&CARDS[i]?.[1]>=6;
+const FEATS=[
+ ['Rival com feitiço de até 2 de elixir',b=>b.od.some(P0),P0],
+ ['Rival com feitiço de 4 ou mais',b=>b.od.some(P1),P1],
+ ['Rival com construção',b=>b.od.some(isBuild),isBuild],
+ ['Rival com carta de 6 ou mais',b=>b.od.some(P2),P2],
+ ['Deck rival com média até 3,3',b=>avgCost(b.od)<=3.3],
+ ['Deck rival com média de 4 ou mais',b=>avgCost(b.od)>=4],
+ ['Você vazou 2 ou mais de elixir',b=>typeof b.lk==='number'?b.lk>=2:null],
+ ['Você vazou mais que o rival',b=>typeof b.lk==='number'&&typeof b.olk==='number'?b.lk>b.olk:null],
+];
+function gaps(a,min=4){
+  return FEATS.map(([name,f])=>{const y=[],n=[];a.forEach(b=>{const v=f(b);if(v===true)y.push(b);if(v===false)n.push(b)});
+    return{name,yes:rec(y),no:rec(n),gap:y.length&&n.length?rate(y)-rate(n):0}})
+   .filter(x=>x.yes.n>=min&&x.no.n>=min).sort((p,q)=>Math.abs(q.gap)-Math.abs(p.gap));
+}
+function byCard(a){const m={};a.forEach(b=>new Set(b.od).forEach(i=>(m[i]??=[]).push(b)));
+  return Object.entries(m).map(([id,x])=>({id:+id,...rec(x)}))}
+function byDeck(a){const m={};a.forEach(b=>(m[b.deck]??=[]).push(b));
+  return Object.entries(m).map(([key,x])=>({key,ids:x[0].md,...rec(x),lk:mean(x.map(b=>b.lk))})).sort((p,q)=>q.n-p.n)}
+
+const OUT=['Amistosa','Evento'];
+const byMode=(a,m)=>m?a.filter(b=>b.m===m):a.filter(b=>!OUT.includes(b.m));
+// horário da API: 20261229T100000.000Z
+const ms=t=>t?Date.parse(t.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d).*/,'$1-$2-$3T$4:$5:$6Z')):NaN;
+function lastSession(a,gap=60){
+  let i=a.length-1;if(i<0||!a[i].t)return[];
+  while(i>0&&a[i-1].t&&ms(a[i].t)-ms(a[i-1].t)<=gap*6e4)i--;
+  return a.slice(i);
+}
+const rolling=(a,n=10)=>a.slice(n-1).map((_,i)=>rate(a.slice(i,i+n)));
+
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const nm=i=>CARDS[i]?.[2]||'Carta '+i,pc=r=>r==null?'–':Math.round(r*100)+'%',f1=x=>x==null?'–':x.toFixed(1).replace('.',','),k=x=>Number(x).toLocaleString('pt-BR');
+const pl=(n,a,b)=>n+' '+(n===1?a:b);
+const WC=[28000004,26000021,26000059,26000006,26000024,26000009,26000029,26000003,26000085,26000036,26000058,26000032,27000008,27000002];
+const dn=ids=>{const h=WC.find(i=>ids.includes(i));return h?nm(h):[...ids].sort((a,b)=>(CARDS[b]?.[1]||0)-(CARDS[a]?.[1]||0)).slice(0,2).map(nm).join(' e ')};
+const art=i=>{const j=SP.m[i],n=esc(nm(i));return j==null?`<span class="ct tx" role="img" aria-label="${n}">${n}</span>`:`<span class="ct" role="img" aria-label="${n}" title="${n}" style="background-position:${j%SP.n/(SP.n-1)*100}% ${Math.floor(j/SP.n)/(SP.rows-1)*100}%"></span>`};
+const grid=(ids,c='',own)=>`<div class="gr ${c}">${ids.map(i=>{if(c)return`<div class="cc">${art(i)}</div>`;const q=own?null:rec(cur.filter(b=>b.od.includes(i)));return`<button class="cc" data-card="${i}"${own?' data-own="1"':''} aria-label="${esc(nm(i))}, ver partidas">${art(i)}<b class="num">${CARDS[i]?.[1]??'–'}</b>${q?`<span class="un">${q.n?vd(q.w,q.l):'–'}</span>`:''}</button>`}).join('')}</div>`;
+const vd=(w,l)=>`<b class="w">${w}V</b> <b class="l">${l}D</b>`,cr=x=>x==null?'':x>=.5?'w':'l',pcc=x=>`<b class="${cr(x)}">${pc(x)}</b>`;
+const ns=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let LK=[],fm='',fd='',all=[],cur=[],names={},per=0,rs='',ord='bad',full=false,ok=false;
+const press=(g,b)=>g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+function form(){const s=$('form'),W=s.clientWidth,H=170,n=cur.length;if(!W||!n)return;
+ let t=0;const v=[0,...cur.map(b=>t+=b.win?1:-1)],hi=Math.max(...v,1),lo=Math.min(...v,-1),X=i=>4+i*(W-44)/n,Y=y=>14+(hi-y)*(H-46)/(hi-lo);
+ const sg=x=>x>0?'+'+x:x<0?'−'+-x:'0';
+ s.innerHTML=`<line x1="4" x2="${W-40}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ln)"/><path d="M${v.map((y,i)=>X(i)+' '+Y(y)).join('L')}" fill="none" stroke="var(--mut)" stroke-width="1.5"/>`+
+ cur.map((b,i)=>`<circle cx="${X(i+1)}" cy="${Y(v[i+1])}" r="${n>40?2.5:4}" fill="var(--${b.win?'win':'los'})"/>`).join('')+
+ `<text x="${X(n)+9}" y="${Y(v[n])+5}" style="fill:var(--ink);font-weight:700;font-size:16px">${sg(v[n])}</text><text x="4" y="${H-3}">${pl(n,'partida','partidas')} atrás</text><text x="${X(n)}" y="${H-3}" text-anchor="end">última</text>`}
+function evo(){const R=rolling(cur),s=$('evo');$('ev').hidden=cur.length<20;const W=s.clientWidth,H=150;if(cur.length<20||!W)return;
+ const X=i=>4+i*(W-52)/(R.length-1),Y=v=>12+(1-v)*(H-36),z=R.at(-1),d=z-R[0];
+ $('ev-h').textContent=Math.abs(d)<.15?'Seu nível está estável':d>0?'Você está melhorando':'Seu rendimento caiu';
+ s.innerHTML=`<line x1="4" x2="${W-48}" y1="${Y(.5)}" y2="${Y(.5)}" stroke="var(--mut)" stroke-dasharray="3 4"/><text x="4" y="${H-4}">linha: 50%</text><path d="M${R.map((v,i)=>X(i)+' '+Y(v)).join('L')}" fill="none" stroke="var(--win)" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(R.length-1)}" cy="${Y(z)}" r="5" fill="var(--${z>=.5?'win':'los'})"/><text x="${W-38}" y="${Y(z)+6}" style="font-weight:700;font-size:16px;fill:var(--${z>=.5?'win':'los'})">${pc(z)}</text>`;
+ $('evn').innerHTML=`Aproveitamento de 10 em 10 partidas: começou em ${pcc(R[0])}, chegou a ${pcc(Math.max(...R))} e está em ${pcc(z)}.`}
+function session(){const a=lastSession(cur);$('ls1').hidden=a.length<2;if(a.length<2)return;const r=rec(a),d=new Date(ms(a[0].t)),o=rate(cur.slice(0,-a.length));
+ $('ls1').innerHTML=`<div class="hd"><h2>Última sessão</h2><span class="m">${d.toLocaleString('pt-BR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></div><button class="fr" data-l="${LK.push(['Última sessão',a])-1}" aria-label="Ver as partidas da última sessão">${a.map(b=>`<i class="${b.win?'':'l'}"></i>`).join('')}</button><p>${vd(r.w,r.l)}, ${pcc(r.r)}${o==null?'':`. Antes dela: ${pcc(o)}`}</p>`}
+function sct(){const s=$('sct'),W=s.clientWidth,H=250,a=cur.filter(b=>typeof b.lk==='number'&&typeof b.olk==='number');s.style.display=$('lkn').style.display=a.length?'':'none';if(!W||!a.length)return;
+ const mx=Math.max(5,Math.ceil(Math.max(...a.flatMap(b=>[b.lk,b.olk])))),X=x=>26+x*(W-38)/mx,Y=y=>H-40-y*(H-72)/mx,tk=mx>8?[0,5,10,15]:[0,2,4,6,8];
+ s.innerHTML=tk.filter(t=>t<=mx).map(t=>`<line x1="26" x2="${W-12}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--ln)"/><text x="18" y="${Y(t)+4}" text-anchor="end">${t}</text><text x="${X(t)}" y="${H-22}" text-anchor="middle">${t}</text>`).join('')+
+ `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(mx)}" y2="${Y(mx)}" stroke="var(--mut)" stroke-dasharray="3 4"/>`+a.map(b=>`<circle cx="${X(b.lk)}" cy="${Y(b.olk)}" r="5.5" fill="var(--${b.win?'win':'los'})" fill-opacity=".8"/>`).join('')+
+ `<text x="${W-12}" y="${H-3}" text-anchor="end">vazado por você</text><text x="0" y="13">vazado pelo rival</text>`;
+ const u=a.filter(b=>b.lk<b.olk).length;$('lkn').innerHTML=`<b class="w">Azul</b> é vitória, <b class="l">vermelho</b> é derrota. Acima da linha, o rival vazou mais: ${u} de ${a.length}.`}
+function dumb(t,x,y,sub,l){const T=l==null?'div':'button';const a=x*100,b=y*100,p=v=>Math.min(98,Math.max(2,v));return`<${T} class="dmb"${l==null?'':` data-l="${l}"`}><div><h3>${t}</h3>${pcc(x)}</div><svg height="16" aria-hidden="true"><line x1="0" x2="100%" y1="8" y2="8" stroke="var(--ln)" stroke-width="2"/><line x1="${Math.min(a,b)}%" x2="${Math.max(a,b)}%" y1="8" y2="8" stroke="var(--mut)" stroke-width="3"/><circle cx="${p(b)}%" cy="8" r="5" fill="var(--sf)" stroke="var(--mut)" stroke-width="2"/><circle cx="${p(a)}%" cy="8" r="6.5" fill="var(--${x>=.5?'win':'los'})"/></svg><p class="m">${sub}</p></${T}>`}
+function gapsDraw(){const g=gaps(cur),sg=x=>`<b class="${x.gap<0?'l':'w'}" style="white-space:nowrap">${x.gap<0?'−':'+'}${Math.abs(Math.round(x.gap*100))} pts</b>`,ft=x=>FEATS.find(q=>q[0]===x.name),ls=x=>LK.push([x.name,cur.filter(b=>ft(x)[1](b)===true)])-1;
+ const h=g.filter(x=>Math.min(x.yes.n,x.no.n)>=8&&Math.abs(x.gap)>=.15)[0];$('dg').hidden=!h;
+ if(h){const P=ft(h)[2],top=P?byCard(cur.filter(b=>ft(h)[1](b))).filter(c=>P(c.id)).sort((a,b)=>b.n-a.n).slice(0,4):[];
+  $('dg').innerHTML=`<p class="m">${h.gap<0?'Onde você mais perde rendimento':'Onde você mais rende'}</p><h2 style="font-size:22px;margin:2px 0 12px">${h.name}</h2><div class="cmp"><button data-l="${ls(h)}"><span class="num ${cr(h.yes.r)}">${pc(h.yes.r)}</span><span class="m">nessas partidas</span>${vd(h.yes.w,h.yes.l)}</button><button data-l="${LK.push(['Sem isso',cur.filter(b=>ft(h)[1](b)===false)])-1}"><span class="num ${cr(h.no.r)}">${pc(h.no.r)}</span><span class="m">nas outras</span>${vd(h.no.w,h.no.l)}</button></div>${top.length?`<p class="m" style="margin-top:14px">Seu resultado contra as mais comuns</p>${grid(top.map(c=>c.id))}`:''}`}
+ $('gp').innerHTML=g.filter(x=>x!==h).map(x=>`<button class="lnk" data-l="${ls(x)}"><span>${x.name}<br><span class="m">${vd(x.yes.w,x.yes.l)} assim, ${vd(x.no.w,x.no.l)} sem isso</span></span><span>${sg(x)}</span></button>`).join('')||'<p class="m">São precisas 4 partidas de cada lado para comparar. Escolha um período maior.</p>';
+ $('gpn').textContent=g.length?`Diferença de aproveitamento em pontos. Com ${cur.length} partidas, leia como indício, não como prova.`:''}
+function resumo(){const r=rec(cur),s=streaks(cur),L=cur.filter(b=>b.win),D=cur.filter(b=>!b.win),ls=cur.slice(-10);
+ $('wr').textContent=pc(r.r);$('wr').className='num '+cr(r.r);$('rc').innerHTML=`<span class="w">${pl(r.w,'vitória','vitórias')}</span>, <span class="l">${pl(r.l,'derrota','derrotas')}</span>`;
+ $('tr').innerHTML=r.n>10?`${pcc(rate(ls))} nas últimas 10`:'';
+LK=[];const lnk=(t,a,v,c='',bar='')=>{LK.push([t,a]);return`<button class="lnk" data-l="${LK.length-1}"><span>${t}</span><span class="num ${c}">${v}</span>${bar}</button>`};
+ const bar=(x,m,c='')=>`<span class="bb"><i class="${c}" style="width:${m?Math.min(100,Math.abs(x)/m*100):0}%"></i></span>`,wr=(t,a)=>lnk(t,a,pc(rate(a)),cr(rate(a)));
+ const aw=cur.filter((b,i)=>i&&cur[i-1].win),al=cur.filter((b,i)=>i&&!cur[i-1].win),n=Math.abs(s.now),d=s.afterLoss.r!=null&&s.afterWin.r!=null?s.afterLoss.r-s.afterWin.r:0;
+ const few=(...x)=>Math.min(...x.map(y=>y.length))<10;
+ $('mo-h').textContent=few(aw,al)?'Seu momento':d<-.15?'Você cai de rendimento depois de perder':d>.15?'Você reage bem depois de perder':'Perder não muda seu rendimento';
+ const f=cur.slice(-12);$('mo').innerHTML=`<button class="fr" data-l="${LK.push(['Últimas '+f.length,f])-1}" aria-label="Ver as últimas ${f.length} partidas">${f.map(b=>`<i class="${b.win?'':'l'}"></i>`).join('')}</button><p class="m">${f.length>1?`Últimas ${f.length}, a mais recente à direita. `:''}Sequência atual: <b class="${s.now>0?'w':'l'}">${n}${s.now>0?'V':'D'}</b>. Recordes: <b class="w">${s.best}V</b> e <b class="l">${s.worst}D</b>.</p>`+(cur.length<4?'':wr('Logo depois de uma vitória',aw)+wr('Logo depois de uma derrota',al));
+ const lw=mean(L.map(b=>b.lk)),ld=mean(D.map(b=>b.lk)),lm=Math.max(lw||0,ld||0),dl=(ld||0)-(lw||0);
+ $('lk-h').textContent=few(L,D)?'Elixir vazado por partida':dl>.5?`Você vaza ${f1(dl)} a mais quando perde`:dl<-.5?`Você vaza ${f1(-dl)} a menos quando perde`:'Vazar elixir quase não muda seu resultado';
+ $('lk').innerHTML=lnk('Média nas vitórias',L,f1(lw),'w',bar(lw,lm))+lnk('Média nas derrotas',D,f1(ld),'l',bar(ld,lm,'l'));
+ const mg=a=>mean(a.map(b=>b.hp-b.ohp)),sg=x=>x==null?'–':(x>0?'+':x<0?'−':'')+k(Math.abs(Math.round(x))),tight=cur.filter(b=>Math.abs(b.hp-b.ohp)<3000),wide=cur.filter(b=>Math.abs(b.hp-b.ohp)>=3000),mw=mg(L),ml=mg(D),mm=Math.max(Math.abs(mw||0),Math.abs(ml||0)),rt=rate(tight),rw=rate(wide);
+ $('to-h').textContent=few(tight,wide)?'Partidas apertadas e folgadas':rt-rw>.15?'Você ganha mais nas partidas apertadas':rt-rw<-.15?'Partida apertada é onde você perde':'Apertada ou folgada, você rende igual';
+ $('to').innerHTML=wr('Apertadas, menos de 3.000 de vida',tight)+wr('Folgadas, 3.000 ou mais',wide)+lnk('Vantagem média quando vence',L,sg(mw),'w',bar(mw,mm))+lnk('Desvantagem média quando perde',D,sg(ml),'l',bar(ml,mm,'l'));
+ session();gapsDraw();form();sct();evo()}
+const mrow=b=>`<button class="mt" data-m="${all.indexOf(b)}"><span class="num sc ${b.win?'':'l'}">${+b.c}–${+b.oc}</span><span><b>${esc(b.o)}</b><span class="m">custo ${f1(avgCost(b.od))}${b.m?', '+esc(b.m):''}</span></span><span class="r"><b class="${b.hp>=b.ohp?'w':'l'}">${b.hp>=b.ohp?'+':'−'}${k(Math.abs(b.hp-b.ohp))}</b><span class="m">vida</span></span>${grid(b.od,'s')}</button>`;
+function partidas(){const a=[...cur].reverse().filter(b=>!rs||b.win===(rs==='w')),x=full?a:a.slice(0,15);
+ $('ls').innerHTML=x.map(mrow).join('')+(a.length>x.length?`<button class="btn" id="more">Mostrar as ${a.length} partidas</button>`:'')||'<p class="m" style="padding:16px">Nenhuma partida com esse resultado.</p>'}
+// folhas: cada número abre as partidas por trás dele
+const stack=[];
+function paint(top=0){const s=stack.at(-1),d=$('dlg');if(!s){if(d.open)d.close();if(document.documentElement.classList.contains('lk')){const y=-parseInt(document.body.style.top||0);document.documentElement.classList.remove('lk');document.body.style.top='';scrollTo(0,y)}return}
+ if(!d.open){document.body.style.top=-scrollY+'px';document.documentElement.classList.add('lk');d.showModal()}
+ $('sht').textContent=s.title;$('shc').innerHTML=s.html();$('shb').hidden=stack.length<2;$('shc').scrollTop=top;$('sht').focus({preventScroll:true})}
+function open(s){if(stack.length)stack.at(-1).y=$('shc').scrollTop;stack.push(s);try{history.pushState({d:stack.length},'')}catch{}paint()}
+const setD=n=>{if(n>=stack.length)return;stack.length=n;paint(stack.at(-1)?.y||0)};
+let busy=0;function back(n){if(busy)return;busy=1;setTimeout(()=>busy=0,200);const to=Math.max(0,stack.length-n);try{history.go(-n)}catch{}setTimeout(()=>setD(to),120)}
+addEventListener('popstate',e=>setD(e.state?.d||0));
+$('shb').addEventListener('click',()=>back(1));$('shx').addEventListener('click',()=>back(stack.length));
+$('dlg').addEventListener('cancel',e=>{e.preventDefault();back(1)});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))back(stack.length)});
+{let y0=null;const h=$('shh'),d=$('dlg');h.addEventListener('pointerdown',e=>{if(!e.target.closest('button')){y0=e.clientY;h.setPointerCapture(e.pointerId)}});h.addEventListener('pointermove',e=>{if(y0!=null)d.style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`});const up=e=>{if(y0==null)return;const m=e.clientY-y0;y0=null;d.style.transform='';if(m>90)back(stack.length)};h.addEventListener('pointerup',up);h.addEventListener('pointercancel',()=>{y0=null;d.style.transform=''})}
+const sum=a=>{const q=rec(a);return`<div class="hl" style="padding-bottom:12px"><span class="num ${cr(q.r)}" style="font-size:48px">${pc(q.r)}</span><p>${vd(q.w,q.l)}<br><span class="m">${pl(q.n,'partida','partidas')}</span></p></div>`};
+const openList=(title,a)=>open({title,html:()=>sum(a)+[...a].reverse().map(mrow).join('')});
+const openCard=(i,own)=>{const a=cur.filter(b=>(own?b.md:b.od).includes(i));open({title:(own?'Jogando com ':'Contra ')+nm(i),html:()=>`<div style="width:84px;margin:0 auto 12px">${art(i)}</div>`+(a.length?sum(a)+[...a].reverse().map(mrow).join(''):'<p class="m" style="text-align:center">Nenhuma partida com essa carta neste filtro.</p>')})};
+const panel=(t,ids,own)=>`<div class="pd"><div class="hd"><h3>${t}</h3><span class="m">custo ${f1(avgCost(ids))}</span></div>${grid(ids,'',own)}</div>`;
+function detail(b){const t=(l,x,y,f)=>`<div class="vs"><b class="num">${f(x)}</b><span class="m">${l}</span><b class="num">${f(y)}</b>${x!=null&&y!=null&&x+y>0?`<div class="bt"><i style="flex:${x*100}"></i><i style="flex:${y*100}"></i></div>`:''}</div>`;
+ open({title:b.win?'Vitória':'Derrota',html:()=>`<div class="pl"><div><b>DanDrimmic</b><p class="m">${esc(names[b.deck])}</p></div><span class="num"><span class="w">${+b.c}</span>–<span class="l">${+b.oc}</span></span><div><b>${esc(b.o)}</b><p class="m">${esc(b.m||dn(b.od))}</p></div></div>${t('vida das torres',b.hp,b.ohp,k)}${t('elixir vazado',b.lk,b.olk,f1)}${panel('Deck de '+esc(b.o),b.od)}${panel('Seu deck',b.md,1)}`})}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-card]'),m=e.target.closest('[data-m]'),l=e.target.closest('[data-l]'),d=e.target.closest('[data-deck]');
+ if(c)openCard(+c.dataset.card,c.dataset.own);else if(m)detail(all[+m.dataset.m]);else if(l){const x=LK[+l.dataset.l];openList(x[0],x[1])}else if(d){fd=d.dataset.deck;full=false;deckBtn();draw();back(stack.length)}});
+function cartas(){const q=ns($('q').value.trim()),avg=rate(cur),mn=q||cur.length<8?1:cur.length>=20?3:2;
+ const sh=c=>(c.w+avg*4)/(c.n+4)-avg,a=byCard(cur).filter(c=>c.n>=mn&&ns(nm(c.id)+' '+(CARDS[c.id]?.[0]||'')).includes(q)).sort((x,y)=>ord==='n'?y.n-x.n:ord==='bad'?sh(x)-sh(y):sh(y)-sh(x));
+ $('cd').innerHTML=a.map(c=>{const d=(c.r-avg)*50;return`<tr data-card="${c.id}" style="cursor:pointer"><td><button class="nmc">${art(c.id)}${esc(nm(c.id))}</button></td><td style="white-space:nowrap">${vd(c.w,c.l)}</td><td><span class="num ${cr(c.r)}">${pc(c.r)}</span></td><td><span class="dv"><i style="left:${d<0?50+d:50}%;width:${Math.abs(d)}%;background:var(--${d<0?'los':'win'})"></i></span></td></tr>`}).join('')||'<tr><td colspan="4">Nenhuma carta encontrada.</td></tr>';
+ $('cdn').textContent=`Traço central: seu aproveitamento médio, ${pc(avg)}. ${q?'':`Cartas vistas em ${mn} partidas ou mais. `}A ordem dá menos peso a cartas com poucas partidas.`}
+function decks(){$('v-decks').innerHTML=byDeck(cur).map(d=>{const g=cur.filter(b=>b.deck===d.key);return`<article class="sf dk"><div class="hd" style="align-items:center;margin:0"><div><h2>${esc(names[d.key])}</h2><p class="m">${pl(d.n,'partida','partidas')}, ${vd(d.w,d.l)}</p></div><span class="num ${cr(d.r)}">${pc(d.r)}</span></div>${grid(d.ids,'',1)}<div class="st" role="img" aria-label="Resultados em ordem">${g.map(b=>`<i class="${b.win?'':'l'}"></i>`).join('')}</div><div class="fx"><p><b class="num">${f1(avgCost(d.ids))}</b><span class="m">custo médio</span></p><p><b class="num">${f1(d.lk)}</b><span class="m">elixir vazado</span></p><p><b class="num">${f1(mean(g.map(b=>b.c)))}</b><span class="m">coroas</span></p></div></article>`}).join('')}
+let TP=[],tmode='deck';
+function tops(){const D=byDeck(cur)[0],share=b=>b.md.filter(i=>D.ids.includes(i)).length;
+ const A=tmode==='deck'?TP.filter(b=>share(b)>=6):TP.filter(b=>(b.g||[]).includes(tmode)),np=new Set(A.map(b=>b.p)).size;
+ $('tn').textContent=A.length?`${k(A.length)} partidas de ${pl(np,'jogador','jogadores')}${tmode==='deck'?`, com 6 ou mais cartas do seu deck ${names[D.key]}`:''}.`:tmode==='meus'?'Nenhum jogador escolhido ainda.':tmode==='deck'?`Nenhum top usou 6 ou mais cartas do seu deck ${names[D.key]} nas partidas coletadas.`:'Ainda sem partidas coletadas deste grupo.';
+ for(const i of['t1','t2','t3','t4'])$(i).hidden=!A.length;if(!A.length)return;
+ const W=a=>a.filter(b=>b.win),L=a=>a.filter(b=>!b.win),sg=x=>x==null?'–':(x>0?'+':x<0?'−':'')+k(Math.abs(Math.round(x)));
+ const M=[['aproveitamento',rate,x=>`<span class="${cr(x)}">${pc(x)}</span>`],['elixir vazado',a=>mean(a.map(b=>b.lk)),f1],['vazado ao vencer',a=>mean(W(a).map(b=>b.lk)),f1],['vazado ao perder',a=>mean(L(a).map(b=>b.lk)),f1],['coroas feitas',a=>mean(a.map(b=>b.c)),f1],['coroas sofridas',a=>mean(a.map(b=>b.oc)),f1],['saldo de torres',a=>mean(a.map(b=>b.hp-b.ohp)),sg],['custo do deck',a=>mean(a.map(b=>avgCost(b.md))),f1]];
+ $('t1').innerHTML=`<h2>Você e os tops</h2><div class="du"><span class="m">Você</span><span></span><span class="m" style="text-align:end">Tops</span></div>`+M.map(([t,f,g])=>`<div class="du"><b class="num">${g(f(cur))}</b><span class="m">${t}</span><b class="num">${g(f(A))}</b></div>`).join('');
+ const F=FEATS.map(([t,f])=>[t,cur.filter(b=>f(b)===true),A.filter(b=>f(b)===true)]).filter(x=>x[1].length>=4&&x[2].length>=10).sort((x,y)=>(rate(x[1])-rate(x[2]))-(rate(y[1])-rate(y[2])));
+ $('t2').innerHTML=`<h2 style="margin-bottom:12px">Onde você fica atrás ou à frente</h2>`+(F.map(([t,x,y])=>{const p=rec(x),q=rec(y);return dumb(t,p.r,q.r,`Você: ${vd(p.w,p.l)}. Tops: ${pcc(q.r)}`)}).join('')||'<p class="m">Faltam partidas para comparar.</p>')+'<p class="m" style="margin-top:12px">Ponto cheio é você, ponto vazio são os tops. Eles enfrentam rivais mais fortes.</p>';
+ const mine=Object.fromEntries(byCard(cur).map(c=>[c.id,c])),C=byCard(A).filter(c=>c.n>=10&&mine[c.id]?.n>=3).map(c=>({c,m:mine[c.id]})).sort((x,y)=>(x.m.r-x.c.r)-(y.m.r-y.c.r)).slice(0,12);
+ $('t3').innerHTML=C.length?`<table><thead><tr><th>Carta do rival</th><th>Você</th><th>Tops</th></tr></thead><tbody>${C.map(({c,m})=>`<tr><td><span class="nmc">${art(c.id)}${esc(nm(c.id))}</span></td><td><span class="num ${cr(m.r)}">${pc(m.r)}</span></td><td><span class="num ${cr(c.r)}">${pc(c.r)}</span></td></tr>`).join('')}</tbody></table>`:'';$('t3').hidden=!C.length;
+ const u={};A.forEach(b=>new Set(b.md).forEach(i=>u[i]=(u[i]||0)+1));const N=Object.entries(u).filter(([i])=>!D.ids.includes(+i)).sort((x,y)=>y[1]-x[1]).slice(0,8);$('t4').hidden=!N.length;
+ $('t4').innerHTML=`<h2>O que eles usam e você não</h2><p class="m">Parte das partidas deles em que a carta aparece.</p><div class="gr">${N.map(([i,n])=>`<div class="cc">${art(+i)}<p style="text-align:center;font-weight:700;margin-top:4px">${pc(n/A.length)}</p></div>`).join('')}</div>`}
+function modes(){const c={};all.forEach(b=>b.m&&(c[b.m]=(c[b.m]||0)+1));const K=['Ranqueada','Troféus','Guerra','Duelo','Amistosa','Evento'].filter(x=>c[x]);if(!c[fm])fm='';$('fm').hidden=!K.length;$('fm').innerHTML=['',...K].map(x=>`<button data-k="${x}" aria-pressed="${x===fm}">${x||'Geral'}</button>`).join('')}
+const V={resumo,partidas,cartas,decks,tops};
+function draw(){if(!ok)return;const P=byMode(all,fm);cur=(per?P.slice(-per):P).filter(b=>!fd||b.deck===fd);
+ $('none').hidden=!!cur.length;$('main').hidden=!cur.length;if(!cur.length)return;let h=V[location.hash.slice(1)]?location.hash.slice(1):'resumo';if(h==='tops'&&!TP.length)h='resumo';
+ for(const x in V)$('v-'+x).hidden=x!==h;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));V[h]()}
+function load(docs){all=merge(docs);ok=true;names={};const D=byDeck(all),used={};
+ D.forEach(d=>{let n=dn(d.ids);if(used[n]){const x=d.ids.find(i=>!used[n].includes(i));if(x)n+=' com '+nm(x)}else used[n]=d.ids;names[d.key]=n});
+ if(!names[fd])fd='';deckBtn();modes();
+ const at=docs.map(d=>d.at).filter(Boolean).sort().pop();$('upd').textContent=at?`${pl(all.length,'partida','partidas')} até ${new Date(at).toLocaleString('pt-BR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}`:'Nenhuma partida salva ainda';draw()}
+function deckBtn(){const d=byDeck(all).find(d=>d.key===fd);$('fdn').textContent=d?names[fd]:'Todos os decks';$('fcards').innerHTML=d?grid(d.ids,'s'):''}
+$('fdeck').addEventListener('click',()=>open({title:'Escolher deck',html:()=>{const M=byMode(all,fm),P=per?M.slice(-per):M,R=rec(P);return`<button class="op" data-deck="" aria-pressed="${!fd}"><span><b>Todos os decks</b><br><span class="m">${pl(R.n,'partida','partidas')}, ${vd(R.w,R.l)}</span></span><span class="num ${cr(R.r)}">${pc(R.r)}</span></button>`+(per?`<p class="m" style="margin-top:10px">Resultados nas suas últimas ${P.length} partidas.</p>`:'')+byDeck(all).map(D=>({...D,...rec(P.filter(b=>b.deck===D.key))})).map(d=>`<button class="op" data-deck="${d.key}" aria-pressed="${fd===d.key}"><span><b>${esc(names[d.key])}</b><br><span class="m">${pl(d.n,'partida','partidas')}, ${vd(d.w,d.l)}</span></span><span class="num ${cr(d.r)}">${pc(d.r)}</span>${grid(d.ids,'s')}</button>`).join('')}}));
+for(const [id,f] of [['per',b=>per=+b.dataset.n],['res',b=>{rs=b.dataset.r;full=false}],['ord',b=>ord=b.dataset.o],['tm',b=>tmode=b.dataset.t],['fm',b=>{fm=b.dataset.k;full=false}]])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){press($(id),b);f(b);draw()}});
+$('q').addEventListener('input',cartas);
+$('ls').addEventListener('click',e=>{if(e.target.id==='more'){full=true;partidas()}});
+addEventListener('hashchange',()=>{setD(0);draw();scrollTo(0,0)});
+const ro=new ResizeObserver(()=>{if(ok&&cur.length&&!$('v-resumo').hidden){form();sct();evo()}});ro.observe($('main'));
+const fail=()=>{if(!ok)$('upd').textContent='Os dados não abriram. Feche e abra o app com sua conta conectada.'};
+const tm=setTimeout(fail,15000);
+const setTops=d=>{TP=(d?.battles||[]).filter(b=>Array.isArray(b.md)&&Array.isArray(b.od)).map(b=>({...b,win:b.c>b.oc,deck:dkey(b.md)}));$('ntop').hidden=!TP.length;draw()};
+const js=async u=>{const x=await fetch(u,{cache:'no-cache'});if(!x.ok)throw 0;return x.json()};
+(async()=>{try{
+ if(!window.claude){load([await js('data/seed.json').catch(()=>({battles:[]})),await js('data/battles.json')]);js('data/tops.json').then(setTops,()=>{});return clearTimeout(tm)}
+ const db=await window.claude.use('db');if(!db)return fail();
+ db.collection('runs').onSnapshot(s=>{clearTimeout(tm);load(s.docs.map(d=>d.data()))},fail);
+ db.doc('tops/latest').onSnapshot(s=>{if(s.exists)setTops(s.data())},()=>{})}catch{fail()}})();
+}
+</script></body></html>

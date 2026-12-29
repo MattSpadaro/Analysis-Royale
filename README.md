@@ -1,1 +1,12 @@
-# Analysis-Royale
+# Analysis Royale
+
+Análise automática de partidas de Clash Royale: evolução, o que mais pesa nas derrotas, resultado contra cada carta e comparação com jogadores do topo.
+
+- `scripts/collect.py`: coleta pela API oficial (sem IA). Roda no GitHub Actions a cada 2 horas; tops, uma vez por dia.
+- `src/`: código da página. `python3 scripts/build.py` gera `index.html`.
+- `data/`: partidas coletadas. `data/jogadores.json` lista os jogadores escolhidos: `[{"tag": "#ABC", "nome": "Fulano"}]`.
+- `python3 tests/test_collect.py`: testes do coletor.
+
+Requer o segredo `CR_TOKEN` em Settings, Secrets and variables, Actions. A chave é criada em developer.clashroyale.com com o IP `45.79.218.79` (proxy da RoyaleAPI).
+
+Este material não é oficial e não é endossado pela Supercell. Veja a [Política de Conteúdo de Fãs](https://supercell.com/en/fan-content-policy/). Arte das cartas: Supercell, via RoyaleAPI/cr-api-assets.

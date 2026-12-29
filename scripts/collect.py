@@ -1,0 +1,147 @@
+"""Coleta partidas do Clash Royale pela API oficial. Só biblioteca padrão, sem IA.
+
+Variáveis: CR_TOKEN (segredo), CR_TAG (tag do jogador), CR_BASE (opcional), CR_TOPS (quantos tops).
+"""
+import json, os, pathlib, sys, time, urllib.error, urllib.parse, urllib.request
+from datetime import datetime, timezone
+
+BASE = os.environ.get("CR_BASE", "https://proxy.royaleapi.dev/v1")
+DATA = pathlib.Path(os.environ.get("CR_DATA", pathlib.Path(__file__).parent.parent / "data"))
+MAX_MINE, MAX_TOPS = 5000, 3000
+MODES = {"pathOfLegend": "Ranqueada", "PvP": "Troféus", "competitiveDuel": "Duelo", "clanMate": "Amistosa", "friendly": "Amistosa"}
+GROUPS = {"mundo": "global", "br": "57000038"}
+
+
+def get(path):
+    req = urllib.request.Request(BASE + path, headers={
+        "Authorization": "Bearer " + os.environ["CR_TOKEN"], "User-Agent": "raio-x-partidas"})
+    for wait in (2, 5, 15, None):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or wait is None:
+                raise SystemExit(f"API respondeu {e.code} em {path}: {e.read()[:200]!r}")
+        except OSError:
+            if wait is None:
+                raise
+        time.sleep(wait)
+
+
+def mode(b):
+    kind = b.get("type", "")
+    if kind.startswith("riverRace"):
+        return "Guerra"
+    if kind == "trail" and (b.get("gameMode") or {}).get("name") == "Ladder":
+        return "Troféus"
+    return MODES.get(kind, "Evento")
+
+
+def expand(b):
+    """Duelos trazem várias rodadas numa partida: devolve uma partida por rodada."""
+    if len(b.get("team", [])) != 1 or len(b.get("opponent", [])) != 1:
+        return []
+    me, op = b["team"][0], b["opponent"][0]
+    if me.get("rounds") and op.get("rounds"):
+        return [{**b, "battleTime": b["battleTime"], "round": n, "team": [{**me, **r}], "opponent": [{**op, **s}]}
+                for n, (r, s) in enumerate(zip(me["rounds"], op["rounds"]), 1)]
+    return [b]
+
+
+def side(p):
+    hp = (p.get("kingTowerHitPoints") or 0) + sum(p.get("princessTowersHitPoints") or [])
+    leak = p.get("elixirLeaked")
+    return p["crowns"], hp, None if leak is None else round(leak, 1), [c["id"] for c in p["cards"]]
+
+
+def compact(b):
+    """Converte uma partida da API para o formato do app. Devolve None se não for 1x1 com 8 cartas."""
+    if len(b.get("team", [])) != 1 or len(b.get("opponent", [])) != 1:
+        return None
+    me, op = b["team"][0], b["opponent"][0]
+    if len(me.get("cards", [])) != 8 or len(op.get("cards", [])) != 8:
+        return None
+    c, hp, lk, md = side(me)
+    oc, ohp, olk, od = side(op)
+    if c == oc:
+        return None
+    out = dict(t=b["battleTime"], o=op["name"], c=c, oc=oc, md=md, od=od, hp=hp, ohp=ohp, lk=lk, olk=olk)
+    out["m"] = mode(b)
+    if b.get("round"):
+        out["n"] = b["round"]
+    return out
+
+
+def load(name):
+    f = DATA / name
+    return json.loads(f.read_text("utf8")) if f.exists() else {"battles": []}
+
+
+def merge(old, new, key, limit):
+    seen = {key(b): b for b in old}
+    added = 0
+    for b in new:
+        if key(b) not in seen:
+            seen[key(b)] = b
+            added += 1
+    return sorted(seen.values(), key=lambda b: b["t"], reverse=True)[:limit], added
+
+
+def save(name, battles, **extra):
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    DATA.mkdir(exist_ok=True)
+    (DATA / name).write_text(json.dumps(dict(at=now, **extra, battles=battles), ensure_ascii=False, separators=(",", ":")), "utf8")
+
+
+def log(tag):
+    return get(f"/players/{urllib.parse.quote('#' + tag.lstrip('#'))}/battlelog")
+
+
+def mine():
+    new = [x for b in log(os.environ["CR_TAG"]) for x in map(compact, expand(b)) if x]
+    battles, n = merge(load("battles.json")["battles"], new, lambda b: (b["t"], b["o"], b.get("n")), MAX_MINE)
+    if n:
+        save("battles.json", battles)
+    print(f"Suas partidas: {n} novas, {len(battles)} no total")
+
+
+def players(limit):
+    """tag -> (nome, grupos). Um ranking que falhar não derruba os outros."""
+    found = {}
+    for group, loc in GROUPS.items():
+        try:
+            items = get(f"/locations/{loc}/pathoflegend/players?limit={limit}").get("items", [])
+        except SystemExit as e:
+            print(f"Ranking {group} indisponível: {e}")
+            continue
+        for p in items:
+            found.setdefault(p["tag"], (p["name"], []))[1].append(group)
+    f = DATA / "jogadores.json"
+    for p in json.loads(f.read_text("utf8")) if f.exists() else []:
+        found.setdefault("#" + p["tag"].strip().lstrip("#").upper(), (p["nome"], []))[1].append("meus")
+    return found
+
+
+def tops():
+    who = players(int(os.environ.get("CR_TOPS", "50")))
+    new = []
+    for tag, (name, groups) in who.items():
+        try:
+            battles = log(tag)
+        except SystemExit as e:
+            print(f"{name}: {e}")
+            continue
+        for b in battles:
+            x = compact(b) if b.get("type") == "pathOfLegend" else None
+            if x:
+                new.append({**x, "p": name, "g": groups})
+        time.sleep(0.15)
+    if not new:
+        raise SystemExit("Nenhuma partida de top coletada")
+    battles, n = merge(load("tops.json")["battles"], new, lambda b: (b["t"], b["p"], b["o"]), MAX_TOPS)
+    save("tops.json", battles)
+    print(f"Tops: {n} novas de {len(who)} jogadores, {len(battles)} guardadas")
+
+
+if __name__ == "__main__":
+    {"mine": mine, "tops": tops}[sys.argv[1]]()
