@@ -183,7 +183,9 @@ def tops():
 def cards():
     """Lista oficial de cartas: nome, custo e arte. Cobre cartas lançadas depois da última versão da página."""
     d = get("/cards")
-    out = {c["id"]: [c["name"], c.get("elixirCost"), (c.get("iconUrls") or {}).get("medium")] for c in d["items"]}
+    art = lambda c: [(c.get("iconUrls") or {}).get(k) for k in ("medium", "evolutionMedium", "heroMedium")]  # comum, evolução, herói
+    out = {c["id"]: [c["name"], c.get("elixirCost"), *art(c)] for c in d["items"]}
+    print("Tipos de arte:", sorted({k for c in d["items"] for k in c.get("iconUrls") or {}}))
     (DATA / "cards.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf8")
     print(f"Cartas: {len(out)}")
 
