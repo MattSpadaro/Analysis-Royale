@@ -38,10 +38,12 @@ function streaks(a){
   });
   return{best:mw,worst:ml,now:w||-l,afterWin:rec(aw),afterLoss:rec(al),afterTwo:rec(al2)};
 }
-// a API põe o Espírito Curador entre os feitiços, mas ele é tropa
-const isSpell=i=>i>=28e6&&i<29e6&&CARDS[i]?.[0]!=='Heal Spirit',isBuild=i=>i>=27e6&&i<28e6;
+// a API põe estas entre os feitiços, mas são tropas
+const isSpell=i=>i>=28e6&&i<29e6&&!['Heal Spirit','Spirit Empress'].includes(CARDS[i]?.[0]),isBuild=i=>i>=27e6&&i<28e6;
 const P0=i=>isSpell(i)&&CARDS[i]?.[1]!=null&&CARDS[i][1]<=2,P1=i=>isSpell(i)&&CARDS[i]?.[1]>=4,P2=i=>!isSpell(i)&&CARDS[i]?.[1]>=6;
 const num=x=>typeof x==='number';
+// Acima de 10 de elixir vazado quase sempre alguém largou a partida ou caiu. A partida conta no placar, mas fica fora das contas de elixir.
+const LARGOU=10,hasLeak=b=>num(b.lk)&&num(b.olk),gone=b=>hasLeak(b)&&Math.max(b.lk,b.olk)>LARGOU,played=b=>hasLeak(b)&&!gone(b);
 // Fatores testados. f: true/false, ou null se a partida não tem o dado. fase: rival (deck dele), voce (seu momento), durante (com a partida rolando).
 const FEATS=[
  {id:'barato',par:['Rival com feitiço de 2','Rival sem feitiço de 2'],fr:['Quando o rival tem um feitiço de 2 de elixir no deck','Quando ele não tem'],fase:'rival',nome:'Rival com feitiço de 2 de elixir',f:b=>b.od.some(P0),card:P0,txt:'contra decks com feitiço de 2 de elixir',grupo:'feitico'},
@@ -55,13 +57,13 @@ const FEATS=[
  {id:'tilt',par:['Você perdeu a anterior','Você ganhou a anterior'],fr:['Quando você acabou de perder e joga outra na mesma sessão','Quando você acabou de ganhar'],fase:'voce',nome:'Vindo de uma derrota',f:b=>b.prev==null?null:!b.prev,txt:'quando você vem de uma derrota',grupo:'momento'},
  {id:'maratona',par:['Da 6ª partida em diante','Da 1ª à 5ª partida'],fr:['Da sexta partida seguida em diante','Nas cinco primeiras'],fase:'voce',nome:'Da 6ª partida seguida em diante',f:b=>b.pos?b.pos>=6:null,txt:'da 6ª partida seguida em diante',grupo:'momento'},
  {id:'madrugada',par:['Entre 0h e 6h','No resto do dia'],fr:['Quando você joga entre meia-noite e 6 da manhã','No resto do dia'],fase:'voce',nome:'De madrugada',f:b=>b.t?new Date(b.ts).getHours()<6:null,txt:'quando você joga de madrugada',grupo:'momento'},
- {id:'vazou',par:['Você vazou mais','Você vazou menos ou igual'],fr:['Quando você deixa vazar mais elixir que o rival','Quando vaza menos ou igual'],fase:'durante',nome:'Você vazou mais elixir que o rival',f:b=>num(b.lk)&&num(b.olk)?b.lk>b.olk:null,txt:'quando você vaza mais elixir que o rival',grupo:'elixir'},
+ {id:'vazou',par:['Você vazou mais','Você vazou menos ou igual'],fr:['Quando você deixa vazar mais elixir que o rival','Quando vaza menos ou igual'],fase:'durante',nome:'Você vazou mais elixir que o rival',f:b=>played(b)?b.lk>b.olk:null,txt:'quando você vaza mais elixir que o rival',grupo:'elixir'},
 ];
 function byCard(a){const m={};for(const b of a)for(const i of b.od)(m[i]??=[]).push(b);
   return Object.entries(m).map(([id,x])=>({id:+id,list:x,...rec(x)}))}
 // um item por família; ids é a versão mais usada
 function byDeck(a){const m={};for(const b of a)(m[b.fam||b.deck]??=[]).push(b);
-  return Object.entries(m).map(([key,x])=>({key,ids:key.split('-').map(Number).sort((p,q)=>x[0].md.indexOf(p)-x[0].md.indexOf(q)),list:x,...rec(x),lk:mean(x.map(b=>b.lk))})).sort((p,q)=>q.n-p.n)}
+  return Object.entries(m).map(([key,x])=>({key,ids:key.split('-').map(Number).sort((p,q)=>x[0].md.indexOf(p)-x[0].md.indexOf(q)),list:x,...rec(x),lk:mean(x.filter(played).map(b=>b.lk))})).sort((p,q)=>q.n-p.n)}
 function byList(a){const m={};for(const b of a)(m[b.deck]??=[]).push(b);return Object.entries(m).map(([key,x])=>({key,ids:x[0].md,list:x,...rec(x)})).sort((p,q)=>q.n-p.n)}
 // dentro de um tipo de deck rival, quais cartas a mais mudam o seu resultado
 function company(a,main,min){return byCard(a).filter(c=>c.id!==main&&c.n>=min&&a.length-c.n>=min).map(c=>{const T=rec(a),y=score(c.n,c.w),n=score(T.n-c.n,T.w-c.w),d=y.r-n.r;return{id:c.id,list:c.list,yes:y,no:n,diff:d,...guess(d,y.n*n.n/T.n,(T.w+1)/(T.n+2))}}).sort((p,q)=>q.sure-p.sure)}
