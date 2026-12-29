@@ -152,5 +152,13 @@ def tops():
     print(f"Tops: {n} novas de {len(who)} jogadores, {len(battles)} guardadas")
 
 
+def cards():
+    """Lista oficial de cartas: nome, custo e arte. Cobre cartas lançadas depois da última versão da página."""
+    d = get("/cards")
+    out = {c["id"]: [c["name"], c.get("elixirCost"), (c.get("iconUrls") or {}).get("medium")] for c in d["items"]}
+    (DATA / "cards.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf8")
+    print(f"Cartas: {len(out)}")
+
+
 if __name__ == "__main__":
-    {"mine": mine, "tops": tops}[sys.argv[1]]()
+    {"mine": mine, "tops": tops, "cards": cards}[sys.argv[1]]()

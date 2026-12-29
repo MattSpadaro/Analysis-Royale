@@ -5,13 +5,14 @@ const rec=a=>({n:a.length,w:a.filter(b=>b.win).length,l:a.filter(b=>!b.win).leng
 const dkey=d=>[...d].sort((a,b)=>a-b).join('-');
 const avgCost=d=>mean(d.map(i=>CARDS[i]?.[1]));
 function merge(docs){
-  const seen=new Set(),out=[];
+  const seen=new Map(),out=[];
   for(const d of [...docs].sort((a,b)=>String(a.at).localeCompare(String(b.at))))
     for(const b of [...(d.battles||[])].reverse()){
       if(!Array.isArray(b.md)||!Array.isArray(b.od))continue;
       const k=[b.o,b.hp,b.ohp,dkey(b.od)].join('|');
-      if(seen.has(k))continue;seen.add(k);
-      out.push({...b,m:b.m==='Estrada'?'Troféus':b.m,win:b.c>b.oc,deck:dkey(b.md)});
+      const n={...b,m:b.m==='Estrada'?'Troféus':b.m,win:b.c>b.oc,deck:dkey(b.md)};
+      if(seen.has(k)){Object.assign(seen.get(k),n);continue}
+      seen.set(k,n);out.push(n);
     }
   return out;
 }
@@ -47,8 +48,12 @@ function byCard(a){const m={};a.forEach(b=>new Set(b.od).forEach(i=>(m[i]??=[]).
 function byDeck(a){const m={};a.forEach(b=>(m[b.deck]??=[]).push(b));
   return Object.entries(m).map(([key,x])=>({key,ids:x[0].md,...rec(x),lk:mean(x.map(b=>b.lk))})).sort((p,q)=>q.n-p.n)}
 
-const OUT=['Amistosa','Evento'];
-const byMode=(a,m)=>m?a.filter(b=>b.m===m):a.filter(b=>!OUT.includes(b.m));
+// Geral = ranqueada + troféus (e partidas antigas sem modo conhecido)
+const byMode=(a,m)=>a.filter(b=>m?b.m===m:!b.m||b.m==='Ranqueada'||b.m==='Troféus');
+const byPeriod=(a,p,now=Date.now())=>p==='s'?lastSession(a):p==='7'?a.filter(b=>b.t&&now-ms(b.t)<7*864e5):a;
+// mesmo deck separado pela combinação de evolução e herói usada
+function byEvo(a){const g={};a.filter(b=>b.me).forEach(b=>(g[Object.entries(b.me).sort().join(';')]??=[]).push(b));
+  return Object.values(g).map(x=>({me:x[0].me,list:x,...rec(x)})).sort((p,q)=>q.n-p.n)}
 // horário da API: 20261229T100000.000Z
 const ms=t=>t?Date.parse(t.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d).*/,'$1-$2-$3T$4:$5:$6Z')):NaN;
 function lastSession(a,gap=60){

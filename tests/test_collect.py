@@ -9,7 +9,7 @@ SEEN = []
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(s):
         SEEN.append((s.path, s.headers["Authorization"]))
-        body = {"items": [{"tag": "#AAA", "name": "topA"}, {"tag": "#BBB", "name": "topB"}]} if "pathoflegend" in s.path else LOG
+        body = {"items": [{"tag": "#AAA", "name": "topA"}, {"tag": "#BBB", "name": "topB"}]} if "pathoflegend" in s.path else {"items": [{"id": 1, "name": "X", "elixirCost": 2, "iconUrls": {"medium": "https://a/b.png"}}]} if s.path == "/cards" else LOG
         s.send_response(200); s.end_headers(); s.wfile.write(json.dumps(body).encode())
     def log_message(s, *a): pass
 class T(unittest.TestCase):
@@ -26,5 +26,6 @@ class T(unittest.TestCase):
             open(d+"/jogadores.json","w").write('[{"tag":"#ccc","nome":"Amigo"}]')
             self.assertIn("3 novas de 3 jogadores", run("tops"))
             self.assertEqual(sorted(map(tuple, (x["g"] for x in json.load(open(d+"/tops.json"))["battles"]))), [("meus",), ("mundo", "br"), ("mundo", "br")])
+            run("cards"); self.assertEqual(json.load(open(d+"/cards.json")), {"1": ["X", 2, "https://a/b.png"]})
         self.assertEqual(SEEN[0], ("/players/%23YP9/battlelog", "Bearer x"))
 if __name__ == "__main__": unittest.main()
