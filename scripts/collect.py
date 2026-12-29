@@ -67,6 +67,14 @@ def compact(b):
         return None
     out = dict(t=b["battleTime"], o=op["name"], c=c, oc=oc, md=md, od=od, hp=hp, ohp=ohp, lk=lk, olk=olk)
     out["m"] = mode(b)
+    for k, side_ in (("me", me), ("oe", op)):
+        evo = {str(c["id"]): c["evolutionLevel"] for c in side_["cards"] if c.get("evolutionLevel")}
+        if evo:
+            out[k] = evo
+    if me.get("startingTrophies") is not None:
+        out["tr"] = me["startingTrophies"]
+    if me.get("trophyChange") is not None:
+        out["dt"] = me["trophyChange"]
     if b.get("round"):
         out["n"] = b["round"]
     return out
@@ -78,12 +86,12 @@ def load(name):
 
 
 def merge(old, new, key, limit):
+    """Junta sem perder nada: partida repetida só ganha campos que faltavam."""
     seen = {key(b): b for b in old}
     added = 0
     for b in new:
-        if key(b) not in seen:
-            seen[key(b)] = b
-            added += 1
+        added += key(b) not in seen
+        seen[key(b)] = {**seen.get(key(b), {}), **b}
     return sorted(seen.values(), key=lambda b: b["t"], reverse=True)[:limit], added
 
 
@@ -99,8 +107,9 @@ def log(tag):
 
 def mine():
     new = [x for b in log(os.environ["CR_TAG"]) for x in map(compact, expand(b)) if x]
-    battles, n = merge(load("battles.json")["battles"], new, lambda b: (b["t"], b["o"], b.get("n")), MAX_MINE)
-    if n:
+    old = load("battles.json")["battles"]
+    battles, n = merge(old, new, lambda b: (b["t"], b["o"], b.get("n")), MAX_MINE)
+    if battles != old:
         save("battles.json", battles)
     print(f"Suas partidas: {n} novas, {len(battles)} no total")
 

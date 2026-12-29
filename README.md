@@ -2,7 +2,7 @@
 
 Análise automática de partidas de Clash Royale: evolução, o que mais pesa nas derrotas, resultado contra cada carta e comparação com jogadores do topo.
 
-- `scripts/collect.py`: coleta pela API oficial (sem IA). Roda no GitHub Actions a cada 2 horas; tops, uma vez por dia.
+- `scripts/collect.py`: coleta pela API oficial (sem IA). Roda no GitHub Actions a cada hora; tops, uma vez por dia.
 - `src/`: código da página. `python3 scripts/build.py` gera `index.html`.
 - `data/`: partidas coletadas. `data/jogadores.json` lista os jogadores escolhidos: `[{"tag": "#ABC", "nome": "Fulano"}]`.
 - `python3 tests/test_collect.py`: testes do coletor.

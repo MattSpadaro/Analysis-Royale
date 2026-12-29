@@ -1,7 +1,7 @@
 name: Coletar partidas
 on:
   schedule:
-    - cron: "17 */2 * * *"   # suas partidas, a cada 2 horas
+    - cron: "17 * * * *"     # suas partidas, a cada hora
     - cron: "41 8 * * *"     # tops, 1 vez por dia
   workflow_dispatch:
 permissions:
