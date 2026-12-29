@@ -1,10 +1,12 @@
-import { compact, expand } from './compact.js';
+import { career, compact, expand } from './compact.js';
 import { gameKey, saveKey } from './key.js';
 
 const FRESH = 60e3;        // não consulta a API de novo antes disso
 const ACTIVE = 45 * 864e5; // para de acompanhar contas que ninguém abre há 45 dias
 const NEW_PER_DAY = 300;   // freio contra abuso
 const MAX_ROWS = 5000;
+const CAREER = 6 * 36e5;   // a carreira muda devagar
+const FORMAT = 2;          // suba quando compact() ganhar campos: regrava as partidas que o jogo ainda informa
 const HEAD = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
 const json = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: HEAD });
 
@@ -12,31 +14,35 @@ let ready;
 const setup = db => ready ??= db.batch([
   db.prepare('CREATE TABLE IF NOT EXISTS accounts(tag TEXT PRIMARY KEY, nome TEXT, created INT, seen INT, checked INT)'),
   db.prepare('CREATE TABLE IF NOT EXISTS battles(tag TEXT, t TEXT, o TEXT, n INT, j TEXT, PRIMARY KEY(tag, t, o, n)) WITHOUT ROWID'),
+  db.prepare('CREATE TABLE IF NOT EXISTS careers(tag TEXT PRIMARY KEY, at INT, formato INT, j TEXT)'),
   db.prepare('CREATE TABLE IF NOT EXISTS config(k TEXT PRIMARY KEY, v TEXT)'),
 ]).catch(e => { ready = undefined; throw e });
 
-async function upstream(env, tag) {
+async function upstream(env, tag, path = '') {
   const key = await gameKey(env);
   if (!key) throw new Error('Falta a chave do jogo');
-  const r = await fetch(`${env.CR_BASE || 'https://proxy.royaleapi.dev/v1'}/players/%23${tag}/battlelog`, { headers: { authorization: `Bearer ${key}` } });
+  const r = await fetch(`${env.CR_BASE || 'https://proxy.royaleapi.dev/v1'}/players/%23${tag}${path}`, { headers: { authorization: `Bearer ${key}` } });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`API do jogo respondeu ${r.status}`);
   return r.json();
 }
 
 async function collect(env, tag, now) {
-  const log = await upstream(env, tag);
+  const log = await upstream(env, tag, '/battlelog');
   if (!log?.length) { // tag errada ou conta parada
     await env.DB.prepare('UPDATE accounts SET checked=? WHERE tag=?').bind(now, tag).run();
     return null;
   }
   const nome = log.find(b => b.team?.length === 1)?.team[0].name ?? null;
   // grava só o que é novo
+  const old = await env.DB.prepare('SELECT at, formato FROM careers WHERE tag=?').bind(tag).first(), same = old?.formato === FORMAT;
+  const me = same && now - old.at < CAREER ? null : await upstream(env, tag).catch(e => (console.error(tag, e.message), null));
   const { t: last } = await env.DB.prepare('SELECT max(t) t FROM battles WHERE tag=?').bind(tag).first();
-  const rows = log.flatMap(expand).map(compact).filter(b => b && (!last || b.t >= last));
-  const put = env.DB.prepare('INSERT OR IGNORE INTO battles VALUES(?,?,?,?,?)');
+  const rows = log.flatMap(expand).map(compact).filter(b => b && (!last || !same || b.t >= last));
+  const put = env.DB.prepare(`INSERT OR ${same ? 'IGNORE' : 'REPLACE'} INTO battles VALUES(?,?,?,?,?)`);
   await env.DB.batch([
     env.DB.prepare('INSERT INTO accounts VALUES(?1,?2,?3,?3,?3) ON CONFLICT(tag) DO UPDATE SET nome=coalesce(?2,nome), checked=?3').bind(tag, nome, now),
+    ...(me ? [env.DB.prepare('INSERT OR REPLACE INTO careers VALUES(?,?,?,?)').bind(tag, now, FORMAT, JSON.stringify(career(me)))] : []),
     ...rows.map(b => put.bind(tag, b.t, b.o, b.n || 0, JSON.stringify(b))),
   ]);
   return true;
@@ -59,9 +65,10 @@ async function player(env, tag, since) {
     acc = await db.prepare('SELECT * FROM accounts WHERE tag=?').bind(tag).first();
   }
   await db.prepare('UPDATE accounts SET seen=? WHERE tag=?').bind(now, tag).run();
+  const me = await db.prepare('SELECT j FROM careers WHERE tag=?').bind(tag).first();
   const { results } = await db.prepare('SELECT j FROM battles WHERE tag=? AND t>=? ORDER BY t DESC, n DESC LIMIT ?').bind(tag, since, MAX_ROWS).all();
   // junta os textos prontos, sem reprocessar cada partida
-  return json(`{"tag":"${tag}","nome":${JSON.stringify(acc.nome || '#' + tag)},"at":"${new Date(acc.checked).toISOString()}"${warn ? ',"atrasado":true' : ''},"battles":[${results.map(r => r.j).join(',')}]}`);
+  return json(`{"tag":"${tag}","nome":${JSON.stringify(acc.nome || '#' + tag)},"at":"${new Date(acc.checked).toISOString()}"${warn ? ',"atrasado":true' : ''}${me ? ',"perfil":' + me.j : ''},"battles":[${results.map(r => r.j).join(',')}]}`);
 }
 
 export default {

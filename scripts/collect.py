@@ -77,6 +77,17 @@ def compact(b):
         out["dt"] = me["trophyChange"]
     if b.get("round"):
         out["n"] = b["round"]
+    # identidade do rival e o que torna a comparação justa
+    clan = op.get("clan") or {}
+    for k, v in (("ot", (op.get("tag") or "").replace("#", "")), ("og", clan.get("name")), ("ob", clan.get("badgeId"))):
+        if v:
+            out[k] = v
+    if op.get("startingTrophies") is not None:
+        out["otr"] = op["startingTrophies"]
+    for k, p in (("nv", me), ("onv", op)):
+        if all(c.get("level") and c.get("maxLevel") for c in p["cards"]):
+            # nível médio como o jogo mostra: toda carta no máximo vira 16
+            out[k] = int(sum(c["level"] + 16 - c["maxLevel"] for c in p["cards"]) / 8 * 100 + 0.5) / 100
     return out
 
 
@@ -180,11 +191,25 @@ def tops():
     print(f"Tops: {n} novas de {len(who)} jogadores, {len(battles)} guardadas")
 
 
+def alive(url):
+    """A API às vezes aponta para arte que a Supercell ainda não publicou: só guarda a que abre."""
+    if not url or not url.startswith("https://api-assets.clashroyale.com/"):
+        return url
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=15):
+            return url
+    except urllib.error.HTTPError as e:
+        print(f"Arte fora do ar ({e.code}): {url}")
+        return None if e.code in (403, 404) else url
+    except OSError:
+        return url
+
+
 def cards():
     """Lista oficial de cartas: nome, custo e arte. Cobre cartas lançadas depois da última versão da página."""
     d = get("/cards")
     art = lambda c: [(c.get("iconUrls") or {}).get(k) for k in ("medium", "evolutionMedium", "heroMedium")]  # comum, evolução, herói
-    out = {c["id"]: [c["name"], c.get("elixirCost"), *art(c)] for c in d["items"]}
+    out = {c["id"]: [c["name"], c.get("elixirCost"), *map(alive, art(c))] for c in d["items"]}
     print("Tipos de arte:", sorted({k for c in d["items"] for k in c.get("iconUrls") or {}}))
     (DATA / "cards.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf8")
     print(f"Cartas: {len(out)}")
