@@ -17,19 +17,19 @@ with sync_playwright() as p:
         g.goto(U + os.environ.get("QUERY", "?p=YP9GLURRP")); g.wait_for_selector("#ntop:visible")
         for m in ("", "Ranqueada", "Troféus"):
             for n in ("s", "t", ""):
-                g.click(f'#fm [data-k="{m}"]'); g.click(f'#per [data-n="{n}"]')
+                g.click("#flt"); g.click(f'#shc [data-fm="{m}"]'); g.click(f'#shc [data-per="{n}"]'); g.wait_for_timeout(210); g.click("#shx"); g.wait_for_selector("#dlg", state="hidden"); g.wait_for_timeout(210)
                 if w == 390: print(m or "Geral", n or "tudo", g.inner_text("#wr") if g.is_visible("#main") else "vazio", g.inner_text("#rc").strip())
                 for h in ("partidas", "cartas", "decks", "tops", "resumo"):
                     g.evaluate(f"location.hash='{h}'"); g.wait_for_timeout(30)
                     assert g.evaluate("document.documentElement.scrollWidth") <= w, (m, n, h, w)
-        g.click('#fm [data-k=""]')
+        g.click("#flt"); g.click('#shc [data-fm=""]'); g.wait_for_timeout(210); g.click("#shx"); g.wait_for_timeout(300)
         if OUT and w == 390:
             for h in ("resumo", "partidas", "decks", "tops"):
                 g.evaluate(f"location.hash='{h}'"); g.wait_for_timeout(150); g.screenshot(path=str(OUT / f"{h}.png"), full_page=h in ("resumo", "decks"))
             for t in ("mundo", "br", "deck"): g.click(f'#tm [data-t="{t}"]'); print(t, g.inner_text("#tn"))
             g.evaluate("location.hash='partidas'"); g.wait_for_timeout(100); g.click(".mt >> nth=5"); g.wait_for_timeout(300); g.screenshot(path=str(OUT / "folha.png")); g.click("#shx"); g.wait_for_timeout(300)
             g.click("#acc"); g.wait_for_timeout(300); g.screenshot(path=str(OUT / "contas.png")); g.click("#shx"); g.wait_for_timeout(300)
-            g.click("#how"); g.wait_for_timeout(300); g.screenshot(path=str(OUT / "como.png"))
+            g.click("#acc"); g.wait_for_timeout(250); g.click("#how"); g.wait_for_timeout(300); g.screenshot(path=str(OUT / "como.png"))
     g.goto(U + "?p=2PP"); g.wait_for_selector("#hi:visible"); assert "Sem conexão" in g.inner_text("#hi [role=alert]")
     assert not err, err
 print("OK")
