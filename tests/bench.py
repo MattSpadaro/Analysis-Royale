@@ -24,7 +24,7 @@ with sync_playwright() as p:
             t = r.request.url.split("depois=")[1]; body = {**DATA, "battles": [x for x in DATA["battles"] if x["t"] >= t]}
         r.fulfill(json=body if "/p/" in r.request.url else dict(contas=[]), headers={"access-control-allow-origin": "*"})
     g.route("https://api.analysis-royale.workers.dev/**", rep)
-    g.add_init_script("""new MutationObserver((_,o)=>{const m=document.getElementById('main');if(m&&!m.hidden){window.aberta=Math.round(performance.now());o.disconnect()}}).observe(document,{subtree:true,childList:true,attributes:true})""")
+    g.add_init_script("""new MutationObserver((_,o)=>{const m=document.getElementById('wr');if(m&&m.textContent){window.aberta=Math.round(performance.now());o.disconnect()}}).observe(document,{subtree:true,childList:true,attributes:true})""")
     cd = c.new_cdp_session(g); cd.send("Emulation.setCPUThrottlingRate", {"rate": 4})
     cd.send("Network.enable"); cd.send("Network.emulateNetworkConditions", {"offline": False, "latency": 150, "downloadThroughput": 1.6e6 / 8 * 5, "uploadThroughput": 1e6})
     for n in ("primeira abertura", "segunda abertura"):
