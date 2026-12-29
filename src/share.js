@@ -7,14 +7,15 @@ function para(x,t,px,py,size,max,lh,o){try{x.fontStretch='normal'}catch{}x.font=
 async function banner(x,px,py,w,seed,badge,anos=0){const k=w/100,{base,peca,d}=colors(seed),n=BADGE[badge];x.save();x.translate(px,py);x.scale(k,k);const out=new Path2D('M0 0H100V150L50 124L0 150Z');x.save();x.clip(out);x.fillStyle=base;x.fillRect(0,0,100,150);x.fillStyle=peca;x.fill(new Path2D(d));if(n){x.fillStyle='#00000080';x.beginPath();x.arc(50,65,36,0,7);x.fill()}x.fillStyle='#00000021';x.fill(new Path2D('M22 0H34L30 150H16ZM62 0H78L84 150H66Z'));x.fillStyle='#fff';for(let i=0;i<Math.min(anos,14);i++)x.fillRect(0,10+i*8,9,3);x.restore();x.fillStyle='#f5f0e6';x.fillRect(0,0,100,5);
   if(n){const i=await img(`https://royaleapi.github.io/cr-api-assets/badges/${n}.png`);if(i){const s=Math.min(58/i.width,58/i.height);x.drawImage(i,50-i.width*s/2,65-i.height*s/2,i.width*s,i.height*s)}}x.restore()}
 const foot=x=>text(x,'mattspadaro.github.io/Analysis-Royale',60,CH-56,30,{w:600,fam:'Archivo',st:'normal',color:cvar('--mut')});
-async function drawMe(){const [c,x]=board(),r=rec(cur),W=cvar('--win'),L=cvar('--los'),p=PF||{};
-  await banner(x,60,0,380,ME.tag,p.esc,p.anos);
-  let y=150;if(p.cla){text(x,p.cla,500,y,44,{w:700,fam:'Archivo',st:'normal',max:520});y+=100}
-  for(const [a,b] of [[p.anos&&pl(p.anos,'ano','anos'),'de jogo'],[p.v&&k(p.v),'vitórias na vida']])if(a){text(x,a,500,y,76);text(x,b,500,y+42,32,{w:500,fam:'Archivo',st:'normal',color:cvar('--mut')});y+=150}
-  text(x,ME.nome,56,760,190,{w:900,max:CW-112,st:'normal'});
-  y=840;y+=para(x,$('zoa').textContent,60,y,44,CW-120,58,{});
-  y=Math.max(y+70,1040);const big=text(x,pc(r.r),56,y+90,190,{color:r.r>=.5?W:L});text(x,`${r.w}V`,90+big,y+20,70,{color:W});text(x,`${r.l}D`,90+big,y+92,70,{color:L});
-  const l=cur.slice(-30),s=Math.min(28,(CW-120)/l.length-5);l.forEach((b,i)=>{x.fillStyle=b.win?W:L;x.fillRect(60+i*(s+5),y+130,s,s)});foot(x);return c}
+// carta recortada da folha de cartas do próprio site
+async function card(x,i,px,py,w){const j=SP.m[i];if(j==null)return 0;const s=await img('cards.webp');if(!s)return 0;const sw=s.width/SP.n,sh=s.height/SP.rows,h=w*sh/sw;x.drawImage(s,j%SP.n*sw,Math.floor(j/SP.n)*sh,sw,sh,px,py,w,h);return h}
+async function drawMe(){const [c,x]=board(),W=cvar('--win'),L=cvar('--los'),p=PF||{},v=VX[vi];
+  await banner(x,60,0,270,ME.tag,p.esc,p.anos);
+  text(x,ME.nome,380,215,110,{w:900,st:'normal',max:CW-440});if(p.cla)text(x,p.cla,384,275,38,{w:600,fam:'Archivo',st:'normal',color:cvar('--mut'),max:CW-440});
+  let px=56,has=0;if(v.card)has=await card(x,v.card,56,470,250);if(has)px=350;
+  if(v.big)text(x,v.big,px,has?700:730,290,{w:900,color:v.bom?cvar('--ink'):L,max:CW-px-60});
+  para(x,v.t,60,880,60,CW-120,76,{});
+  const l=cur.slice(-30),s=Math.min(28,(CW-120)/l.length-5);l.forEach((b,i)=>{x.fillStyle=b.win?W:L;x.fillRect(60+i*(s+5),CH-150,s,s)});foot(x);return c}
 async function drawMatch(b){const [c,x]=board(),W=cvar('--win'),L=cvar('--los'),p=PF||{},col=b.win?W:L;
   await banner(x,60,0,380,ME.tag,p.esc,p.anos);await banner(x,CW-440,0,380,b.ot||b.o,b.ob);
   text(x,ME.nome,250,650,52,{w:700,fam:'Archivo',st:'normal',align:'center',max:400});text(x,b.o,CW-250,650,52,{w:700,fam:'Archivo',st:'normal',align:'center',max:400});

@@ -10,22 +10,50 @@ const flag=(seed,badge,anos=0)=>{const {base,peca,d}=colors(seed),id='f'+fid++,n
 
 // ---- zoeira: toda frase sai de um número real. Varia com a quantidade de partidas, não a cada toque. ----
 const um=(L,seed)=>L[hash(seed)%L.length];
-function zoaDia(a,all,c){const r=rec(a),s=streaks(a),L=[],e=endings(a),D=e.loss.flat().length,fio=e.loss[0].length,tres=a.filter(b=>!b.win&&b.oc===3).length,noite=a.filter(b=>b.t&&new Date(b.ts).getHours()<6).length;
-  if(s.now<=-3)L.push(`${-s.now} derrotas seguidas. O rival nem precisa mais ler seu nome.`,`${-s.now} derrotas seguidas. Já tentou jogar com a tela ligada?`);
-  else if(s.now>=4)L.push(`${s.now} vitórias seguidas. Aproveita, porque isso não costuma ser você.`,`${s.now} vitórias seguidas. Quem é você e o que fez com o dono dessa conta?`);
-  else{
-    if(r.n>=15&&r.r>=.62)L.push(`${pc(r.r)} de vitória. Ou você joga muito, ou tão te dando rival de treino.`);
-    if(r.n>=15&&r.r<.47)L.push(`${pc(r.r)} de vitória. Tem gente que te chama de sobremesa.`);
-    if(r.n>=15&&r.r>=.47&&r.r<.55)L.push(`${pc(r.r)} de vitória. Uma moeda faria igual e gastaria menos bateria.`);
-    if(c.anos>=5&&c.d)L.push(`${c.anos} anos de jogo e ${k(c.d)} derrotas. Isso não é hobby, é teimosia.`);
-    if(c.anos&&c.anos<=2&&c.d>1000)L.push(`${pl(c.anos,'ano','anos')} de conta e já ${k(c.d)} derrotas. Precoce.`);
-    if(c.band>=150)L.push(`${c.band} bandeiras na coleção. Pano pra passar você tem de sobra.`);
-    if(c.cla&&c.doa!=null&&c.doa<1000&&c.anos)L.push(`${k(c.doa)} cartas doadas na vida. ${c.cla} agradece a presença.`);
-    if(tres>=3)L.push(`Levou três coroas ${tres} vezes. Nem o Rei quis ficar pra ver.`);
-    if(D>=5&&fio/D>=.4)L.push(`${fio} das ${D} derrotas foram por um fio. Perdeu bonito. Mas perdeu.`);
-    if(noite>=5&&noite/a.length>=.25)L.push(`${noite} partidas de madrugada. Dormir também é uma condição de vitória.`);
-  }
-  return um(L.length?L:[`${pl(r.n,'partida','partidas')} aqui. Ainda tô juntando prova contra você.`],ME.tag+all.length)}
+// Vexames: cada um só entra se for verdade nos dados de quem está na tela. Do pior para o mais leve.
+// t: frase; big: número da imagem; card: carta da imagem; bom: não é derrota, então não sai em vermelho
+function vexames(a,c){const V=[],add=(ok,t,big,card,bom)=>{if(ok)V.push({t,big,card,bom})},r=rec(a),s=streaks(a),D=a.filter(b=>!b.win),G=a.filter(b=>b.win),e=endings(a),max=(L,f)=>L.reduce((m,b)=>!m||f(b)>f(m)?b:m,null),sum=(L,f)=>L.reduce((t,b)=>t+f(b),0),vdt=(w,l)=>`${w}V ${l}D`,clean=n=>[...String(n)].slice(0,24).join('');
+  const dorme=max(D.filter(b=>num(b.olk)&&b.olk>LARGOU),b=>b.olk);add(dorme,dorme&&`${clean(dorme.o)} jogou ${f1(dorme.olk)} de elixir fora e te ganhou mesmo assim. Ele nem tava olhando pra tela.`,dorme&&f1(dorme.olk));
+  const quase=max(D.filter(b=>b.otw&&ending(b)===0),b=>-weak(b.otw));add(quase,quase&&`Perdeu pra ${clean(quase.o)} com a torre dele em ${k(weak(quase.otw))} de vida. Um espirro resolvia.`,quase&&k(weak(quase.otw)));
+  const M={};for(const b of a)if(b.arq)(M[b.arq]??=[]).push(b);const car=Object.entries(M).map(([i,L])=>({i:+i,...rec(L)})).filter(x=>x.n>=3&&x.l>x.w).sort((x,y)=>(y.l-y.w)-(x.l-x.w))[0];
+  if(car){const n=nm(car.i),x=vdt(car.w,car.l);add(1,`${n} aparece e você já sabe o final. ${x}.`,x,car.i);add(c.cargo==='leader'&&c.cla,`Líder do ${c.cla}. Contra ${n}, ${x}. Que exemplo pra tropa.`,x,car.i);add(c.cargo==='coLeader'&&c.cla,`Colíder do ${c.cla}. Contra ${n}, ${x}. Ainda bem que não é o líder.`,x,car.i)}
+  const pior=byCard(a).filter(x=>x.n>=4&&x.l/x.n>=.6&&x.id!==car?.i).sort((x,y)=>y.l/y.n-x.l/x.n||y.n-x.n);
+  if(pior[0]){const x=pior[0];add(1,`${nm(x.id)}: ${pl(x.l,'derrota','derrotas')} em ${x.n}. O rival nem precisa jogar a carta, é só mostrar.`,vdt(x.w,x.l),x.id)}
+  if(pior[1]){const x=pior[1];add(1,`Tem gente com medo de altura. Você tem de ${nm(x.id)}: ${vdt(x.w,x.l)}.`,vdt(x.w,x.l),x.id)}
+  const surra=D.filter(b=>b.oc===3&&!b.c).at(-1);add(surra,surra&&`Tomou 3 a 0 de ${clean(surra.o)}. Ele nem lembra. Você lembra.`,'0–3');
+  const tres=D.filter(b=>b.oc===3).length;add(tres>=2,`Levou três coroas ${tres} vezes. Nem o Rei ficou pra ver.`,`${tres}x`);
+  const rb=e.rob.at(-1),R=rb&&robbed(rb);add(R,R&&`Tirou ${k(R[0])} de vida, tomou só ${k(R[1])} e perdeu mesmo assim. Isso não é azar, é dom.`,R&&k(R[0]));
+  const menor=max(D.filter(b=>num(b.tr)&&num(b.otr)&&b.tr-b.otr>=100),b=>b.tr-b.otr);add(menor,menor&&`Perdeu pra ${clean(menor.o)}, que tinha ${k(menor.tr-menor.otr)} troféus a menos. Ele printou.`,menor&&'−'+k(menor.tr-menor.otr));
+  const niv=D.filter(b=>num(b.nv)&&num(b.onv)&&b.nv-b.onv>=.5);add(niv.length,niv.length===1?`Perdeu pra ${clean(niv[0]?.o)} com cartas de nível maior que as dele. Nem com vantagem.`:`${niv.length} derrotas com cartas de nível maior que as do rival. Nem com vantagem.`,`${niv.length}x`);
+  const tur=D.filter(b=>{const t=towers(b.otw);return t&&t.every(x=>x>=.999)}).at(-1);add(tur,tur&&`Contra ${clean(tur.o)}, você não arranhou uma torre. Foi a passeio.`,'0');
+  add(s.now<=-2,`${-s.now} derrotas seguidas neste exato momento. Fecha o app. O outro.`,`${-s.now}D`);
+  add(s.worst>=3&&s.now>-2,`Já perdeu ${s.worst} seguidas. E em cada uma pensou: "agora vai".`,`${s.worst}D`);
+  const lix=max(a.filter(b=>num(b.lk)&&b.lk>LARGOU),b=>b.lk);add(lix,lix&&`Jogou ${f1(lix.lk)} de elixir fora numa partida só. Dava ${Math.floor(lix.lk/4)} Corredores. Não saiu nenhum.`,lix&&f1(lix.lk),26000021);
+  const tot=sum(a.filter(b=>num(b.lk)),b=>b.lk);add(tot>=70,`${k(Math.round(tot))} de elixir jogados fora em ${a.length} partidas. São ${Math.floor(tot/7)} P.E.K.K.As que nunca nasceram.`,k(Math.round(tot)),26000004);
+  const dd=c.d&&Math.round(c.d*3/1440);add(dd>=2,`${k(c.d||0)} derrotas na vida. A uns 3 minutos cada, são ${dd} dias inteiros só perdendo.`,`${dd} dias`);
+  add(c.ms?.length>=3,`${c.ms?.length} cartas com maestria no máximo. Agora só falta o jogador.`,`${c.ms?.length}`);
+  add(c.anos>=5,`${c.anos} anos de jogo. Tem criança que nasceu depois e já te ganha.`,`${c.anos} anos`);
+  add(c.anos<=2&&c.d>1000,`${pl(c.anos||0,'ano','anos')} de conta e ${k(c.d||0)} derrotas. São ${Math.round(c.d/c.dias)} por dia. Todo dia.`,k(c.d||0));
+  const db=c.b&&Math.round(c.b*3/1440);add(db>=7,`${k(c.b||0)} batalhas. São uns ${db} dias da sua vida olhando pra uma ponte.`,`${db} dias`);
+  const pos=a.filter(b=>b.prev===false),ln=pos.filter(b=>!b.win).length;add(pos.length>=5&&ln/pos.length>=.5,`Perdeu uma, perde a próxima em ${pc(ln/pos.length)} das vezes. Pelo menos é fiel.`,pc(ln/pos.length));
+  const nt=a.filter(b=>b.t&&new Date(b.ts).getHours()<6),nr=rec(nt);add(nt.length>=3&&nr.l>=nr.w,`De madrugada você faz ${vdt(nr.w,nr.l)}. Perdeu a partida e o sono.`,vdt(nr.w,nr.l));
+  add(nt.length>=5&&nr.l<nr.w,`${nt.length} partidas de madrugada. O despertador vai cobrar.`,`${nt.length}`,0,1);
+  const mp=Math.max(0,...a.map(b=>b.pos||0));add(mp>=10,`${mp} partidas numa sentada só. A cadeira pediu demissão.`,`${mp}`,0,1);
+  const F=byDeck(a);add(a.length>=15&&F[0].n/a.length>=.7,`${pc(F[0]?.n/a.length)} das partidas com o mesmo deck. Coragem de trocar também é habilidade.`,pc(F[0]?.n/a.length),0,1);
+  add(F.length>=5,`${F.length} decks diferentes. E o problema continua sendo o mesmo em todos.`,`${F.length} decks`,0,1);
+  add(c.des>=9&&c.des<12,`Seu recorde em desafio é ${c.des} vitórias. O máximo é 12. Sempre falta um pouquinho, né?`,`${c.des}/12`);
+  add(c.des===0,'Zero vitórias em desafio na vida. Zero. Nem por engano.','0');
+  add(c.cla&&c.doa!=null&&c.doa<1000&&c.anos,`${k(c.doa||0)} cartas doadas na vida. O ${c.cla} te mantém por educação.`,k(c.doa||0));
+  add(c.emo>=60,`${c.emo} emotes na coleção. Nenhum deles defende torre.`,`${c.emo}`,0,1);
+  const ult=a.filter(b=>num(b.tr)&&num(b.dt)).at(-1),ag=ult&&ult.tr+ult.dt;add(ag&&c.rec-ag>=200,`Recorde de ${k(c.rec||0)} troféus. Hoje tem ${k(ag||0)}. Envelheceu mal.`,`−${k((c.rec||0)-(ag||0))}`);
+  const lar=G.filter(b=>num(b.olk)&&b.olk>LARGOU).length;add(lar>=2,`${lar} das suas vitórias foram com o rival largado. Doce de criança também conta.`,`${lar}`,0,1);
+  add(e.win[0].length>=3,`${e.win[0].length} vitórias com a torre pedindo socorro. Você chama de controle, eu chamo de susto.`,`${e.win[0].length}`,0,1);
+  add(r.n>=15&&r.r<.47,`${pc(r.r)} de vitória. Tem gente que te chama de sobremesa.`,pc(r.r));
+  add(r.n>=15&&r.r>=.47&&r.r<.57,`${pc(r.r)} de vitória. Uma moeda faz quase isso e não gasta bateria.`,pc(r.r),0,1);
+  add(r.n>=15&&r.r>=.62,`${pc(r.r)} de vitória. Ou você joga muito, ou o jogo tá com pena.`,pc(r.r),0,1);
+  add(s.now>=3,`${s.now} vitórias seguidas. Aproveita, porque isso não costuma ser você.`,`${s.now}V`,0,1);
+  if(!V.length)add(1,`${pl(r.n,'partida','partidas')} aqui. Ainda tô juntando prova contra você.`,`${r.n}`,0,1);
+  return V}
 function zoaPadrao(x,bad){const C=x.ehCarta?x.nome.replace(/^Contra /,''):'',{w,l,n}=x.yes,B={
   barato:'Um feitiço de 2 de elixir. Dois. É isso que tá te tirando do sério.',barato2:'Dois feitiços de 2 de elixir no deck dele e você já vai pra casa.',caro:'Vê um feitiço caro e desaba junto com a torre.',construcao:'Uma construção parada no meio da arena. Parada. E ela ganha.',tanque:'Aparece um grandão e você lembra que tem compromisso.',rapido:'Deck rápido na sua frente e você fica assistindo.',lento:'Deck lento, pesado, previsível. E te ganha.',nivel:'As cartas dele são de nível maior. Essa eu deixo você reclamar.',tilt:'Perdeu uma, já entrega a próxima junto. Combo.',maratona:'Da sexta em diante quem joga é o seu dedo, sem você.',madrugada:'De madrugada sua conta vira doação.'},
   G={barato:'Feitiço de 2 não te assusta. Só o resto.',barato2:'Dois feitiços de 2 do outro lado e você janta.',caro:'O cara guarda elixir pro feitiço grande e você guarda a vitória.',construcao:'Construção do rival pra você é decoração.',tanque:'Quanto maior o bicho, mais bonito o tombo.',rapido:'Deck rápido? Rápido pra perder.',lento:'Deck pesado você derruba antes de ele acordar.',nivel:'Nível maior que o seu e apanha igual. Respeito.',tilt:'Perder te deixa com raiva, e com raiva você presta.',maratona:'Você só esquenta na sexta. Motor a diesel.',madrugada:'De madrugada você vira gente.'};
