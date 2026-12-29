@@ -1,9 +1,9 @@
 {
-  "name": "analysis-royale-api",
+  "name": "api",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "observability": { "enabled": true },
   "triggers": { "crons": ["* * * * *"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "analysis-royale", "database_id": "analysis-royale" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "analysis-royale", "database_id": "98779e55-321f-4b82-aa88-5730157ee617" }]
 }
