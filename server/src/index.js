@@ -1,4 +1,5 @@
 import { compact, expand } from './compact.js';
+import { gameKey, saveKey } from './key.js';
 
 const FRESH = 60e3;        // não consulta a API de novo antes disso
 const ACTIVE = 45 * 864e5; // para de acompanhar contas que ninguém abre há 45 dias
@@ -11,10 +12,13 @@ let ready;
 const setup = db => ready ??= db.batch([
   db.prepare('CREATE TABLE IF NOT EXISTS accounts(tag TEXT PRIMARY KEY, nome TEXT, created INT, seen INT, checked INT)'),
   db.prepare('CREATE TABLE IF NOT EXISTS battles(tag TEXT, t TEXT, o TEXT, n INT, j TEXT, PRIMARY KEY(tag, t, o, n)) WITHOUT ROWID'),
+  db.prepare('CREATE TABLE IF NOT EXISTS config(k TEXT PRIMARY KEY, v TEXT)'),
 ]).catch(e => { ready = undefined; throw e });
 
 async function upstream(env, tag) {
-  const r = await fetch(`${env.CR_BASE || 'https://proxy.royaleapi.dev/v1'}/players/%23${tag}/battlelog`, { headers: { authorization: `Bearer ${env.CR_TOKEN}` } });
+  const key = await gameKey(env);
+  if (!key) throw new Error('Falta a chave do jogo');
+  const r = await fetch(`${env.CR_BASE || 'https://proxy.royaleapi.dev/v1'}/players/%23${tag}/battlelog`, { headers: { authorization: `Bearer ${key}` } });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`API do jogo respondeu ${r.status}`);
   return r.json();
@@ -58,8 +62,16 @@ async function player(env, tag) {
 export default {
   async fetch(req, env) {
     const path = new URL(req.url).pathname;
+    if (path === '/chave' && req.method === 'POST') {
+      await setup(env.DB);
+      const s = await saveKey(req, env);
+      return json({ ok: s === 200 }, s);
+    }
     if (req.method !== 'GET') return json({ erro: 'Método não aceito.' }, 405);
-    if (path === '/') return json({ ok: true, chave: !!env.CR_TOKEN });
+    if (path === '/') {
+      await setup(env.DB);
+      return json({ ok: true, chave: !!await gameKey(env) });
+    }
     if (path === '/contas') {
       await setup(env.DB);
       const { results } = await env.DB.prepare('SELECT tag, nome FROM accounts WHERE nome IS NOT NULL ORDER BY seen DESC LIMIT 50').all();

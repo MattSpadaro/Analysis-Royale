@@ -14,6 +14,8 @@ Guarda a chave e atende qualquer tag. Roda no plano gratuito do Cloudflare Worke
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/MattSpadaro/Analysis-Royale/tree/main/server)
 
+A chave do jogo chega ao servidor pelo workflow `chave.yml`, que copia o segredo `CR_TOKEN` do repositório. O servidor confere a identidade assinada pelo GitHub e guarda a chave cifrada com o segredo `KEK`. Se trocar a chave, rode o workflow de novo.
+
 Depois de instalar, coloque o endereço em `data/config.json`: `{"api": "https://..."}`. Sem servidor, a página mostra só as contas de `data/contas.json`. Teste: `cd server && npm i && npm test`.
 
 ## Coleta pelo GitHub
