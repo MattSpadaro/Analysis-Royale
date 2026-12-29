@@ -28,6 +28,6 @@ class T(unittest.TestCase):
             self.assertEqual(json.load(open(d+"/indice.json")), [{"tag":"YP9","nome":"eu","n":5}])
             self.assertIn("3 novas de 3 jogadores", run("tops"))
             self.assertEqual(sorted(map(tuple, (x["g"] for x in json.load(open(d+"/tops.json"))["battles"]))), [("meus",), ("mundo", "br"), ("mundo", "br")])
-            run("cards"); self.assertEqual(json.load(open(d+"/cards.json")), {"1": ["X", 2, "https://a/b.png"]})
+            run("cards"); self.assertEqual(json.load(open(d+"/cards.json")), {"1": ["X", 2, "https://a/b.png", None, None]})
         self.assertEqual(SEEN[0], ("/players/%23YP9/battlelog", "Bearer x"))
 if __name__ == "__main__": unittest.main()

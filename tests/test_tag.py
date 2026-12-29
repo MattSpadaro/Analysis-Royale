@@ -4,6 +4,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).parent.parent; OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 D = pathlib.Path(tempfile.mkdtemp()); shutil.copytree(ROOT, D / "s", ignore=shutil.ignore_patterns(".git", "node_modules", "server"))
 (D / "s/data/config.json").write_text('{"api":"https://api.test"}')
+(D / "s/data/indice.json").write_text('[{"tag":"YP9GLURRP","nome":"DanDrimmic","n":1}]')
 top = json.loads((ROOT / "data/tops.json").read_text("utf8"))["battles"]; p1 = top[0]["p"]; mine = [{k: v for k, v in b.items() if k not in "pg"} for b in top if b["p"] == p1]
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
