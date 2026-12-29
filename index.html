@@ -87,7 +87,7 @@ td{border-top:1px solid var(--ln);padding:7px 3px;text-align:end;height:48px}td:
 <section class="view" id="v-decks" hidden></section>
 <style>.du{display:grid;grid-template-columns:1fr auto 1fr;gap:4px 10px;align-items:baseline;padding:11px 0;border-top:1px solid var(--ln)}.du:first-of-type{border:0}.du b{font-size:21px}.du b:last-child{text-align:end}@media(min-width:820px){#v-tops{grid-template-columns:repeat(2,minmax(0,1fr))}#v-tops>.sw,#v-tops>p{grid-column:1/-1}}</style>
 <section class="view" id="v-tops" hidden><div class="sw" id="tm" role="group" aria-label="Partidas dos tops"><button data-t="deck" aria-pressed="true">Seu deck</button><button data-t="mundo" aria-pressed="false">Mundo</button><button data-t="br" aria-pressed="false">Brasil</button><button data-t="meus" aria-pressed="false">Escolhidos</button></div><p class="m" id="tn"></p><div class="sf" id="t1"></div><div class="sf" id="t2"></div><div class="sf fit" id="t3"></div><div class="sf" id="t4"></div></section>
-<footer style="padding:24px 0 8px"><p class="m">Dados públicos da API oficial do jogo. Ela não informa onde cada carta foi jogada. Este material não é oficial e não é endossado pela Supercell; veja a <a style="color:inherit" href="https://supercell.com/en/fan-content-policy/">Política de Conteúdo de Fãs</a>. Versão 1.0.1.</p></footer>
+<footer style="padding:24px 0 8px"><p class="m">Dados públicos da API oficial do jogo. Ela não informa onde cada carta foi jogada. Este material não é oficial e não é endossado pela Supercell; veja a <a style="color:inherit" href="https://supercell.com/en/fan-content-policy/">Política de Conteúdo de Fãs</a>. Versão 1.0.2.</p></footer>
 </main>
 <style>
 nav a[hidden]{display:none}nav{position:fixed;inset:auto 0 0;background:var(--sf);border-top:1px solid var(--ln);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom,0px);z-index:2}
@@ -309,7 +309,7 @@ $('how').addEventListener('click',()=>open({title:'Como funciona',html:()=>{cons
 const who=()=>{$('who').textContent=ME.nome;$('avt').textContent=[...ME.nome.replace(/[^\p{L}\p{N} ]/gu,'').trim()||'?'].slice(0,2).join('').toUpperCase();document.title=ME.nome+' | Analysis Royale'};
 const link=t=>location.origin+location.pathname+'?p='+t;
 let API='';const REC=()=>{try{return JSON.parse(localStorage.getItem('contas')||'[]').filter(a=>/^[0289PYLQGRJCUV]{3,14}$/.test(a?.tag))}catch{return[]}};
-const remember=()=>{try{localStorage.setItem('conta',ME.tag);localStorage.setItem('contas',JSON.stringify([{tag:ME.tag,nome:ME.nome},...REC().filter(a=>a.tag!==ME.tag)].slice(0,12)))}catch{}};
+const remember=()=>{try{localStorage.setItem('contas',JSON.stringify([{tag:ME.tag,nome:ME.nome},...REC().filter(a=>a.tag!==ME.tag)].slice(0,12)))}catch{}};
 $('acc').addEventListener('click',async()=>{await people();open({title:'Contas',html:()=>{const L=uniq([{tag:ME.tag,nome:ME.nome}],REC(),IDX,ALL||[]);return(API?'<form class="tf" data-tf style="padding-top:8px"><input name="t" id="actag" aria-label="Tag do jogador" placeholder="Colar outra tag" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required><button>Ver</button><p class="l m" role="alert"></p></form>':'')+L.map(accRow).join('')+`<button class="btn" id="shr" style="border:0;margin-top:10px">Compartilhar o link de ${esc(ME.nome)}</button>`}})});
 const cleanTag=v=>v.trim().replace(/^.*[?&]p=/i,'').replace(/[#\s]/g,'').toUpperCase().replace(/O/g,'0');
 document.addEventListener('submit',async e=>{const f=e.target.closest('[data-tf]');if(!f)return;e.preventDefault();const t=cleanTag(f.t.value),m=f.querySelector('p'),b=f.querySelector('button');
@@ -335,14 +335,14 @@ const setTops=d=>{TP=(d?.battles||[]).filter(b=>Array.isArray(b.md)&&Array.isArr
 const js=async u=>{const x=await fetch(u,{cache:'no-cache'});if(!x.ok)throw 0;return x.json()};
 (async()=>{try{
  if(!window.claude){API=await js('data/config.json').then(c=>/^https:\/\//.test(c.api)?c.api.replace(/\/$/,''):'',()=>'');IDX=await js('data/indice.json').catch(()=>[]);
- const q=cleanTag(new URLSearchParams(location.search).get('p')||'');let sv='';try{sv=localStorage.getItem('conta')||''}catch{}
- const T=q||sv||(API||IDX.length>1?'':IDX[0]?.tag);const hello=m=>{clearTimeout(tm);document.body.classList.add('hello');$('hi').hidden=false;$('main').hidden=true;$('hi').querySelector('[role=alert]').textContent=m||'';people().then(P=>{const L=uniq(REC(),IDX,P);$('hil').innerHTML=L.length?'<h2 style="margin-top:28px">Ou escolha uma conta</h2>'+L.map(accRow).join(''):''})};
+ const q=cleanTag(new URLSearchParams(location.search).get('p')||'');
+ const T=q||(API||IDX.length>1?'':IDX[0]?.tag);const hello=m=>{clearTimeout(tm);document.body.classList.add('hello');$('hi').hidden=false;$('main').hidden=true;$('hi').querySelector('[role=alert]').textContent=m||'';people().then(P=>{const L=uniq(REC(),IDX,P);$('hil').innerHTML=L.length?'<h2 style="margin-top:28px">Ou escolha uma conta</h2>'+L.map(accRow).join(''):''})};
  if(!T)return hello();
  const st=IDX.find(a=>a.tag===T);if(!st&&!API){clearTimeout(tm);ok=true;ME={tag:'',nome:'#'+T.slice(0,12)};who();$('upd').textContent='Conta não acompanhada';$('none').hidden=false;$('none').textContent='Esta conta ainda não tem partidas guardadas. Toque no nome para ver as outras contas.';return}
  ME={tag:T,nome:st?.nome||REC().find(a=>a.tag===T)?.nome||'#'+T};who();
  const go=async()=>{const none={battles:[]},[a,b,c]=await Promise.all([st?js(`data/p/${T}.antigas.json`).catch(()=>none):none,st?js(`data/p/${T}.json`).catch(()=>none):none,API?fetch(API+'/p/'+T).then(async x=>{const j=await x.json();if(!x.ok)throw Object.assign(new Error(j.erro),{s:x.status});return j}).catch(e=>({battles:[],e})):none]);
   if(c.nome&&!c.nome.startsWith('#'))ME.nome=c.nome;who();
-  if(c.e&&!b.battles.length){if(!all.length){try{if(c.e.s===404||c.e.s===400)localStorage.removeItem('conta')}catch{}hello(c.e.s?c.e.message:'Sem conexão com o servidor. Tente de novo em um minuto.')}return}
+  if(c.e&&!b.battles.length){if(!all.length){try{if(c.e.s===404||c.e.s===400){localStorage.setItem('contas',JSON.stringify(REC().filter(a=>a.tag!==T)));ME.tag=''}}catch{}hello(c.e.s?c.e.message:'Sem conexão com o servidor. Tente de novo em um minuto.')}return}
   remember();if(!stack.length)load([a,b,{...c,at:c.at||''}])};await js('data/cards.json').then(c=>{for(const [i,[n,e,u]] of Object.entries(c)){CARDS[i]??=[n,e,n];if(/^https:\/\/api-assets\.clashroyale\.com\/[\w\/.\-]+$/.test(u))ICON[i]=u}},()=>{});await go();if(document.body.classList.contains('hello'))return;js('data/tops.json').then(setTops,()=>{});let lt=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lt>6e4){lt=Date.now();go().catch(()=>{})}});return clearTimeout(tm)}
  const db=await window.claude.use('db');if(!db)return fail();
  db.collection('runs').onSnapshot(s=>{clearTimeout(tm);load(s.docs.map(d=>d.data()))},fail);
