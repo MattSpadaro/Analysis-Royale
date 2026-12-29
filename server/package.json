@@ -1,0 +1,14 @@
+{
+  "name": "analysis-royale-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev", "test": "node test/run.mjs" },
+  "devDependencies": { "wrangler": "^4.0.0" },
+  "cloudflare": {
+    "bindings": {
+      "CR_TOKEN": { "description": "Chave criada em developer.clashroyale.com, com o IP 45.79.218.79 liberado." },
+      "DB": { "description": "Banco onde as partidas ficam guardadas." }
+    }
+  }
+}

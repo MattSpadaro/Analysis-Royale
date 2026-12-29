@@ -1,0 +1,81 @@
+import { compact, expand } from './compact.js';
+
+const FRESH = 60e3;        // não consulta a API de novo antes disso
+const ACTIVE = 45 * 864e5; // para de acompanhar contas que ninguém abre há 45 dias
+const NEW_PER_DAY = 300;   // freio contra abuso
+const MAX_ROWS = 5000;
+const HEAD = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
+const json = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: HEAD });
+
+let ready;
+const setup = db => ready ??= db.batch([
+  db.prepare('CREATE TABLE IF NOT EXISTS accounts(tag TEXT PRIMARY KEY, nome TEXT, created INT, seen INT, checked INT)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS battles(tag TEXT, t TEXT, o TEXT, n INT, j TEXT, PRIMARY KEY(tag, t, o, n)) WITHOUT ROWID'),
+]).catch(e => { ready = undefined; throw e });
+
+async function upstream(env, tag) {
+  const r = await fetch(`${env.CR_BASE || 'https://proxy.royaleapi.dev/v1'}/players/%23${tag}/battlelog`, { headers: { authorization: `Bearer ${env.CR_TOKEN}` } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`API do jogo respondeu ${r.status}`);
+  return r.json();
+}
+
+async function collect(env, tag, now) {
+  const log = await upstream(env, tag);
+  if (!log) return null;
+  const nome = log.find(b => b.team?.length === 1)?.team[0].name ?? null;
+  const rows = log.flatMap(expand).map(compact).filter(Boolean);
+  const put = env.DB.prepare('INSERT OR IGNORE INTO battles VALUES(?,?,?,?,?)');
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO accounts VALUES(?1,?2,?3,?3,?3) ON CONFLICT(tag) DO UPDATE SET nome=coalesce(?2,nome), checked=?3').bind(tag, nome, now),
+    ...rows.map(b => put.bind(tag, b.t, b.o, b.n || 0, JSON.stringify(b))),
+  ]);
+  return true;
+}
+
+async function player(env, tag) {
+  const now = Date.now(), db = env.DB;
+  let acc = await db.prepare('SELECT * FROM accounts WHERE tag=?').bind(tag).first(), warn;
+  if (!acc) {
+    const { n } = await db.prepare('SELECT count(*) n FROM accounts WHERE created>?').bind(now - 864e5).first();
+    if (n >= NEW_PER_DAY) return json({ erro: 'Muitas contas novas hoje. Tente amanhã.' }, 429);
+  }
+  if (!acc || now - acc.checked > FRESH) {
+    try {
+      if (!await collect(env, tag, now) && !acc) return json({ erro: 'Não existe jogador com essa tag.' }, 404);
+    } catch (e) {
+      if (!acc) return json({ erro: 'O jogo não respondeu agora. Tente de novo em um minuto.' }, 502);
+      warn = true;
+    }
+    acc = await db.prepare('SELECT * FROM accounts WHERE tag=?').bind(tag).first();
+  }
+  await db.prepare('UPDATE accounts SET seen=? WHERE tag=?').bind(now, tag).run();
+  const { results } = await db.prepare('SELECT j FROM battles WHERE tag=? ORDER BY t DESC, n DESC LIMIT ?').bind(tag, MAX_ROWS).all();
+  // junta os textos prontos, sem reprocessar cada partida
+  return json(`{"tag":"${tag}","nome":${JSON.stringify(acc.nome || '#' + tag)},"at":"${new Date(acc.checked).toISOString()}"${warn ? ',"atrasado":true' : ''},"battles":[${results.map(r => r.j).join(',')}]}`);
+}
+
+export default {
+  async fetch(req, env) {
+    const path = new URL(req.url).pathname;
+    if (req.method !== 'GET') return json({ erro: 'Método não aceito.' }, 405);
+    if (path === '/') return json({ ok: true, chave: !!env.CR_TOKEN });
+    if (path === '/contas') {
+      await setup(env.DB);
+      const { results } = await env.DB.prepare('SELECT tag, nome FROM accounts WHERE nome IS NOT NULL ORDER BY seen DESC LIMIT 50').all();
+      return json({ contas: results });
+    }
+    const tag = decodeURIComponent(path.match(/^\/p\/([^/]{1,40})$/)?.[1] || '').replace(/^#/, '').toUpperCase().replace(/O/g, '0');
+    if (!/^[0289PYLQGRJCUV]{3,14}$/.test(tag)) return json({ erro: 'Tag inválida.' }, 400);
+    await setup(env.DB);
+    return player(env, tag);
+  },
+  // a cada minuto, atualiza as 2 contas há mais tempo sem busca
+  async scheduled(_, env) {
+    await setup(env.DB);
+    const now = Date.now();
+    const { results } = await env.DB.prepare('SELECT tag FROM accounts WHERE seen>? AND checked<? ORDER BY checked LIMIT 2').bind(now - ACTIVE, now - 30 * 60e3).all();
+    for (const { tag } of results)
+      await collect(env, tag, now).catch(e => { console.error(tag, e.message); return env.DB.prepare('UPDATE accounts SET checked=? WHERE tag=?').bind(now, tag).run() });
+  },
+};

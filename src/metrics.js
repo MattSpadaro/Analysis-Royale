@@ -14,7 +14,8 @@ function merge(docs){
       if(seen.has(k)){Object.assign(seen.get(k),n);continue}
       seen.set(k,n);out.push(n);
     }
-  return out;
+  // sem horário = mais antigas; o resto em ordem de jogo
+  return out.map((b,i)=>[b,i]).sort(([a,i],[b,j])=>(a.t||'').localeCompare(b.t||'')||i-j).map(x=>x[0]);
 }
 function streaks(a){
   let w=0,l=0,mw=0,ml=0;const aw=[],al=[],al2=[];

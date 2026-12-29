@@ -8,6 +8,16 @@ Análise automática de partidas de Clash Royale: evolução, o que mais pesa na
 - `data/p/`: partidas coletadas de cada conta. `data/jogadores.json` lista os jogadores escolhidos: `[{"tag": "#ABC", "nome": "Fulano"}]`.
 - `python3 tests/test_collect.py`: testes do coletor.
 
+## Servidor (`server/`)
+
+Guarda a chave e atende qualquer tag. Roda no plano gratuito do Cloudflare Workers, com banco D1.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/MattSpadaro/Analysis-Royale/tree/main/server)
+
+Depois de instalar, coloque o endereço em `data/config.json`: `{"api": "https://..."}`. Sem servidor, a página mostra só as contas de `data/contas.json`. Teste: `cd server && npm i && npm test`.
+
+## Coleta pelo GitHub
+
 Requer o segredo `CR_TOKEN` em Settings, Secrets and variables, Actions. A chave é criada em developer.clashroyale.com com o IP `45.79.218.79` (proxy da RoyaleAPI).
 
 Este material não é oficial e não é endossado pela Supercell. Veja a [Política de Conteúdo de Fãs](https://supercell.com/en/fan-content-policy/). Arte das cartas: Supercell, via RoyaleAPI/cr-api-assets.

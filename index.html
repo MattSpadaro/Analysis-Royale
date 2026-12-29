@@ -29,6 +29,12 @@ svg{display:block;width:100%}svg text{fill:var(--mut);font:500 13px Archivo,syst
 <div class="fl"><button id="fdeck" aria-haspopup="dialog"><span id="fdn">Todos</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 <div class="sw" id="per" role="group" aria-label="Período"><button data-n="s" aria-pressed="false">Sessão</button><button data-n="7" aria-pressed="false">7 dias</button><button data-n="" aria-pressed="true">Tudo</button></div></div><div id="fcards"></div><div class="sw md" id="fm" role="group" aria-label="Modo de jogo" hidden></div></header>
 <p class="wrap" id="none" hidden style="padding-block:40px;text-align:center">Nenhuma partida com esses filtros. Troque o deck, o modo ou o período.</p>
+<style>
+.tf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.tf input{height:52px;border:2px solid var(--ln);border-radius:12px;background:var(--sf);padding:0 14px;font-size:19px;font-weight:600;text-transform:uppercase}.tf input::placeholder{color:var(--mut);font-weight:500}.tf button{height:52px;border-radius:12px;background:#1f5fd6;color:#fff;font-weight:700;padding:0 20px;text-align:center}.tf p{grid-column:1/-1;min-height:20px}.tf button:disabled{opacity:.6}
+#hi{padding-block:8vh 40px;max-width:520px}#hi h1{font-size:34px;font-weight:800;line-height:1.1;margin-bottom:10px;text-wrap:balance}#hi>p{margin-bottom:22px}#hi .btn{border:0;margin-top:12px}
+body.hello .top,body.hello nav,body.hello #none{display:none}
+</style>
+<section class="wrap" id="hi" hidden><h1>Descubra o que te faz perder no Clash Royale</h1><p class="m" style="font-size:16px">Cole sua tag e veja suas partidas analisadas. Sem login e sem senha.</p><form class="tf" data-tf><input name="t" id="hitag" aria-label="Sua tag" placeholder="#ABC123" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required><button>Ver</button><p class="l m" role="alert"></p></form><p class="m">A tag começa com # e aparece no seu perfil dentro do jogo, embaixo do nome. Ao entrar, sua conta aparece na lista abaixo para todo mundo.</p><div id="hil"></div></section>
 <main class="wrap" id="main" hidden>
 <style>
 .view{display:grid;gap:12px}.view[hidden]{display:none}
@@ -81,7 +87,7 @@ td{border-top:1px solid var(--ln);padding:7px 3px;text-align:end;height:48px}td:
 <section class="view" id="v-decks" hidden></section>
 <style>.du{display:grid;grid-template-columns:1fr auto 1fr;gap:4px 10px;align-items:baseline;padding:11px 0;border-top:1px solid var(--ln)}.du:first-of-type{border:0}.du b{font-size:21px}.du b:last-child{text-align:end}@media(min-width:820px){#v-tops{grid-template-columns:repeat(2,minmax(0,1fr))}#v-tops>.sw,#v-tops>p{grid-column:1/-1}}</style>
 <section class="view" id="v-tops" hidden><div class="sw" id="tm" role="group" aria-label="Partidas dos tops"><button data-t="deck" aria-pressed="true">Seu deck</button><button data-t="mundo" aria-pressed="false">Mundo</button><button data-t="br" aria-pressed="false">Brasil</button><button data-t="meus" aria-pressed="false">Escolhidos</button></div><p class="m" id="tn"></p><div class="sf" id="t1"></div><div class="sf" id="t2"></div><div class="sf fit" id="t3"></div><div class="sf" id="t4"></div></section>
-<footer style="padding:24px 0 8px"><p class="m">Dados públicos da API oficial do jogo. Ela não informa onde cada carta foi jogada. Este material não é oficial e não é endossado pela Supercell; veja a <a style="color:inherit" href="https://supercell.com/en/fan-content-policy/">Política de Conteúdo de Fãs</a>. Versão 0.9.0.</p></footer>
+<footer style="padding:24px 0 8px"><p class="m">Dados públicos da API oficial do jogo. Ela não informa onde cada carta foi jogada. Este material não é oficial e não é endossado pela Supercell; veja a <a style="color:inherit" href="https://supercell.com/en/fan-content-policy/">Política de Conteúdo de Fãs</a>. Versão 1.0.1.</p></footer>
 </main>
 <style>
 nav a[hidden]{display:none}nav{position:fixed;inset:auto 0 0;background:var(--sf);border-top:1px solid var(--ln);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom,0px);z-index:2}
@@ -118,7 +124,8 @@ function merge(docs){
       if(seen.has(k)){Object.assign(seen.get(k),n);continue}
       seen.set(k,n);out.push(n);
     }
-  return out;
+  // sem horário = mais antigas; o resto em ordem de jogo
+  return out.map((b,i)=>[b,i]).sort(([a,i],[b,j])=>(a.t||'').localeCompare(b.t||'')||i-j).map(x=>x[0]);
 }
 function streaks(a){
   let w=0,l=0,mw=0,ml=0;const aw=[],al=[],al2=[];
@@ -298,10 +305,21 @@ function load(docs){all=merge(docs);ok=true;names={};const D=byDeck(all),used={}
  D.forEach(d=>{let n=dn(d.ids);if(used[n]){const x=d.ids.find(i=>!used[n].includes(i));if(x)n+=' com '+nm(x)}else used[n]=d.ids;names[d.key]=n});
  if(!names[fd])fd='';deckBtn();modes();
  const z=all.filter(b=>b.t).at(-1);$('upd').textContent=z?`Última partida: ${when(z.t)}`:all.length?`${all.length} partidas`:'Nenhuma partida salva ainda';draw()}
-$('how').addEventListener('click',()=>open({title:'Como funciona',html:()=>{const T=all.filter(b=>b.t),f=x=>new Date(ms(x)).toLocaleString('pt-BR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});return`<div style="display:grid;gap:14px"><p><b>Você só joga.</b> Um robô busca suas partidas a cada hora, com o app aberto ou fechado. Ao abrir, a página já mostra as mais novas que ele guardou.</p><p><b>Nada se apaga.</b> O jogo só informa as últimas partidas, cerca de 30. O robô guarda cada uma aqui, e o histórico cresce a partir de agora. Partidas de antes disso não dá para recuperar.</p><p><b>O que conta.</b> Geral soma Ranqueada e Troféus. Guerra, amistosas e eventos ficam guardados, mas fora das contas.</p>${T.length?`<p class="m">${all.length} partidas guardadas. Primeira com horário: ${f(T[0].t)}. Mais recente: ${f(T.at(-1).t)}.</p>`:''}</div>`}}));
+$('how').addEventListener('click',()=>open({title:'Como funciona',html:()=>{const T=all.filter(b=>b.t),f=x=>new Date(ms(x)).toLocaleString('pt-BR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});return`<div style="display:grid;gap:14px"><p><b>Você só joga.</b> Um robô busca suas partidas mais ou menos a cada hora, com o app aberto ou fechado.${API?' Ao abrir, ele também busca na hora.':''}</p><p><b>Nada se apaga.</b> O jogo só informa as últimas partidas, cerca de 30. O robô guarda cada uma aqui, e o histórico cresce a partir de agora. Partidas de antes disso não dá para recuperar.</p><p><b>O que conta.</b> Geral soma Ranqueada e Troféus. Guerra, amistosas e eventos ficam guardados, mas fora das contas.</p>${T.length?`<p class="m">${all.length} partidas guardadas. Primeira com horário: ${f(T[0].t)}. Mais recente: ${f(T.at(-1).t)}.</p>`:''}</div>`}}));
 const who=()=>{$('who').textContent=ME.nome;$('avt').textContent=[...ME.nome.replace(/[^\p{L}\p{N} ]/gu,'').trim()||'?'].slice(0,2).join('').toUpperCase();document.title=ME.nome+' | Analysis Royale'};
 const link=t=>location.origin+location.pathname+'?p='+t;
-$('acc').addEventListener('click',()=>open({title:'Contas',html:()=>(IDX.map(a=>`<button class="op" data-acc="${esc(a.tag)}" aria-pressed="${a.tag===ME.tag}"><span><b>${esc(a.nome)}</b><br><span class="m">#${esc(a.tag)}, ${pl(a.n,'partida guardada','partidas guardadas')}</span></span></button>`).join('')||'<p>Só esta conta por aqui.</p>')+(IDX.length?`<button class="btn" id="shr" style="border:0;margin-top:10px">Compartilhar o link de ${esc(ME.nome)}</button><div class="pd"><h3>Quer entrar também?</h3><p class="m" style="margin-top:6px">Mande sua tag do jogo, aquela com #, para quem te enviou este link. Não precisa de login nem de senha. Na próxima busca suas partidas aparecem aqui, e a página é pública.</p></div>`:'')}));
+let API='';const REC=()=>{try{return JSON.parse(localStorage.getItem('contas')||'[]').filter(a=>/^[0289PYLQGRJCUV]{3,14}$/.test(a?.tag))}catch{return[]}};
+const remember=()=>{try{localStorage.setItem('conta',ME.tag);localStorage.setItem('contas',JSON.stringify([{tag:ME.tag,nome:ME.nome},...REC().filter(a=>a.tag!==ME.tag)].slice(0,12)))}catch{}};
+$('acc').addEventListener('click',async()=>{await people();open({title:'Contas',html:()=>{const L=uniq([{tag:ME.tag,nome:ME.nome}],REC(),IDX,ALL||[]);return(API?'<form class="tf" data-tf style="padding-top:8px"><input name="t" id="actag" aria-label="Tag do jogador" placeholder="Colar outra tag" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required><button>Ver</button><p class="l m" role="alert"></p></form>':'')+L.map(accRow).join('')+`<button class="btn" id="shr" style="border:0;margin-top:10px">Compartilhar o link de ${esc(ME.nome)}</button>`}})});
+const cleanTag=v=>v.trim().replace(/^.*[?&]p=/i,'').replace(/[#\s]/g,'').toUpperCase().replace(/O/g,'0');
+document.addEventListener('submit',async e=>{const f=e.target.closest('[data-tf]');if(!f)return;e.preventDefault();const t=cleanTag(f.t.value),m=f.querySelector('p'),b=f.querySelector('button');
+ if(!/^[0289PYLQGRJCUV]{3,14}$/.test(t)){m.textContent='Essa tag não parece certa. Ela só usa 0 2 8 9 P Y L Q G R J C U V.';return}
+ m.textContent='';b.disabled=true;b.textContent='Buscando';
+ try{const x=await fetch(API+'/p/'+t),j=await x.json();if(!x.ok)throw new Error(j.erro);location.href=link(t)}catch(x){m.textContent=x instanceof TypeError||!x.message?'Sem conexão com o servidor. Tente de novo em um minuto.':x.message;b.disabled=false;b.textContent='Ver'}});
+const accRow=a=>`<button class="op" data-acc="${esc(a.tag)}" aria-pressed="${a.tag===ME.tag}"><span><b>${esc(a.nome)}</b><br><span class="m">#${esc(a.tag)}</span></span></button>`;
+let ALL=null;const people=async()=>ALL??=API?await js(API+'/contas').then(x=>x.contas,()=>[]):[];
+const uniq=(...l)=>{const m=new Map();l.flat().forEach(a=>{if(a?.tag&&!m.has(a.tag))m.set(a.tag,a)});return[...m.values()]};
+$('hil').addEventListener('click',e=>{const a=e.target.closest('[data-acc]');if(a)location.href=link(a.dataset.acc)});
 $('dlg').addEventListener('click',async e=>{const a=e.target.closest('[data-acc]');if(a){location.href=link(a.dataset.acc);return}
  const b=e.target.closest('#shr');if(!b)return;const u=link(ME.tag);try{if(navigator.share)await navigator.share({title:ME.nome+' no Analysis Royale',url:u});else{await navigator.clipboard.writeText(u);b.textContent='Link copiado'}}catch(x){if(x.name!=='AbortError')b.textContent=u}});
 function deckBtn(){const d=byDeck(all).find(d=>d.key===fd);$('fdn').textContent=d?names[fd]:'Todos';$('fcards').innerHTML=d?grid(d.ids,'s'):''}
@@ -316,11 +334,16 @@ const tm=setTimeout(fail,15000);
 const setTops=d=>{TP=(d?.battles||[]).filter(b=>Array.isArray(b.md)&&Array.isArray(b.od)).map(b=>({...b,win:b.c>b.oc,deck:dkey(b.md)}));$('ntop').hidden=!TP.length;draw()};
 const js=async u=>{const x=await fetch(u,{cache:'no-cache'});if(!x.ok)throw 0;return x.json()};
 (async()=>{try{
- if(!window.claude){IDX=await js('data/indice.json');let q=(new URLSearchParams(location.search).get('p')||'').replace(/^#/,'').toUpperCase(),sv='';try{sv=localStorage.getItem('conta')||''}catch{}
- ME=IDX.find(a=>a.tag===q)||(!q&&IDX.find(a=>a.tag===sv))||(q?null:IDX[0]);
- if(!ME){clearTimeout(tm);ok=true;ME={tag:'',nome:'#'+q.slice(0,12)};who();$('upd').textContent='Conta ainda não acompanhada';$('none').hidden=false;$('none').textContent='Esta conta ainda não tem partidas guardadas. Se ela foi incluída agora, espere a próxima busca, em até uma hora. Toque no nome para ver as outras contas.';return}
- try{localStorage.setItem('conta',ME.tag)}catch{}who();
- const go=async()=>{const [a,b]=await Promise.all([js(`data/p/${ME.tag}.antigas.json`).catch(()=>({battles:[]})),js(`data/p/${ME.tag}.json`)]);if(!stack.length)load([a,b])};await js('data/cards.json').then(c=>{for(const [i,[n,e,u]] of Object.entries(c)){CARDS[i]??=[n,e,n];if(/^https:\/\/api-assets\.clashroyale\.com\/[\w\/.\-]+$/.test(u))ICON[i]=u}},()=>{});await go();js('data/tops.json').then(setTops,()=>{});let lt=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lt>6e4){lt=Date.now();go().catch(()=>{})}});return clearTimeout(tm)}
+ if(!window.claude){API=await js('data/config.json').then(c=>/^https:\/\//.test(c.api)?c.api.replace(/\/$/,''):'',()=>'');IDX=await js('data/indice.json').catch(()=>[]);
+ const q=cleanTag(new URLSearchParams(location.search).get('p')||'');let sv='';try{sv=localStorage.getItem('conta')||''}catch{}
+ const T=q||sv||(API||IDX.length>1?'':IDX[0]?.tag);const hello=m=>{clearTimeout(tm);document.body.classList.add('hello');$('hi').hidden=false;$('main').hidden=true;$('hi').querySelector('[role=alert]').textContent=m||'';people().then(P=>{const L=uniq(REC(),IDX,P);$('hil').innerHTML=L.length?'<h2 style="margin-top:28px">Ou escolha uma conta</h2>'+L.map(accRow).join(''):''})};
+ if(!T)return hello();
+ const st=IDX.find(a=>a.tag===T);if(!st&&!API){clearTimeout(tm);ok=true;ME={tag:'',nome:'#'+T.slice(0,12)};who();$('upd').textContent='Conta não acompanhada';$('none').hidden=false;$('none').textContent='Esta conta ainda não tem partidas guardadas. Toque no nome para ver as outras contas.';return}
+ ME={tag:T,nome:st?.nome||REC().find(a=>a.tag===T)?.nome||'#'+T};who();
+ const go=async()=>{const none={battles:[]},[a,b,c]=await Promise.all([st?js(`data/p/${T}.antigas.json`).catch(()=>none):none,st?js(`data/p/${T}.json`).catch(()=>none):none,API?fetch(API+'/p/'+T).then(async x=>{const j=await x.json();if(!x.ok)throw Object.assign(new Error(j.erro),{s:x.status});return j}).catch(e=>({battles:[],e})):none]);
+  if(c.nome&&!c.nome.startsWith('#'))ME.nome=c.nome;who();
+  if(c.e&&!b.battles.length){if(!all.length){try{if(c.e.s===404||c.e.s===400)localStorage.removeItem('conta')}catch{}hello(c.e.s?c.e.message:'Sem conexão com o servidor. Tente de novo em um minuto.')}return}
+  remember();if(!stack.length)load([a,b,{...c,at:c.at||''}])};await js('data/cards.json').then(c=>{for(const [i,[n,e,u]] of Object.entries(c)){CARDS[i]??=[n,e,n];if(/^https:\/\/api-assets\.clashroyale\.com\/[\w\/.\-]+$/.test(u))ICON[i]=u}},()=>{});await go();if(document.body.classList.contains('hello'))return;js('data/tops.json').then(setTops,()=>{});let lt=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lt>6e4){lt=Date.now();go().catch(()=>{})}});return clearTimeout(tm)}
  const db=await window.claude.use('db');if(!db)return fail();
  db.collection('runs').onSnapshot(s=>{clearTimeout(tm);load(s.docs.map(d=>d.data()))},fail);
  db.doc('tops/latest').onSnapshot(s=>{if(s.exists)setTops(s.data())},()=>{})}catch{fail()}})();

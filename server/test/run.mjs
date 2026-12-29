@@ -1,0 +1,32 @@
+// Sobe o servidor local com um jogo falso e testa o caminho todo.
+import http from 'node:http'; import { spawn, execFileSync } from 'node:child_process'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { compact, expand } from '../src/compact.js';
+const cards = (k, evo) => Array.from({ length: 8 }, (_, i) => ({ id: k + i, ...(evo && i === 0 ? { evolutionLevel: evo } : {}) }));
+const pl = (n, c, k, x = {}) => ({ tag: '#' + n, name: n, crowns: c, kingTowerHitPoints: 4800, princessTowersHitPoints: [3000, 1000], elixirLeaked: 1.234, cards: cards(k, 1), ...x });
+const bt = (t, type, a, b, x = {}) => ({ type, battleTime: t, team: [pl('eu "aspas"', a, 26000000, x)], opponent: [pl('rival <b>', b, 26000010, { princessTowersHitPoints: null })] });
+const LOG = [bt('20261229T100000.000Z', 'pathOfLegend', 1, 0, { trophyChange: 30 }), bt('20261229T090000.000Z', 'PvP', 0, 1, { startingTrophies: 14000, trophyChange: -29 }), bt('20261229T070000.000Z', 'PvP', 1, 1), bt('20261229T060000.000Z', 'clanMate', 1, 0),
+  { ...bt('20261229T050000.000Z', 'riverRaceDuel', 2, 1), team: [{ ...pl('eu', 2, 1), cards: [], rounds: [pl('eu', 1, 26000000), pl('eu', 0, 26000000)] }], opponent: [{ ...pl('r', 1, 1), cards: [], rounds: [pl('r', 0, 26000010), pl('r', 1, 26000010)] }] }];
+// o conversor daqui e o do coletor em Python precisam dar o mesmo resultado
+const py = JSON.parse(execFileSync('python3', ['-c', 'import sys,json;sys.path.insert(0,"../scripts");import collect as c;print(json.dumps([x for b in json.load(sys.stdin) for x in map(c.compact,c.expand(b)) if x]))'], { input: JSON.stringify(LOG), env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } }));
+assert.deepEqual(JSON.parse(JSON.stringify(LOG.flatMap(expand).map(compact).filter(Boolean))), py);
+let calls = 0, down = false, data = LOG;
+const game = http.createServer((q, r) => { calls++; assert.equal(q.headers.authorization, 'Bearer segredo'); if (down) { r.statusCode = 503; return r.end('{}') } if (q.url.includes('%23999')) { r.statusCode = 404; return r.end('{}') } r.end(JSON.stringify(data)) }).listen(0);
+await new Promise(r => game.on('listening', r));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'w-')), env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' }; for (const k of Object.keys(env)) if (/_proxy$/i.test(k)) delete env[k];
+const w = spawn('npx', ['wrangler', 'dev', '--local', '--test-scheduled', '--port', '8799', '--persist-to', dir, '--var', 'CR_TOKEN:segredo', '--var', `CR_BASE:http://127.0.0.1:${game.address().port}`], { env, detached: true });
+let out = ''; w.stdout.on('data', d => out += d); w.stderr.on('data', d => out += d);
+const U = 'http://127.0.0.1:8799', get = async p => { const r = await fetch(U + p); return [r.status, await r.json(), r.headers] };
+try {
+  for (let i = 0; ; i++) { try { await get('/'); break } catch { if (i > 60) throw new Error(out); await new Promise(r => setTimeout(r, 500)) } }
+  let [s, b, h] = await get('/p/%23yp9glurrp'); assert.equal(s, 200); assert.equal(h.get('access-control-allow-origin'), '*');
+  assert.equal(b.nome, 'eu "aspas"'); assert.equal(b.battles.length, 5); assert.deepEqual(b.battles[0], py[0]);
+  await get('/p/YP9GLURRP'); assert.equal(calls, 1, 'dentro de 1 minuto não consulta de novo');
+  assert.equal((await get('/p/999'))[0], 404); assert.equal((await get('/p/abc!'))[0], 400); assert.equal((await get('/p/' + encodeURIComponent("Y' OR 1=1")))[0], 400);
+  down = true; assert.equal((await get('/p/PPP'))[0], 502); down = false;
+  data = [bt('20261229T110000.000Z', 'PvP', 3, 0), ...LOG.slice(0, 1)];
+  assert.equal((await get('/p/2PP'))[1].battles.length, 2);
+  assert.deepEqual((await get('/contas'))[1].contas.map(a => a.tag), ['2PP', 'YP9GLURRP']);
+  await fetch(U + '/__scheduled?cron=*+*+*+*+*'); assert.equal(calls, 4, 'contas recentes não são recoletadas');
+  console.log('OK', calls, 'chamadas');
+} finally { try { process.kill(-w.pid) } catch {} game.close(); fs.rmSync(dir, { recursive: true, force: true }) }
+process.exit(0);
