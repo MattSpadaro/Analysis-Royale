@@ -1,6 +1,6 @@
 """Coleta partidas do Clash Royale pela API oficial. Só biblioteca padrão, sem IA.
 
-Variáveis: CR_TOKEN (segredo), CR_TAG (tag do jogador), CR_BASE (opcional), CR_TOPS (quantos tops).
+Variáveis: CR_TOKEN (segredo), CR_BASE (opcional), CR_TOPS (quantos tops).
 """
 import json, os, pathlib, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
@@ -97,7 +97,7 @@ def merge(old, new, key, limit):
 
 def save(name, battles, **extra):
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    DATA.mkdir(exist_ok=True)
+    (DATA / name).parent.mkdir(parents=True, exist_ok=True)
     (DATA / name).write_text(json.dumps(dict(at=now, **extra, battles=battles), ensure_ascii=False, separators=(",", ":")), "utf8")
 
 
@@ -105,13 +105,41 @@ def log(tag):
     return get(f"/players/{urllib.parse.quote('#' + tag.lstrip('#'))}/battlelog")
 
 
+def accounts():
+    """Contas acompanhadas: data/contas.json, [{"tag": "#ABC", "nome": "opcional"}]."""
+    out = []
+    for a in json.loads((DATA / "contas.json").read_text("utf8")):
+        tag = a["tag"].strip().lstrip("#").upper()
+        if set(tag) <= set("0289PYLQGRJCUV") and tag not in out:
+            out.append(tag)
+        else:
+            print(f"Tag ignorada: {a['tag']}")
+    return out
+
+
 def mine():
-    new = [x for b in log(os.environ["CR_TAG"]) for x in map(compact, expand(b)) if x]
-    old = load("battles.json")["battles"]
-    battles, n = merge(old, new, lambda b: (b["t"], b["o"], b.get("n")), MAX_MINE)
-    if battles != old:
-        save("battles.json", battles)
-    print(f"Suas partidas: {n} novas, {len(battles)} no total")
+    """Coleta cada conta em data/p/TAG.json. Uma conta com erro não derruba as outras."""
+    index, ok = [], 0
+    for tag in accounts():
+        name = f"p/{tag}.json"
+        old = load(name)
+        try:
+            raw = log(tag)
+        except SystemExit as e:
+            print(f"{tag}: {e}")
+        else:
+            ok += 1
+            nick = next((b["team"][0]["name"] for b in raw if len(b.get("team", [])) == 1), old.get("nome") or tag)
+            new = [x for b in raw for x in map(compact, expand(b)) if x]
+            battles, n = merge(old["battles"], new, lambda b: (b["t"], b["o"], b.get("n")), MAX_MINE)
+            if battles != old["battles"] or nick != old.get("nome"):
+                save(name, battles, nome=nick)
+            print(f"{nick}: {n} novas, {len(battles)} no total")
+        now = load(name)
+        index.append({"tag": tag, "nome": now.get("nome") or tag, "n": len(now["battles"])})
+    (DATA / "indice.json").write_text(json.dumps(index, ensure_ascii=False), "utf8")
+    if not ok:
+        raise SystemExit("Nenhuma conta coletada")
 
 
 def players(limit):

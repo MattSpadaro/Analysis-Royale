@@ -22,10 +22,10 @@ svg{display:block;width:100%}svg text{fill:var(--mut);font:500 13px Archivo,syst
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-.top{padding-block:14px 12px}.id{display:flex;gap:12px;align-items:center}.av{width:48px;height:48px;border-radius:50%;background:#1f5fd6;color:#fff;display:grid;place-items:center;font-size:20px;flex:none}#how{margin-left:auto;width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--mut)}#how svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.top h1{font-size:22px;font-weight:800;line-height:1.15}
+.top{padding-block:14px 12px}.id{display:flex;gap:12px;align-items:center}.av{width:48px;height:48px;border-radius:50%;background:#1f5fd6;color:#fff;display:grid;place-items:center;font-size:20px;flex:none}#acc{display:flex;gap:12px;align-items:center;text-align:start}#acc>span+span{overflow-wrap:anywhere}#how{margin-left:auto;width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--mut)}#how svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.top h1{font-size:22px;font-weight:800;line-height:1.15}
 .fl{display:flex;gap:8px;margin-top:12px}#fdeck{flex:1;height:44px;border-radius:9px;background:var(--off);padding:0 12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px}#fdn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fdeck svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.md{margin-top:10px;overflow-x:auto;scrollbar-width:none}.md[hidden]{display:none}.md button{flex:1 0 auto}#fcards{margin-top:10px}#fcards:empty{display:none}.fl .sw{flex:none}.fl .sw button{flex:none;padding:0 9px}
 </style>
-<header class="wrap top"><div class="id"><span class="av num" aria-hidden="true">DD</span><div><h1>DanDrimmic</h1><p class="m" id="upd">Abrindo partidas</p></div><button id="how" aria-label="Como funciona"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/></svg></button></div>
+<header class="wrap top"><div class="id"><button id="acc" aria-label="Trocar de conta"><span class="av num" id="avt" aria-hidden="true"></span><span><h1 id="who">Analysis Royale</h1><span class="m" id="upd">Abrindo partidas</span></span></button><button id="how" aria-label="Como funciona"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/></svg></button></div>
 <div class="fl"><button id="fdeck" aria-haspopup="dialog"><span id="fdn">Todos</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 <div class="sw" id="per" role="group" aria-label="Período"><button data-n="s" aria-pressed="false">Sessão</button><button data-n="7" aria-pressed="false">7 dias</button><button data-n="" aria-pressed="true">Tudo</button></div></div><div id="fcards"></div><div class="sw md" id="fm" role="group" aria-label="Modo de jogo" hidden></div></header>
 <p class="wrap" id="none" hidden style="padding-block:40px;text-align:center">Nenhuma partida com esses filtros. Troque o deck, o modo ou o período.</p>
@@ -35,7 +35,7 @@ svg{display:block;width:100%}svg text{fill:var(--mut);font:500 13px Archivo,syst
 .hero{display:grid;gap:14px}.hl{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.hl .num{font-size:72px;letter-spacing:-.02em}.hl p{text-align:end}
 .kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 8px;text-align:center}.kp .num{display:block;font-size:26px;margin-bottom:5px}.kp .m{line-height:1.25;display:block}
 .lnk{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;gap:2px 10px;align-items:center;width:100%;min-height:48px;padding:10px 0;border-top:1px solid var(--ln);text-align:start}.lnk:first-child{border:0}.lnk>.num{font-size:22px}.lnk::after{content:"";width:8px;height:8px;border:solid var(--mut);border-width:2px 2px 0 0;transform:rotate(45deg);justify-self:center;grid-column:3;grid-row:1}.lnk .bb{grid-column:1/-1;height:8px;background:var(--off);border-radius:2px;margin-top:4px}.bb i{display:block;height:100%;border-radius:2px;background:var(--win)}.bb i.l{background:var(--los)}
-.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cmp button{background:var(--bg);border-radius:12px;padding:12px;text-align:center}.cmp .num{font-size:40px;display:block}.cmp .m{display:block;margin:4px 0 2px}#dg .gr{margin:10px 0 0}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cmp button{background:var(--bg);border-radius:12px;padding:12px;text-align:center}.cmp .num{font-size:40px;display:block}.cmp .m{display:block;margin:4px 0 2px}.pt{padding:14px 0 6px}.pt+.pt{border-top:1px solid var(--ln)}.ph{display:flex;gap:12px;align-items:center;font-size:17px;line-height:1.4}.pc{width:48px;flex:none}.pt .lnk{border:0}.pt .gr{margin:10px 0 8px}.fo{font-size:13px;font-weight:600;padding:4px 9px;border-radius:12px;background:var(--off);color:var(--mut)}.f1{color:var(--ink)}.f2{background:var(--ink);color:var(--sf)}
 .fr{width:100%;display:flex;gap:3px;margin-bottom:8px}.fr{min-height:44px;align-items:center}.fr i{flex:1;max-width:34px;display:block;height:26px;border-radius:3px;background:var(--win)}.fr i.l{background:var(--los)}
 button.dmb{display:block;width:100%}.dmb{padding:12px 0;border-top:1px solid var(--ln)}.dmb:first-child{border:0;padding-top:0}.dmb:last-child{padding-bottom:0}.dmb div{display:flex;justify-content:space-between;gap:12px}
 .dmb svg{margin-top:6px}
@@ -45,6 +45,7 @@ button.dmb{display:block;width:100%}.dmb{padding:12px 0;border-top:1px solid var
  <div class="sf hero"><div class="hl"><span class="num" id="wr"></span><p><b id="rc"></b><br><span class="m" id="tr"></span></p></div>
  <svg id="form" height="170" role="img" aria-label="Saldo acumulado de vitórias menos derrotas"></svg></div>
  <div class="sf" id="dg" hidden></div>
+ <div class="sf" id="gd" hidden></div>
 <div class="sf" id="ev" hidden><div class="hd"><h2 id="ev-h"></h2></div><svg id="evo" height="150" role="img" aria-label="Aproveitamento a cada 10 partidas"></svg><p class="m" id="evn" style="margin-top:8px"></p></div>
  <div class="sf" id="ls1" hidden></div>
  <div class="sf" id="tf" hidden><div class="hd"><h2 id="tf-h"></h2><span id="tf-d"></span></div><svg id="tro" height="130" role="img" aria-label="Seus troféus partida a partida"></svg></div>
@@ -80,7 +81,7 @@ td{border-top:1px solid var(--ln);padding:7px 3px;text-align:end;height:48px}td:
 <section class="view" id="v-decks" hidden></section>
 <style>.du{display:grid;grid-template-columns:1fr auto 1fr;gap:4px 10px;align-items:baseline;padding:11px 0;border-top:1px solid var(--ln)}.du:first-of-type{border:0}.du b{font-size:21px}.du b:last-child{text-align:end}@media(min-width:820px){#v-tops{grid-template-columns:repeat(2,minmax(0,1fr))}#v-tops>.sw,#v-tops>p{grid-column:1/-1}}</style>
 <section class="view" id="v-tops" hidden><div class="sw" id="tm" role="group" aria-label="Partidas dos tops"><button data-t="deck" aria-pressed="true">Seu deck</button><button data-t="mundo" aria-pressed="false">Mundo</button><button data-t="br" aria-pressed="false">Brasil</button><button data-t="meus" aria-pressed="false">Escolhidos</button></div><p class="m" id="tn"></p><div class="sf" id="t1"></div><div class="sf" id="t2"></div><div class="sf fit" id="t3"></div><div class="sf" id="t4"></div></section>
-<footer style="padding:24px 0 8px"><p class="m">Dados públicos da API oficial do jogo. Ela não informa onde cada carta foi jogada. Este material não é oficial e não é endossado pela Supercell; veja a <a style="color:inherit" href="https://supercell.com/en/fan-content-policy/">Política de Conteúdo de Fãs</a>. Versão 0.8.1.</p></footer>
+<footer style="padding:24px 0 8px"><p class="m">Dados públicos da API oficial do jogo. Ela não informa onde cada carta foi jogada. Este material não é oficial e não é endossado pela Supercell; veja a <a style="color:inherit" href="https://supercell.com/en/fan-content-policy/">Política de Conteúdo de Fãs</a>. Versão 0.9.0.</p></footer>
 </main>
 <style>
 nav a[hidden]{display:none}nav{position:fixed;inset:auto 0 0;background:var(--sf);border-top:1px solid var(--ln);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom,0px);z-index:2}
@@ -131,15 +132,18 @@ function streaks(a){
 }
 const isSpell=i=>i>=28e6&&i<29e6,isBuild=i=>i>=27e6&&i<28e6;
 const P0=i=>isSpell(i)&&CARDS[i]?.[1]!=null&&CARDS[i][1]<=2,P1=i=>isSpell(i)&&CARDS[i]?.[1]>=4,P2=i=>!isSpell(i)&&CARDS[i]?.[1]>=6;
+// [nome, teste, carta que caracteriza, frase, grupo]
+const cheap2=b=>b.od.filter(P0).length>=2;
 const FEATS=[
- ['Rival com feitiço de até 2 de elixir',b=>b.od.some(P0),P0],
- ['Rival com feitiço de 4 ou mais',b=>b.od.some(P1),P1],
- ['Rival com construção',b=>b.od.some(isBuild),isBuild],
- ['Rival com carta de 6 ou mais',b=>b.od.some(P2),P2],
- ['Deck rival com média até 3,3',b=>avgCost(b.od)<=3.3],
- ['Deck rival com média de 4 ou mais',b=>avgCost(b.od)>=4],
- ['Você vazou 2 ou mais de elixir',b=>typeof b.lk==='number'?b.lk>=2:null],
- ['Você vazou mais que o rival',b=>typeof b.lk==='number'&&typeof b.olk==='number'?b.lk>b.olk:null],
+ ['Rival com feitiço de até 2 de elixir',b=>b.od.some(P0),P0,'contra decks com feitiço de até 2 de elixir','feitico'],
+ ['Rival com 2 ou mais feitiços baratos',cheap2,P0,'contra decks com 2 ou mais feitiços de até 2 de elixir','feitico'],
+ ['Rival com feitiço de 4 ou mais',b=>b.od.some(P1),P1,'contra decks com feitiço de 4 ou mais de elixir','pesado'],
+ ['Rival com construção',b=>b.od.some(isBuild),isBuild,'contra decks com construção','construcao'],
+ ['Rival com carta de 6 ou mais',b=>b.od.some(P2),P2,'contra decks com tropa ou construção de 6 ou mais de elixir','tanque'],
+ ['Deck rival com média até 3,3',b=>avgCost(b.od)<=3.3,null,'contra decks rápidos, com custo médio até 3,3','custo'],
+ ['Deck rival com média de 4 ou mais',b=>avgCost(b.od)>=4,null,'contra decks pesados, com custo médio de 4 ou mais','custo'],
+ ['Você vazou 2 ou mais de elixir',b=>typeof b.lk==='number'?b.lk>=2:null,null,'quando você vaza 2 ou mais de elixir','elixir'],
+ ['Você vazou mais que o rival',b=>typeof b.lk==='number'&&typeof b.olk==='number'?b.lk>b.olk:null,null,'quando você vaza mais elixir que o rival','elixir'],
 ];
 function gaps(a,min=4){
   return FEATS.map(([name,f])=>{const y=[],n=[];a.forEach(b=>{const v=f(b);if(v===true)y.push(b);if(v===false)n.push(b)});
@@ -166,6 +170,17 @@ function lastSession(a,gap=60){
 }
 const rolling=(a,n=10)=>a.slice(n-1).map((_,i)=>rate(a.slice(i,i+n)));
 
+// Padrões que mais separam vitória de derrota, do mais ao menos sustentado pelos dados.
+function patterns(a,min=5){
+  const z=(y,n)=>{const p=(y.w+n.w)/(y.n+n.n),s=Math.sqrt(p*(1-p)*(1/y.n+1/n.n));return s?(y.r-n.r)/s:0};
+  const mk=(text,group,f,pred)=>{const yes=a.filter(b=>f(b)===true),no=a.filter(b=>f(b)===false),y=rec(yes),n=rec(no);
+    if(y.n<min||n.n<min)return null;const v=z(y,n);
+    return{text,group,pred,yes:y,no:n,gap:y.r-n.r,z:v,list:yes,rest:no,force:Math.abs(v)>=2.6&&Math.min(y.n,n.n)>=15?2:Math.abs(v)>=1.6?1:0}};
+  const c=[...FEATS.map(([,f,p,t,g])=>mk(t,g,f,p)),...byCard(a).filter(c=>c.n>=min).map(({id})=>({...mk('contra '+(CARDS[id]?.[2]||'Carta '+id),'carta',b=>b.od.includes(id),i=>i===id),card:id}))].filter(x=>x?.yes);
+  const pick=(s,max)=>{const seen=new Set();return c.filter(x=>x.gap*s>=.12).sort((p,q)=>(q.z-p.z)*s).filter(x=>!seen.has(x.group)&&seen.add(x.group)).slice(0,max)};
+  return{bad:pick(-1,3),good:pick(1,2)};
+}
+
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const nm=i=>CARDS[i]?.[2]||'Carta '+i,pc=r=>r==null?'–':Math.round(r*100)+'%',f1=x=>x==null?'–':x.toFixed(1).replace('.',','),k=x=>Number(x).toLocaleString('pt-BR');
 const pl=(n,a,b)=>n+' '+(n===1?a:b);
@@ -177,6 +192,7 @@ const lv=(e,i)=>{const v=e?.[i];return v?`<em class="e${v}" aria-label="${v===2?
 const grid=(ids,c='',own,e)=>`<div class="gr ${c}">${ids.map(i=>{if(c)return`<div class="cc">${art(i)}${lv(e,i)}</div>`;const q=own?null:rec(cur.filter(b=>b.od.includes(i)));return`<button class="cc" data-card="${i}"${own?' data-own="1"':''} aria-label="${esc(nm(i))}, ver partidas">${art(i)}<b class="num">${CARDS[i]?.[1]??'–'}</b>${lv(e,i)}${q?`<span class="un">${q.n?vd(q.w,q.l):'–'}</span>`:''}</button>`}).join('')}</div>`;
 const vd=(w,l)=>`<b class="w">${w}V</b> <b class="l">${l}D</b>`,cr=x=>x==null?'':x>=.5?'w':'l',pcc=x=>`<b class="${cr(x)}">${pc(x)}</b>`;
 const ns=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let ME={tag:'',nome:'Você'},IDX=[];
 let LK=[],fm='',fd='',all=[],cur=[],names={},per='',rs='',ord='bad',full=30,ok=false;
 const press=(g,b)=>g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
 function form(){const s=$('form'),W=s.clientWidth,H=170,n=cur.length;if(!W||!n)return;
@@ -203,12 +219,14 @@ function sct(){const s=$('sct'),W=s.clientWidth,H=250,a=cur.filter(b=>typeof b.l
  `<text x="${W-12}" y="${H-3}" text-anchor="end">vazado por você</text><text x="0" y="13">vazado pelo rival</text>`;
  const u=a.filter(b=>b.lk<b.olk).length;$('lkn').innerHTML=`<b class="w">Azul</b> é vitória, <b class="l">vermelho</b> é derrota. Acima da linha, o rival vazou mais: ${u} de ${a.length}.`}
 function dumb(t,x,y,sub,l){const T=l==null?'div':'button';const a=x*100,b=y*100,p=v=>Math.min(98,Math.max(2,v));return`<${T} class="dmb"${l==null?'':` data-l="${l}"`}><div><h3>${t}</h3>${pcc(x)}</div><svg height="16" aria-hidden="true"><line x1="0" x2="100%" y1="8" y2="8" stroke="var(--ln)" stroke-width="2"/><line x1="${Math.min(a,b)}%" x2="${Math.max(a,b)}%" y1="8" y2="8" stroke="var(--mut)" stroke-width="3"/><circle cx="${p(b)}%" cy="8" r="5" fill="var(--sf)" stroke="var(--mut)" stroke-width="2"/><circle cx="${p(a)}%" cy="8" r="6.5" fill="var(--${x>=.5?'win':'los'})"/></svg><p class="m">${sub}</p></${T}>`}
-function gapsDraw(){const g=gaps(cur),sg=x=>`<b class="${x.gap<0?'l':'w'}" style="white-space:nowrap">${x.gap<0?'−':'+'}${Math.abs(Math.round(x.gap*100))} pts</b>`,ft=x=>FEATS.find(q=>q[0]===x.name),ls=x=>LK.push([x.name,cur.filter(b=>ft(x)[1](b)===true)])-1;
- const h=g.filter(x=>Math.min(x.yes.n,x.no.n)>=8&&Math.abs(x.gap)>=.15)[0];$('dg').hidden=!h;
- if(h){const P=ft(h)[2],top=P?byCard(cur.filter(b=>ft(h)[1](b))).filter(c=>P(c.id)).sort((a,b)=>b.n-a.n).slice(0,4):[];
-  $('dg').innerHTML=`<p class="m">${h.gap<0?'Onde você mais perde rendimento':'Onde você mais rende'}</p><h2 style="font-size:22px;margin:2px 0 12px">${h.name}</h2><div class="cmp"><button data-l="${ls(h)}"><span class="num ${cr(h.yes.r)}">${pc(h.yes.r)}</span><span class="m">nessas partidas</span>${vd(h.yes.w,h.yes.l)}</button><button data-l="${LK.push(['Sem isso',cur.filter(b=>ft(h)[1](b)===false)])-1}"><span class="num ${cr(h.no.r)}">${pc(h.no.r)}</span><span class="m">nas outras</span>${vd(h.no.w,h.no.l)}</button></div>${top.length?`<p class="m" style="margin-top:14px">Seu resultado contra as mais comuns</p>${grid(top.map(c=>c.id))}`:''}`}
- $('gp').innerHTML=g.filter(x=>x!==h).map(x=>`<button class="lnk" data-l="${ls(x)}"><span>${x.name}<br><span class="m">${vd(x.yes.w,x.yes.l)} assim, ${vd(x.no.w,x.no.l)} sem isso</span></span><span>${sg(x)}</span></button>`).join('')||'<p class="m">São precisas 4 partidas de cada lado para comparar. Escolha um período maior.</p>';
- $('gpn').textContent=g.length?`Diferença de aproveitamento em pontos. Com ${cur.length} partidas, leia como indício, não como prova.`:''}
+function gapsDraw(){const P=patterns(cur),F=['Sinal fraco','Indício','Padrão claro'],up=t=>t[0].toUpperCase()+t.slice(1);
+ const one=(x,bad)=>{const c=x.card?[]:x.pred?byCard(x.list).filter(c=>x.pred(c.id)).sort((a,b)=>b.n-a.n).slice(0,4):[];
+  return`<article class="pt"><p class="ph">${x.card?`<span class="pc">${art(x.card)}</span>`:''}<span>${up(x.text)}, você ganha ${pcc(x.yes.r)}. Nas outras, ${pcc(x.no.r)}.</span></p><button class="lnk" data-l="${LK.push([up(x.text),x.list])-1}"><span>${vd(x.yes.w,x.yes.l)} <span class="m">nessas ${x.yes.n} partidas</span></span><span class="fo f${x.force}">${F[x.force]}</span></button>${c.length>1?`<p class="m">Seu resultado contra as mais comuns</p>${grid(c.map(c=>c.id))}`:''}</article>`};
+ $('dg').hidden=false;$('dg').innerHTML=`<h2>O que mais te derruba</h2>`+(P.bad.map(x=>one(x,1)).join('')||`<p class="m" style="margin-top:8px">${cur.length<15?`Com ${pl(cur.length,'partida','partidas')} ainda não dá para achar um padrão. A partir de umas 15 começa a aparecer.`:'Nenhum ponto fraco se destaca neste filtro.'}</p>`);
+ $('gd').hidden=!P.good.length;$('gd').innerHTML='<h2>Onde você vai melhor</h2>'+P.good.map(x=>one(x,0)).join('');
+ const sg=x=>`<b class="${x.gap<0?'l':'w'}" style="white-space:nowrap">${x.gap<0?'−':'+'}${Math.abs(Math.round(x.gap*100))} pts</b>`,used=new Set([...P.bad,...P.good].map(x=>x.text)),g=gaps(cur).filter(x=>!used.has(FEATS.find(q=>q[0]===x.name)[3]));
+ $('gp').innerHTML=g.map(x=>`<button class="lnk" data-l="${LK.push([x.name,cur.filter(b=>FEATS.find(q=>q[0]===x.name)[1](b)===true)])-1}"><span>${x.name}<br><span class="m">${vd(x.yes.w,x.yes.l)} assim, ${vd(x.no.w,x.no.l)} sem isso</span></span><span>${sg(x)}</span></button>`).join('')||'<p class="m">São precisas 4 partidas de cada lado para comparar.</p>';
+ $('gpn').textContent=g.length?'Diferença de aproveitamento em pontos.':''}
 function resumo(){const r=rec(cur),s=streaks(cur),L=cur.filter(b=>b.win),D=cur.filter(b=>!b.win),ls=cur.slice(-10);
  $('wr').textContent=pc(r.r);$('wr').className='num '+cr(r.r);$('rc').innerHTML=`<span class="w">${pl(r.w,'vitória','vitórias')}</span>, <span class="l">${pl(r.l,'derrota','derrotas')}</span>`;
  $('tr').innerHTML=r.n>10?`${pcc(rate(ls))} nas últimas 10`:'';
@@ -249,7 +267,7 @@ const openList=(title,a)=>open({title,html:()=>sum(a)+[...a].reverse().map(mrow)
 const openCard=(i,own)=>{const a=cur.filter(b=>(own?b.md:b.od).includes(i));open({title:(own?'Jogando com ':'Contra ')+nm(i),html:()=>`<div style="width:84px;margin:0 auto 12px">${art(i)}</div>`+(a.length?sum(a)+[...a].reverse().map(mrow).join(''):'<p class="m" style="text-align:center">Nenhuma partida com essa carta neste filtro.</p>')})};
 const panel=(t,ids,own,e)=>`<div class="pd"><div class="hd"><h3>${t}</h3><span class="m">custo ${f1(avgCost(ids))}</span></div>${grid(ids,'',own,e)}</div>`;
 function detail(b){const t=(l,x,y,f)=>`<div class="vs"><b class="num">${f(x)}</b><span class="m">${l}</span><b class="num">${f(y)}</b>${x!=null&&y!=null&&x+y>0?`<div class="bt"><i style="flex:${x*100}"></i><i style="flex:${y*100}"></i></div>`:''}</div>`;
- open({title:(b.win?'Vitória':'Derrota')+(b.t?', '+when(b.t):''),html:()=>`<div class="pl"><div><b>DanDrimmic</b><p class="m">${esc(names[b.deck])}</p></div><span class="num"><span class="w">${+b.c}</span>–<span class="l">${+b.oc}</span></span><div><b>${esc(b.o)}</b><p class="m">${esc(b.m||dn(b.od))}</p></div></div>${t('vida das torres',b.hp,b.ohp,k)}${t('elixir vazado',b.lk,b.olk,f1)}${b.dt?`<p style="text-align:center;margin-top:12px"><b class="${b.dt>0?'w':'l'}">${b.dt>0?'+':'−'}${Math.abs(b.dt)}</b> <span class="m">troféus</span></p>`:''}${panel('Deck de '+esc(b.o),b.od,0,b.oe)}${panel('Seu deck',b.md,1,b.me)}${b.me||b.oe?'<p class="m" style="margin-top:12px">E é evolução, H é herói.</p>':''}`})}
+ open({title:(b.win?'Vitória':'Derrota')+(b.t?', '+when(b.t):''),html:()=>`<div class="pl"><div><b>${esc(ME.nome)}</b><p class="m">${esc(names[b.deck])}</p></div><span class="num"><span class="w">${+b.c}</span>–<span class="l">${+b.oc}</span></span><div><b>${esc(b.o)}</b><p class="m">${esc(b.m||dn(b.od))}</p></div></div>${t('vida das torres',b.hp,b.ohp,k)}${t('elixir vazado',b.lk,b.olk,f1)}${b.dt?`<p style="text-align:center;margin-top:12px"><b class="${b.dt>0?'w':'l'}">${b.dt>0?'+':'−'}${Math.abs(b.dt)}</b> <span class="m">troféus</span></p>`:''}${panel('Deck de '+esc(b.o),b.od,0,b.oe)}${panel('Seu deck',b.md,1,b.me)}${b.me||b.oe?'<p class="m" style="margin-top:12px">E é evolução, H é herói.</p>':''}`})}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-card]'),m=e.target.closest('[data-m]'),l=e.target.closest('[data-l]'),d=e.target.closest('[data-deck]');
  if(c)openCard(+c.dataset.card,c.dataset.own);else if(m)detail(all[+m.dataset.m]);else if(l){const x=LK[+l.dataset.l];openList(x[0],x[1])}else if(d){fd=d.dataset.deck;full=30;deckBtn();draw();back(stack.length)}});
 function cartas(){const q=ns($('q').value.trim()),avg=rate(cur),mn=q||cur.length<8?1:cur.length>=20?3:2;
@@ -274,13 +292,18 @@ function tops(){const D=byDeck(cur)[0],key=WC.find(i=>D.ids.includes(i)),share=b
 function modes(){$('fm').hidden=false;$('fm').innerHTML=['','Ranqueada','Troféus'].map(x=>`<button data-k="${x}" aria-pressed="${x===fm}">${x||'Geral'}</button>`).join('')}
 const V={resumo,partidas,cartas,decks,tops};
 function draw(){if(!ok)return;const P=byMode(all,fm);cur=byPeriod(P,per).filter(b=>!fd||b.deck===fd);
- $('none').hidden=!!cur.length;$('main').hidden=!cur.length;if(!cur.length)return;let h=V[location.hash.slice(1)]?location.hash.slice(1):'resumo';if(h==='tops'&&!TP.length)h='resumo';
+ $('none').hidden=!!cur.length;$('none').textContent=all.length?'Nenhuma partida com esses filtros. Troque o deck, o modo ou o período.':'Nenhuma partida guardada ainda. O robô busca a cada hora.';$('main').hidden=!cur.length;if(!cur.length)return;let h=V[location.hash.slice(1)]?location.hash.slice(1):'resumo';if(h==='tops'&&!TP.length)h='resumo';
  for(const x in V)$('v-'+x).hidden=x!==h;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));V[h]()}
 function load(docs){all=merge(docs);ok=true;names={};const D=byDeck(all),used={};
  D.forEach(d=>{let n=dn(d.ids);if(used[n]){const x=d.ids.find(i=>!used[n].includes(i));if(x)n+=' com '+nm(x)}else used[n]=d.ids;names[d.key]=n});
  if(!names[fd])fd='';deckBtn();modes();
  const z=all.filter(b=>b.t).at(-1);$('upd').textContent=z?`Última partida: ${when(z.t)}`:all.length?`${all.length} partidas`:'Nenhuma partida salva ainda';draw()}
 $('how').addEventListener('click',()=>open({title:'Como funciona',html:()=>{const T=all.filter(b=>b.t),f=x=>new Date(ms(x)).toLocaleString('pt-BR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});return`<div style="display:grid;gap:14px"><p><b>Você só joga.</b> Um robô busca suas partidas a cada hora, com o app aberto ou fechado. Ao abrir, a página já mostra as mais novas que ele guardou.</p><p><b>Nada se apaga.</b> O jogo só informa as últimas partidas, cerca de 30. O robô guarda cada uma aqui, e o histórico cresce a partir de agora. Partidas de antes disso não dá para recuperar.</p><p><b>O que conta.</b> Geral soma Ranqueada e Troféus. Guerra, amistosas e eventos ficam guardados, mas fora das contas.</p>${T.length?`<p class="m">${all.length} partidas guardadas. Primeira com horário: ${f(T[0].t)}. Mais recente: ${f(T.at(-1).t)}.</p>`:''}</div>`}}));
+const who=()=>{$('who').textContent=ME.nome;$('avt').textContent=[...ME.nome.replace(/[^\p{L}\p{N} ]/gu,'').trim()||'?'].slice(0,2).join('').toUpperCase();document.title=ME.nome+' | Analysis Royale'};
+const link=t=>location.origin+location.pathname+'?p='+t;
+$('acc').addEventListener('click',()=>open({title:'Contas',html:()=>(IDX.map(a=>`<button class="op" data-acc="${esc(a.tag)}" aria-pressed="${a.tag===ME.tag}"><span><b>${esc(a.nome)}</b><br><span class="m">#${esc(a.tag)}, ${pl(a.n,'partida guardada','partidas guardadas')}</span></span></button>`).join('')||'<p>Só esta conta por aqui.</p>')+(IDX.length?`<button class="btn" id="shr" style="border:0;margin-top:10px">Compartilhar o link de ${esc(ME.nome)}</button><div class="pd"><h3>Quer entrar também?</h3><p class="m" style="margin-top:6px">Mande sua tag do jogo, aquela com #, para quem te enviou este link. Não precisa de login nem de senha. Na próxima busca suas partidas aparecem aqui, e a página é pública.</p></div>`:'')}));
+$('dlg').addEventListener('click',async e=>{const a=e.target.closest('[data-acc]');if(a){location.href=link(a.dataset.acc);return}
+ const b=e.target.closest('#shr');if(!b)return;const u=link(ME.tag);try{if(navigator.share)await navigator.share({title:ME.nome+' no Analysis Royale',url:u});else{await navigator.clipboard.writeText(u);b.textContent='Link copiado'}}catch(x){if(x.name!=='AbortError')b.textContent=u}});
 function deckBtn(){const d=byDeck(all).find(d=>d.key===fd);$('fdn').textContent=d?names[fd]:'Todos';$('fcards').innerHTML=d?grid(d.ids,'s'):''}
 $('fdeck').addEventListener('click',()=>open({title:'Escolher deck',html:()=>{const M=byMode(all,fm),P=byPeriod(M,per),R=rec(P);return`<button class="op" data-deck="" aria-pressed="${!fd}"><span><b>Todos os decks</b><br><span class="m">${pl(R.n,'partida','partidas')}, ${vd(R.w,R.l)}</span></span><span class="num ${cr(R.r)}">${pc(R.r)}</span></button>`+(per?`<p class="m" style="margin-top:10px">Resultados ${per==='s'?'da última sessão':'dos últimos 7 dias'}.</p>`:'')+byDeck(all).map(D=>({...D,...rec(P.filter(b=>b.deck===D.key))})).map(d=>`<button class="op" data-deck="${d.key}" aria-pressed="${fd===d.key}"><span><b>${esc(names[d.key])}</b><br><span class="m">${pl(d.n,'partida','partidas')}, ${vd(d.w,d.l)}</span></span><span class="num ${cr(d.r)}">${pc(d.r)}</span>${grid(d.ids,'s')}</button>`).join('')}}));
 for(const [id,f] of [['per',b=>{per=b.dataset.n;full=30}],['res',b=>{rs=b.dataset.r;full=30}],['ord',b=>ord=b.dataset.o],['tm',b=>tmode=b.dataset.t],['fm',b=>{fm=b.dataset.k;full=30}]])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){press($(id),b);f(b);draw()}});
@@ -293,7 +316,11 @@ const tm=setTimeout(fail,15000);
 const setTops=d=>{TP=(d?.battles||[]).filter(b=>Array.isArray(b.md)&&Array.isArray(b.od)).map(b=>({...b,win:b.c>b.oc,deck:dkey(b.md)}));$('ntop').hidden=!TP.length;draw()};
 const js=async u=>{const x=await fetch(u,{cache:'no-cache'});if(!x.ok)throw 0;return x.json()};
 (async()=>{try{
- if(!window.claude){const go=async()=>{const [a,b]=await Promise.all([js('data/seed.json').catch(()=>({battles:[]})),js('data/battles.json')]);if(!stack.length)load([a,b])};await js('data/cards.json').then(c=>{for(const [i,[n,e,u]] of Object.entries(c)){CARDS[i]??=[n,e,n];if(/^https:\/\/api-assets\.clashroyale\.com\/[\w\/.\-]+$/.test(u))ICON[i]=u}},()=>{});await go();js('data/tops.json').then(setTops,()=>{});let lt=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lt>6e4){lt=Date.now();go().catch(()=>{})}});return clearTimeout(tm)}
+ if(!window.claude){IDX=await js('data/indice.json');let q=(new URLSearchParams(location.search).get('p')||'').replace(/^#/,'').toUpperCase(),sv='';try{sv=localStorage.getItem('conta')||''}catch{}
+ ME=IDX.find(a=>a.tag===q)||(!q&&IDX.find(a=>a.tag===sv))||(q?null:IDX[0]);
+ if(!ME){clearTimeout(tm);ok=true;ME={tag:'',nome:'#'+q.slice(0,12)};who();$('upd').textContent='Conta ainda não acompanhada';$('none').hidden=false;$('none').textContent='Esta conta ainda não tem partidas guardadas. Se ela foi incluída agora, espere a próxima busca, em até uma hora. Toque no nome para ver as outras contas.';return}
+ try{localStorage.setItem('conta',ME.tag)}catch{}who();
+ const go=async()=>{const [a,b]=await Promise.all([js(`data/p/${ME.tag}.antigas.json`).catch(()=>({battles:[]})),js(`data/p/${ME.tag}.json`)]);if(!stack.length)load([a,b])};await js('data/cards.json').then(c=>{for(const [i,[n,e,u]] of Object.entries(c)){CARDS[i]??=[n,e,n];if(/^https:\/\/api-assets\.clashroyale\.com\/[\w\/.\-]+$/.test(u))ICON[i]=u}},()=>{});await go();js('data/tops.json').then(setTops,()=>{});let lt=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lt>6e4){lt=Date.now();go().catch(()=>{})}});return clearTimeout(tm)}
  const db=await window.claude.use('db');if(!db)return fail();
  db.collection('runs').onSnapshot(s=>{clearTimeout(tm);load(s.docs.map(d=>d.data()))},fail);
  db.doc('tops/latest').onSnapshot(s=>{if(s.exists)setTops(s.data())},()=>{})}catch{fail()}})();

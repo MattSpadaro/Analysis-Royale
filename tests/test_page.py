@@ -1,7 +1,8 @@
 """Abre a página com os dados reais do repositório e percorre telas e filtros. Requer playwright."""
 import functools, http.server, pathlib, sys, threading
 from playwright.sync_api import sync_playwright
-ROOT = pathlib.Path(__file__).parent.parent
+import os
+ROOT = pathlib.Path(os.environ.get("SITE", pathlib.Path(__file__).parent.parent))
 OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -13,7 +14,7 @@ with sync_playwright() as p:
     for w, th in ((390, "dark"), (360, "light")):
         g = b.new_context(viewport=dict(width=w, height=800), color_scheme=th, timezone_id="America/Sao_Paulo", locale="pt-BR").new_page()
         g.on("pageerror", lambda e: err.append(str(e))); g.route("**fonts.g*/**", lambda r: r.abort())
-        g.goto(U); g.wait_for_selector("#ntop:visible")
+        g.goto(U + os.environ.get("QUERY", "")); g.wait_for_selector("#ntop:visible")
         for m in ("", "Ranqueada", "Troféus"):
             for n in ("s", "7", ""):
                 g.click(f'#fm [data-k="{m}"]'); g.click(f'#per [data-n="{n}"]')
@@ -27,6 +28,8 @@ with sync_playwright() as p:
                 g.evaluate(f"location.hash='{h}'"); g.wait_for_timeout(150); g.screenshot(path=str(OUT / f"{h}.png"), full_page=h in ("resumo", "decks"))
             for t in ("mundo", "br", "deck"): g.click(f'#tm [data-t="{t}"]'); print(t, g.inner_text("#tn"))
             g.evaluate("location.hash='partidas'"); g.wait_for_timeout(100); g.click(".mt >> nth=5"); g.wait_for_timeout(300); g.screenshot(path=str(OUT / "folha.png")); g.click("#shx"); g.wait_for_timeout(300)
+            g.click("#acc"); g.wait_for_timeout(300); g.screenshot(path=str(OUT / "contas.png")); g.click("#shx"); g.wait_for_timeout(300)
             g.click("#how"); g.wait_for_timeout(300); g.screenshot(path=str(OUT / "como.png"))
+    g.goto(U + "?p=NAOTEM"); g.wait_for_timeout(300); assert "ainda não tem partidas" in g.inner_text("#none")
     assert not err, err
 print("OK")

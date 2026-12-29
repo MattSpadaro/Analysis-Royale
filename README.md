@@ -4,7 +4,8 @@ Análise automática de partidas de Clash Royale: evolução, o que mais pesa na
 
 - `scripts/collect.py`: coleta pela API oficial (sem IA). Roda no GitHub Actions a cada hora; tops, uma vez por dia.
 - `src/`: código da página. `python3 scripts/build.py` gera `index.html`.
-- `data/`: partidas coletadas. `data/jogadores.json` lista os jogadores escolhidos: `[{"tag": "#ABC", "nome": "Fulano"}]`.
+- `data/contas.json`: contas acompanhadas, `[{"tag": "#ABC"}]`. Salvar o arquivo já dispara a coleta. Link de cada conta: `?p=TAG`.
+- `data/p/`: partidas coletadas de cada conta. `data/jogadores.json` lista os jogadores escolhidos: `[{"tag": "#ABC", "nome": "Fulano"}]`.
 - `python3 tests/test_collect.py`: testes do coletor.
 
 Requer o segredo `CR_TOKEN` em Settings, Secrets and variables, Actions. A chave é criada em developer.clashroyale.com com o IP `45.79.218.79` (proxy da RoyaleAPI).

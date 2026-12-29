@@ -28,15 +28,18 @@ function streaks(a){
 }
 const isSpell=i=>i>=28e6&&i<29e6,isBuild=i=>i>=27e6&&i<28e6;
 const P0=i=>isSpell(i)&&CARDS[i]?.[1]!=null&&CARDS[i][1]<=2,P1=i=>isSpell(i)&&CARDS[i]?.[1]>=4,P2=i=>!isSpell(i)&&CARDS[i]?.[1]>=6;
+// [nome, teste, carta que caracteriza, frase, grupo]
+const cheap2=b=>b.od.filter(P0).length>=2;
 const FEATS=[
- ['Rival com feitiço de até 2 de elixir',b=>b.od.some(P0),P0],
- ['Rival com feitiço de 4 ou mais',b=>b.od.some(P1),P1],
- ['Rival com construção',b=>b.od.some(isBuild),isBuild],
- ['Rival com carta de 6 ou mais',b=>b.od.some(P2),P2],
- ['Deck rival com média até 3,3',b=>avgCost(b.od)<=3.3],
- ['Deck rival com média de 4 ou mais',b=>avgCost(b.od)>=4],
- ['Você vazou 2 ou mais de elixir',b=>typeof b.lk==='number'?b.lk>=2:null],
- ['Você vazou mais que o rival',b=>typeof b.lk==='number'&&typeof b.olk==='number'?b.lk>b.olk:null],
+ ['Rival com feitiço de até 2 de elixir',b=>b.od.some(P0),P0,'contra decks com feitiço de até 2 de elixir','feitico'],
+ ['Rival com 2 ou mais feitiços baratos',cheap2,P0,'contra decks com 2 ou mais feitiços de até 2 de elixir','feitico'],
+ ['Rival com feitiço de 4 ou mais',b=>b.od.some(P1),P1,'contra decks com feitiço de 4 ou mais de elixir','pesado'],
+ ['Rival com construção',b=>b.od.some(isBuild),isBuild,'contra decks com construção','construcao'],
+ ['Rival com carta de 6 ou mais',b=>b.od.some(P2),P2,'contra decks com tropa ou construção de 6 ou mais de elixir','tanque'],
+ ['Deck rival com média até 3,3',b=>avgCost(b.od)<=3.3,null,'contra decks rápidos, com custo médio até 3,3','custo'],
+ ['Deck rival com média de 4 ou mais',b=>avgCost(b.od)>=4,null,'contra decks pesados, com custo médio de 4 ou mais','custo'],
+ ['Você vazou 2 ou mais de elixir',b=>typeof b.lk==='number'?b.lk>=2:null,null,'quando você vaza 2 ou mais de elixir','elixir'],
+ ['Você vazou mais que o rival',b=>typeof b.lk==='number'&&typeof b.olk==='number'?b.lk>b.olk:null,null,'quando você vaza mais elixir que o rival','elixir'],
 ];
 function gaps(a,min=4){
   return FEATS.map(([name,f])=>{const y=[],n=[];a.forEach(b=>{const v=f(b);if(v===true)y.push(b);if(v===false)n.push(b)});
@@ -62,3 +65,14 @@ function lastSession(a,gap=60){
   return a.slice(i);
 }
 const rolling=(a,n=10)=>a.slice(n-1).map((_,i)=>rate(a.slice(i,i+n)));
+
+// Padrões que mais separam vitória de derrota, do mais ao menos sustentado pelos dados.
+function patterns(a,min=5){
+  const z=(y,n)=>{const p=(y.w+n.w)/(y.n+n.n),s=Math.sqrt(p*(1-p)*(1/y.n+1/n.n));return s?(y.r-n.r)/s:0};
+  const mk=(text,group,f,pred)=>{const yes=a.filter(b=>f(b)===true),no=a.filter(b=>f(b)===false),y=rec(yes),n=rec(no);
+    if(y.n<min||n.n<min)return null;const v=z(y,n);
+    return{text,group,pred,yes:y,no:n,gap:y.r-n.r,z:v,list:yes,rest:no,force:Math.abs(v)>=2.6&&Math.min(y.n,n.n)>=15?2:Math.abs(v)>=1.6?1:0}};
+  const c=[...FEATS.map(([,f,p,t,g])=>mk(t,g,f,p)),...byCard(a).filter(c=>c.n>=min).map(({id})=>({...mk('contra '+(CARDS[id]?.[2]||'Carta '+id),'carta',b=>b.od.includes(id),i=>i===id),card:id}))].filter(x=>x?.yes);
+  const pick=(s,max)=>{const seen=new Set();return c.filter(x=>x.gap*s>=.12).sort((p,q)=>(q.z-p.z)*s).filter(x=>!seen.has(x.group)&&seen.add(x.group)).slice(0,max)};
+  return{bad:pick(-1,3),good:pick(1,2)};
+}

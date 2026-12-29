@@ -4,6 +4,8 @@ on:
     - cron: "17 * * * *"     # suas partidas, a cada hora
     - cron: "41 8 * * *"     # tops, 1 vez por dia
   workflow_dispatch:
+  push:
+    paths: [data/contas.json]
 permissions:
   contents: write
 concurrency: collect
@@ -13,7 +15,6 @@ jobs:
     timeout-minutes: 15
     env:
       CR_TOKEN: ${{ secrets.CR_TOKEN }}
-      CR_TAG: YP9GLURRP
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/collect.py mine
