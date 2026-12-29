@@ -31,11 +31,12 @@ try {
   assert.equal(b.nome, 'eu "aspas"'); assert.equal(b.battles.length, 5); assert.deepEqual(b.battles[0], py[0]);
   await get('/p/YP9GLURRP'); assert.equal(calls, 1, 'dentro de 1 minuto não consulta de novo');
   assert.equal((await get('/p/999'))[0], 404); assert.equal((await get('/p/abc!'))[0], 400); assert.equal((await get('/p/' + encodeURIComponent("Y' OR 1=1")))[0], 400);
+  data = []; assert.equal((await get('/p/888'))[0], 404); data = LOG;
   down = true; assert.equal((await get('/p/PPP'))[0], 502); down = false;
   data = [bt('20261229T110000.000Z', 'PvP', 3, 0), ...LOG.slice(0, 1)];
   assert.equal((await get('/p/2PP'))[1].battles.length, 2);
   assert.deepEqual((await get('/contas'))[1].contas.map(a => a.tag), ['2PP', 'YP9GLURRP']);
-  await fetch(U + '/__scheduled?cron=*+*+*+*+*'); assert.equal(calls, 4, 'contas recentes não são recoletadas');
+  await fetch(U + '/__scheduled?cron=*+*+*+*+*'); assert.equal(calls, 5, 'contas recentes não são recoletadas');
   console.log('OK', calls, 'chamadas');
 } finally { try { process.kill(-w.pid) } catch {} game.close(); jwks.close(); fs.rmSync(dir, { recursive: true, force: true }) }
 process.exit(0);

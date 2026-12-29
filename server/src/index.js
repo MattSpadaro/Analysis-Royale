@@ -26,7 +26,10 @@ async function upstream(env, tag) {
 
 async function collect(env, tag, now) {
   const log = await upstream(env, tag);
-  if (!log) return null;
+  if (!log?.length) { // tag errada ou conta parada
+    await env.DB.prepare('UPDATE accounts SET checked=? WHERE tag=?').bind(now, tag).run();
+    return null;
+  }
   const nome = log.find(b => b.team?.length === 1)?.team[0].name ?? null;
   const rows = log.flatMap(expand).map(compact).filter(Boolean);
   const put = env.DB.prepare('INSERT OR IGNORE INTO battles VALUES(?,?,?,?,?)');
@@ -46,7 +49,7 @@ async function player(env, tag) {
   }
   if (!acc || now - acc.checked > FRESH) {
     try {
-      if (!await collect(env, tag, now) && !acc) return json({ erro: 'Não existe jogador com essa tag.' }, 404);
+      if (!await collect(env, tag, now) && !acc) return json({ erro: 'Nenhuma partida recente com essa tag. Confira se digitou certo.' }, 404);
     } catch (e) {
       if (!acc) return json({ erro: 'O jogo não respondeu agora. Tente de novo em um minuto.' }, 502);
       warn = true;
