@@ -30,23 +30,24 @@ function streaks(a){
   });
   return{best:mw,worst:ml,now:w||-l,afterWin:rec(aw),afterLoss:rec(al),afterTwo:rec(al2)};
 }
-const isSpell=i=>i>=28e6&&i<29e6,isBuild=i=>i>=27e6&&i<28e6;
+// a API põe o Espírito Curador entre os feitiços, mas ele é tropa
+const isSpell=i=>i>=28e6&&i<29e6&&CARDS[i]?.[0]!=='Heal Spirit',isBuild=i=>i>=27e6&&i<28e6;
 const P0=i=>isSpell(i)&&CARDS[i]?.[1]!=null&&CARDS[i][1]<=2,P1=i=>isSpell(i)&&CARDS[i]?.[1]>=4,P2=i=>!isSpell(i)&&CARDS[i]?.[1]>=6;
 const num=x=>typeof x==='number';
 // Fatores testados. f: true/false, ou null se a partida não tem o dado. fase: rival (deck dele), voce (seu momento), durante (com a partida rolando).
 const FEATS=[
- {id:'barato',par:['Ele leva','Não leva'],fase:'rival',nome:'Rival com feitiço de até 2 de elixir',f:b=>b.od.some(P0),card:P0,txt:'contra decks com feitiço de até 2 de elixir',grupo:'feitico'},
- {id:'barato2',par:['Leva 2 ou mais','Leva 1 ou nenhum'],fase:'rival',nome:'Rival com 2 ou mais feitiços baratos',f:b=>b.od.filter(P0).length>=2,card:P0,txt:'contra decks com 2 ou mais feitiços de até 2 de elixir',grupo:'feitico'},
- {id:'caro',par:['Ele leva','Não leva'],fase:'rival',nome:'Rival com feitiço de 4 ou mais',f:b=>b.od.some(P1),card:P1,txt:'contra decks com feitiço de 4 ou mais de elixir',grupo:'pesado'},
- {id:'construcao',par:['Ele leva','Não leva'],fase:'rival',nome:'Rival com construção',f:b=>b.od.some(isBuild),card:isBuild,txt:'contra decks com construção',grupo:'construcao'},
- {id:'tanque',par:['Ele leva','Não leva'],fase:'rival',nome:'Rival com tropa de 6 ou mais',f:b=>b.od.some(P2),card:P2,txt:'contra decks com tropa ou construção de 6 ou mais de elixir',grupo:'tanque'},
- {id:'rapido',par:['Deck rápido','Os outros'],fase:'rival',nome:'Rival com deck rápido, média até 3,3',f:b=>b.ac<=3.3,txt:'contra decks rápidos, com custo médio até 3,3',grupo:'custo'},
- {id:'lento',par:['Deck pesado','Os outros'],fase:'rival',nome:'Rival com deck pesado, média de 4 ou mais',f:b=>b.ac>=4,txt:'contra decks pesados, com custo médio de 4 ou mais',grupo:'custo'},
- {id:'nivel',par:['Nível maior','Igual ou menor'],fase:'rival',nome:'Rival com cartas de nível maior que as suas',f:b=>num(b.nv)&&num(b.onv)?b.onv-b.nv>=.25:null,txt:'contra rivais com cartas de nível maior',grupo:'nivel'},
- {id:'tilt',par:['Vindo de derrota','Vindo de vitória'],fase:'voce',nome:'Vindo de uma derrota na mesma sessão',f:b=>b.prev==null?null:!b.prev,txt:'quando você vem de uma derrota',grupo:'momento'},
- {id:'maratona',par:['Da 6ª em diante','Até a 5ª'],fase:'voce',nome:'Da 6ª partida seguida em diante',f:b=>b.pos?b.pos>=6:null,txt:'da 6ª partida seguida em diante',grupo:'momento'},
- {id:'madrugada',par:['De madrugada','Resto do dia'],fase:'voce',nome:'Entre meia-noite e 6 da manhã',f:b=>b.t?new Date(b.ts).getHours()<6:null,txt:'quando você joga de madrugada',grupo:'momento'},
- {id:'vazou',par:['Vazou mais','Vazou menos ou igual'],fase:'durante',nome:'Você vazou mais elixir que o rival',f:b=>num(b.lk)&&num(b.olk)?b.lk>b.olk:null,txt:'quando você vaza mais elixir que o rival',grupo:'elixir'},
+ {id:'barato',par:['Rival com feitiço de 2','Rival sem feitiço de 2'],fr:['Quando o rival tem um feitiço de 2 de elixir no deck','Quando ele não tem'],fase:'rival',nome:'Rival com feitiço de 2 de elixir',f:b=>b.od.some(P0),card:P0,txt:'contra decks com feitiço de 2 de elixir',grupo:'feitico'},
+ {id:'barato2',par:['Rival com dois ou mais','Rival com um ou nenhum'],fr:['Quando o rival tem dois ou mais feitiços de 2 de elixir no deck','Quando ele tem um ou nenhum'],fase:'rival',nome:'Rival com dois feitiços de 2 de elixir',f:b=>b.od.filter(P0).length>=2,card:P0,txt:'contra decks com dois ou mais feitiços de 2 de elixir',grupo:'feitico'},
+ {id:'caro',par:['Rival com feitiço de 4+','Rival sem feitiço de 4+'],fr:['Quando o rival tem um feitiço de 4 ou mais de elixir no deck','Quando ele não tem'],fase:'rival',nome:'Rival com feitiço de 4 ou mais de elixir',f:b=>b.od.some(P1),card:P1,txt:'contra decks com feitiço de 4 ou mais de elixir',grupo:'pesado'},
+ {id:'construcao',par:['Rival com construção','Rival sem construção'],fr:['Quando o rival tem uma construção no deck','Quando ele não tem'],fase:'rival',nome:'Rival com construção',f:b=>b.od.some(isBuild),card:isBuild,txt:'contra decks com construção',grupo:'construcao'},
+ {id:'tanque',par:['Rival com carta de 6+','Rival sem carta de 6+'],fr:['Quando o rival tem uma tropa ou construção de 6 ou mais de elixir no deck','Quando ele não tem'],fase:'rival',nome:'Rival com carta de 6 ou mais de elixir',f:b=>b.od.some(P2),card:P2,txt:'contra decks com tropa ou construção de 6 ou mais de elixir',grupo:'tanque'},
+ {id:'rapido',par:['Deck até 3,3 de média','Deck acima de 3,3'],fr:['Quando o deck do rival custa até 3,3 de elixir em média','Quando custa mais que isso'],fase:'rival',nome:'Rival com deck rápido',f:b=>b.ac<=3.3,txt:'contra decks rápidos, com custo médio até 3,3',grupo:'custo'},
+ {id:'lento',par:['Deck de 4 ou mais de média','Deck abaixo de 4'],fr:['Quando o deck do rival custa 4 ou mais de elixir em média','Quando custa menos que isso'],fase:'rival',nome:'Rival com deck pesado',f:b=>b.ac>=4,txt:'contra decks pesados, com custo médio de 4 ou mais',grupo:'custo'},
+ {id:'nivel',par:['Cartas dele maiores','Iguais ou menores'],fr:['Quando as cartas do rival são de nível maior que as suas','Quando são iguais ou menores'],fase:'rival',nome:'Rival com cartas de nível maior',f:b=>num(b.nv)&&num(b.onv)?b.onv-b.nv>=.25:null,txt:'contra rivais com cartas de nível maior',grupo:'nivel'},
+ {id:'tilt',par:['Você perdeu a anterior','Você ganhou a anterior'],fr:['Quando você acabou de perder e joga outra na mesma sessão','Quando você acabou de ganhar'],fase:'voce',nome:'Vindo de uma derrota',f:b=>b.prev==null?null:!b.prev,txt:'quando você vem de uma derrota',grupo:'momento'},
+ {id:'maratona',par:['Da 6ª partida em diante','Da 1ª à 5ª partida'],fr:['Da sexta partida seguida em diante','Nas cinco primeiras'],fase:'voce',nome:'Da 6ª partida seguida em diante',f:b=>b.pos?b.pos>=6:null,txt:'da 6ª partida seguida em diante',grupo:'momento'},
+ {id:'madrugada',par:['Entre 0h e 6h','No resto do dia'],fr:['Quando você joga entre meia-noite e 6 da manhã','No resto do dia'],fase:'voce',nome:'De madrugada',f:b=>b.t?new Date(b.ts).getHours()<6:null,txt:'quando você joga de madrugada',grupo:'momento'},
+ {id:'vazou',par:['Você vazou mais','Você vazou menos ou igual'],fr:['Quando você deixa vazar mais elixir que o rival','Quando vaza menos ou igual'],fase:'durante',nome:'Você vazou mais elixir que o rival',f:b=>num(b.lk)&&num(b.olk)?b.lk>b.olk:null,txt:'quando você vaza mais elixir que o rival',grupo:'elixir'},
 ];
 function byCard(a){const m={};for(const b of a)for(const i of b.od)(m[i]??=[]).push(b);
   return Object.entries(m).map(([id,x])=>({id:+id,list:x,...rec(x)}))}
@@ -93,7 +94,7 @@ function analyze(a){
   const tot=layers(a),L=[];
   for(const q of FEATS){const pool=[],yes=[];for(const b of a){const v=q.f(b);if(v==null)continue;pool.push(b);if(v)yes.push(b)}
     if(yes.length&&yes.length<pool.length)L.push({...q,list:yes,rest:pool,...compare(yes,pool)})}
-  for(const c of byCard(a))if(c.n>=5&&c.n<a.length)L.push({id:c.id,ehCarta:true,par:['Ele usa','Não usa'],fase:'rival',nome:'Contra '+(CARDS[c.id]?.[2]||'Carta '+c.id),txt:'contra '+(CARDS[c.id]?.[2]||'Carta '+c.id),grupo:'carta',card:i=>i===c.id,list:c.list,rest:a,...compare(c.list,a,tot)});
+  for(const c of byCard(a))if(c.n>=5&&c.n<a.length)L.push({id:c.id,ehCarta:true,par:['Rival com '+(CARDS[c.id]?.[2]||'ela'),'Rival sem'],fr:['Quando o rival tem '+(CARDS[c.id]?.[2]||'essa carta')+' no deck','Quando ele não tem'],fase:'rival',nome:'Contra '+(CARDS[c.id]?.[2]||'Carta '+c.id),txt:'contra '+(CARDS[c.id]?.[2]||'Carta '+c.id),grupo:'carta',card:i=>i===c.id,list:c.list,rest:a,...compare(c.list,a,tot)});
   return judge(L);
 }
 // O que mais separa vitória de derrota antes de a partida começar. "Durante" fica fora: perder também faz vazar.
