@@ -26,7 +26,7 @@ function merge(docs){
     }
   families(out);
   // sem horário = mais antigas; o resto em ordem de jogo
-  return out.map((b,i)=>[b,i]).sort(([a,i],[b,j])=>(a.t||'').localeCompare(b.t||'')||i-j).map(([b],i,A)=>{const p=i?A[i-1][0]:null,near=p&&b.ts-p.ts<=36e5;b.i=i;b.pos=b.t?near?(p.pos||1)+1:1:0;b.prev=near?p.win:null;return b});
+  return out.map((b,i)=>[b,i]).sort(([a,i],[b,j])=>(a.t||'').localeCompare(b.t||'')||i-j).map(([b],i,A)=>{const p=i?A[i-1][0]:null,near=p&&b.ts-p.ts<=36e5;b.i=i;b.pos=b.t?near?(p.pos||1)+1:1:0;b.prev=near?p.win:null;b.gap=near?b.ts-p.ts:null;b.pfam=near?p.fam:null;return b});
 }
 function streaks(a){
   let w=0,l=0,mw=0,ml=0;const aw=[],al=[],al2=[];
@@ -54,8 +54,11 @@ const FEATS=[
  {id:'rapido',par:['Deck até 3,3 de média','Deck acima de 3,3'],fr:['Quando o deck do rival custa até 3,3 de elixir em média','Quando custa mais que isso'],fase:'rival',nome:'Rival com deck rápido',f:b=>b.ac<=3.3,txt:'contra decks rápidos, com custo médio até 3,3',grupo:'custo'},
  {id:'lento',par:['Deck de 4 ou mais de média','Deck abaixo de 4'],fr:['Quando o deck do rival custa 4 ou mais de elixir em média','Quando custa menos que isso'],fase:'rival',nome:'Rival com deck pesado',f:b=>b.ac>=4,txt:'contra decks pesados, com custo médio de 4 ou mais',grupo:'custo'},
  {id:'nivel',par:['Cartas dele maiores','Iguais ou menores'],fr:['Quando as cartas do rival são de nível maior que as suas','Quando são iguais ou menores'],fase:'rival',nome:'Rival com cartas de nível maior',f:b=>num(b.nv)&&num(b.onv)?b.onv-b.nv>=.25:null,txt:'contra rivais com cartas de nível maior',grupo:'nivel'},
+ {id:'espelho',par:['Mesma carta principal','Outra carta principal'],fr:['Quando o rival usa a mesma carta principal que você','Quando usa outra'],fase:'rival',nome:'Rival com a mesma carta principal que você',f:b=>b.arq?b.arq===mainCard(b.md):null,txt:'contra rivais com a mesma carta principal que a sua',grupo:'espelho'},
  {id:'torre',par:['Outra tropa de torre','Princesa da Torre'],fr:['Quando o rival usa outra tropa de torre no lugar da Princesa','Quando ele usa a Princesa da Torre'],fase:'rival',nome:'Rival com outra tropa de torre',f:b=>b.otp?b.otp!==PRINCESA:null,txt:'contra rivais com outra tropa de torre',grupo:'torre'},
  {id:'tilt',par:['Você perdeu a anterior','Você ganhou a anterior'],fr:['Quando você acabou de perder e joga outra na mesma sessão','Quando você acabou de ganhar'],fase:'voce',nome:'Vindo de uma derrota',f:b=>b.prev==null?null:!b.prev,txt:'quando você vem de uma derrota',grupo:'momento'},
+ {id:'trocou',par:['Perdeu e trocou de deck','Perdeu e manteve'],fr:['Quando você perde e troca de deck na partida seguinte','Quando mantém o mesmo'],fase:'voce',nome:'Trocar de deck depois de perder',f:b=>b.prev===false?b.pfam!==b.fam:null,txt:'quando você perde e troca de deck',grupo:'troca'},
+ {id:'pressa',par:['Voltou em até 6 minutos','Esperou mais'],fr:['Quando você perde e já entra em outra em seguida','Quando dá uma respirada antes'],fase:'voce',nome:'Entrar em outra logo depois de perder',f:b=>b.prev===false?b.gap<=36e4:null,txt:'quando você perde e já entra em outra',grupo:'pressa'},
  {id:'maratona',par:['Da 6ª partida em diante','Da 1ª à 5ª partida'],fr:['Da sexta partida seguida em diante','Nas cinco primeiras'],fase:'voce',nome:'Da 6ª partida seguida em diante',f:b=>b.pos?b.pos>=6:null,txt:'da 6ª partida seguida em diante',grupo:'momento'},
  {id:'madrugada',par:['Entre 0h e 6h','No resto do dia'],fr:['Quando você joga entre meia-noite e 6 da manhã','No resto do dia'],fase:'voce',nome:'De madrugada',f:b=>b.t?new Date(b.ts).getHours()<6:null,txt:'quando você joga de madrugada',grupo:'momento'},
  {id:'vazou',par:['Você vazou mais','Você vazou menos ou igual'],fr:['Quando você deixa vazar mais elixir que o rival','Quando vaza menos ou igual'],fase:'durante',nome:'Você vazou mais elixir que o rival',f:b=>played(b)?b.lk>b.olk:null,txt:'quando você vaza mais elixir que o rival',grupo:'elixir'},
@@ -111,7 +114,7 @@ function judge(L){const s=[...L].sort((x,y)=>x.p-y.p);let cut=0;s.forEach((x,i)=
 function analyze(a,min=5){
   const tot=layers(a),L=[];
   for(const q of FEATS){const pool=[],yes=[];for(const b of a){const v=q.f(b);if(v==null)continue;pool.push(b);if(v)yes.push(b)}
-    if(yes.length&&yes.length<pool.length)L.push({...q,list:yes,rest:pool,...compare(yes,pool)})}
+    if(yes.length&&yes.length<pool.length)L.push({...q,list:yes,rest:pool,...compare(yes,pool,layers(pool))})}
   for(const c of byCard(a))if(c.n>=min&&c.n<a.length)L.push({id:c.id,ehCarta:true,par:['Rival com '+(CARDS[c.id]?.[2]||'ela'),'Rival sem ela'],fr:['Quando o rival tem '+(CARDS[c.id]?.[2]||'essa carta')+' no deck','Quando ele não tem'],fase:'rival',nome:'Contra '+(CARDS[c.id]?.[2]||'Carta '+c.id),txt:'contra '+(CARDS[c.id]?.[2]||'Carta '+c.id),grupo:'carta',card:i=>i===c.id,list:c.list,rest:a,...compare(c.list,a,tot)});
   return judge(L);
 }

@@ -10,9 +10,9 @@ srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Q, dir
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 U = f"http://127.0.0.1:{srv.server_port}/"
 with sync_playwright() as p:
-    b = p.chromium.launch(args=["--no-proxy-server"]); err = []
+    b = p.webkit.launch() if os.environ.get("NAVEGADOR") == "webkit" else p.chromium.launch(args=["--no-proxy-server"]); err = []
     for w, th in ((390, "dark"), (360, "light")):
-        g = b.new_context(viewport=dict(width=w, height=800), color_scheme=th, timezone_id="America/Sao_Paulo", locale="pt-BR").new_page()
+        g = b.new_context(service_workers="block", viewport=dict(width=w, height=800), color_scheme=th, timezone_id="America/Sao_Paulo", locale="pt-BR").new_page()
         g.on("pageerror", lambda e: err.append(str(e))); g.route("**api.analysis-royale**", lambda r: r.abort()); g.route("**fonts.g*/**", lambda r: r.abort())
         g.goto(U + os.environ.get("QUERY", "?p=YP9GLURRP")); g.wait_for_selector("#ntop:visible")
         for m in ("", "Ranqueada", "Troféus"):
