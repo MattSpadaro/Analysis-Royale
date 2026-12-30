@@ -54,6 +54,7 @@ const FEATS=[
  {id:'rapido',par:['Deck até 3,3 de média','Deck acima de 3,3'],fr:['Quando o deck do rival custa até 3,3 de elixir em média','Quando custa mais que isso'],fase:'rival',nome:'Rival com deck rápido',f:b=>b.ac<=3.3,txt:'contra decks rápidos, com custo médio até 3,3',grupo:'custo'},
  {id:'lento',par:['Deck de 4 ou mais de média','Deck abaixo de 4'],fr:['Quando o deck do rival custa 4 ou mais de elixir em média','Quando custa menos que isso'],fase:'rival',nome:'Rival com deck pesado',f:b=>b.ac>=4,txt:'contra decks pesados, com custo médio de 4 ou mais',grupo:'custo'},
  {id:'nivel',par:['Cartas dele maiores','Iguais ou menores'],fr:['Quando as cartas do rival são de nível maior que as suas','Quando são iguais ou menores'],fase:'rival',nome:'Rival com cartas de nível maior',f:b=>num(b.nv)&&num(b.onv)?b.onv-b.nv>=.25:null,txt:'contra rivais com cartas de nível maior',grupo:'nivel'},
+ {id:'torre',par:['Outra tropa de torre','Princesa da Torre'],fr:['Quando o rival usa outra tropa de torre no lugar da Princesa','Quando ele usa a Princesa da Torre'],fase:'rival',nome:'Rival com outra tropa de torre',f:b=>b.otp?b.otp!==PRINCESA:null,txt:'contra rivais com outra tropa de torre',grupo:'torre'},
  {id:'tilt',par:['Você perdeu a anterior','Você ganhou a anterior'],fr:['Quando você acabou de perder e joga outra na mesma sessão','Quando você acabou de ganhar'],fase:'voce',nome:'Vindo de uma derrota',f:b=>b.prev==null?null:!b.prev,txt:'quando você vem de uma derrota',grupo:'momento'},
  {id:'maratona',par:['Da 6ª partida em diante','Da 1ª à 5ª partida'],fr:['Da sexta partida seguida em diante','Nas cinco primeiras'],fase:'voce',nome:'Da 6ª partida seguida em diante',f:b=>b.pos?b.pos>=6:null,txt:'da 6ª partida seguida em diante',grupo:'momento'},
  {id:'madrugada',par:['Entre 0h e 6h','No resto do dia'],fr:['Quando você joga entre meia-noite e 6 da manhã','No resto do dia'],fase:'voce',nome:'De madrugada',f:b=>b.t?new Date(b.ts).getHours()<6:null,txt:'quando você joga de madrugada',grupo:'momento'},
@@ -92,9 +93,10 @@ const erfc=x=>{const t=1/(1+.3275911*x);return((((1.061405429*t-1.453152027)*t+1
 // faixa onde o aproveitamento real deve estar, com 90% de confiança (Wilson)
 const range=(w,n,z=1.645)=>{if(!n)return[0,1];const c=(w+z*z/2)/(n+z*z),h=z*Math.sqrt(w*(n-w)/n+z*z/4)/(n+z*z);return[Math.max(0,c-h),Math.min(1,c+h)]};
 const GOAL=30,GOOD=10; // peso em que a margem de erro da diferença cai para uns 15 pontos (veredito) e uns 25 (confiança boa)
-// Palpite com pouca partida: parte da ideia de que quase todo fator muda pouco (uns 10 pontos) e deixa os seus jogos puxarem.
+// Palpite com pouca partida: parte da ideia de que quase todo fator muda pouco (uns 7 pontos) e deixa os seus jogos puxarem.
+// Os 7 vêm de medir 63 jogadores reais contra os mesmos resultados embaralhados (29/12/2026): o efeito verdadeiro fica entre 5 e 10.
 // sure = chance de o efeito ser mesmo para esse lado; size = tamanho provável.
-function guess(d,W,p){if(!W)return{sure:.5,size:0};const v=p*(1-p)/W,t=.01,m=d*t/(t+v),sd=Math.sqrt(t*v/(t+v));return{sure:1-erfc(Math.abs(m)/sd/Math.SQRT2)/2,size:Math.abs(m)}}
+function guess(d,W,p){if(!W)return{sure:.5,size:0};const v=p*(1-p)/W,t=.0049,m=d*t/(t+v),sd=Math.sqrt(t*v/(t+v));return{sure:1-erfc(Math.abs(m)/sd/Math.SQRT2)/2,size:Math.abs(m)}}
 function compare(yes,all,total=layers(all)){
   const Y=layers(yes);let a=0,n1=0,c=0,n0=0,W=0,D=0,E=0,V=0;const ok=new Set();
   for(const k in Y){const [x,m]=Y[k],[w,N]=total[k],z=N-m,y=w-x;if(!z)continue;ok.add(k);
@@ -113,14 +115,18 @@ function analyze(a,min=5){
   for(const c of byCard(a))if(c.n>=min&&c.n<a.length)L.push({id:c.id,ehCarta:true,par:['Rival com '+(CARDS[c.id]?.[2]||'ela'),'Rival sem ela'],fr:['Quando o rival tem '+(CARDS[c.id]?.[2]||'essa carta')+' no deck','Quando ele não tem'],fase:'rival',nome:'Contra '+(CARDS[c.id]?.[2]||'Carta '+c.id),txt:'contra '+(CARDS[c.id]?.[2]||'Carta '+c.id),grupo:'carta',card:i=>i===c.id,list:c.list,rest:a,...compare(c.list,a,tot)});
   return judge(L);
 }
+// Nível de prova: 0 palpite, 1 pista, 2 quase certo, 3 confirmado. O tom do texto segue isto.
+const prova=x=>x.real?3:x.sure>=.88?2:x.sure>=.7?1:0;
 // O que mais separa vitória de derrota antes de a partida começar. "Durante" fica fora: perder também faz vazar.
 function patterns(L,min=5){
-  const pick=(s,max)=>{const seen=new Set();return L.filter(x=>x.fase!=='durante'&&x.yes.n>=min&&x.no.n>=min&&x.diff*s>=.12).sort((p,q)=>(q.z-p.z)*s||(q.diff-p.diff)*s).filter(x=>!seen.has(x.grupo)&&seen.add(x.grupo)).slice(0,max)};
+  const pick=(s,max)=>{const seen=new Set();return L.filter(x=>x.fase!=='durante'&&x.yes.n>=min&&x.no.n>=min&&x.diff*s>=.12).sort((p,q)=>q.sure-p.sure||(q.diff-p.diff)*s).filter(x=>!seen.has(x.grupo)&&seen.add(x.grupo)).slice(0,max)};
   return{bad:pick(-1,3),good:pick(1,2)};
 }
 // Torres de um lado, cada uma de 0 a 1: [Rei, princesa, princesa]. Torre no nível 15 tem menos vida que no 16.
-const KING=[7728,7032],PRIN=[4858,4424];
-const towers=tw=>{if(!tw)return null;const f=KING.indexOf(tw[0])===1?1:0,q=(x,m)=>Math.min(1,(x||0)/m);return[q(tw[0],KING[f]),q(tw[1],PRIN[f]),q(tw[2],PRIN[f])]};
+const KING=[7728,7032],PRINCESA=159000000,CHEIA={[PRINCESA]:[4858,4424],159000002:[4406,4012],159000001:[4164,3792]};
+// Cada tropa de torre tem a sua vida cheia. Sem o dado, dá para saber pela torre que terminou intacta.
+const tropa=(tw,tp)=>tp||Object.keys(CHEIA).find(t=>tw.slice(1).some(x=>CHEIA[t].includes(x)))||0;
+const towers=(tw,tp)=>{if(!tw)return null;const f=KING.indexOf(tw[0])===1?1:0,P=CHEIA[tropa(tw,tp)]||CHEIA[PRINCESA],q=(x,m)=>Math.min(1,(x||0)/m);return[q(tw[0],KING[f]),q(tw[1],P[f]),q(tw[2],P[f])]};
 // Torre mais fraca de pé, em vida. É ela que decide: quem perde por uma coroa estava a essa distância de empatar.
 const weak=tw=>Math.min(...tw.filter(x=>x>0));
 const FIO=1000;
@@ -129,8 +135,8 @@ function ending(b){if(Math.abs(b.c-b.oc)>1)return 2;const w=b.win?b.tw:b.otw;ret
 // Desempate: as torres dos dois perdem vida juntas até uma cair, então os dois Reis acabam com a mesma vida, abaixo do cheio.
 const tiebreak=b=>!!b.tw&&!!b.otw&&Math.abs(b.c-b.oc)===1&&b.tw[0]===b.otw[0]&&!KING.includes(b.tw[0]);
 // Vida tirada de um lado, sem contar o que o desempate tirou. Só no nível 15 ou 16, onde a vida cheia é conhecida.
-function damage(tw,b,nv){if(!tw||!(nv>=15))return null;const f=KING.indexOf(tw[0])===1?1:0,dr=tiebreak(b)?KING[0]-tw[0]:0,up=[1,2].filter(i=>tw[i]>0).length;return KING[f]+2*PRIN[f]-tw.reduce((a,x)=>a+x,0)-dr*(1+up)}
-const robbed=b=>{const a=damage(b.otw,b,b.onv),z=damage(b.tw,b,b.nv);return!b.win&&a!=null&&z!=null&&a-z>=1500?[a,z]:null};
+function damage(tw,b,nv,tp){const PRIN=tw&&CHEIA[tropa(tw,tp)];if(!PRIN||!(nv>=15))return null;const f=KING.indexOf(tw[0])===1?1:0,dr=tiebreak(b)?KING[0]-tw[0]:0,up=[1,2].filter(i=>tw[i]>0).length;return KING[f]+2*PRIN[f]-tw.reduce((a,x)=>a+x,0)-dr*(1+up)}
+const robbed=b=>{const a=damage(b.otw,b,b.onv,b.otp),z=damage(b.tw,b,b.nv,b.tp);return!b.win&&a!=null&&z!=null&&a-z>=1500?[a,z]:null};
 function endings(a){const f=w=>{const g=[[],[],[]];for(const b of a)if(b.tw&&b.win===w)g[ending(b)].push(b);return g};return{win:f(true),loss:f(false),n:a.filter(b=>b.tw).length,tie:a.filter(tiebreak),rob:a.filter(robbed)}}
 
 // Reencontros: rivais que apareceram mais de uma vez, em qualquer modo. As rodadas de um mesmo duelo são um encontro só.
@@ -141,3 +147,8 @@ function reencontros(a,cla,tags=[]){const m=new Map();
     g.forEach((x,i)=>{const v=x.L.filter(b=>b.win).length;x.win=v*2>x.L.length;if(x.win)w++;for(const q of x.L)q.enc=[i+1,id]});
     out.push({id,o:b.o,og:b.og,ob:b.ob,n:g.length,w,l:g.length-w,L,amigo:!!cla&&b.og===cla||tags.includes(b.ot)||L.some(q=>q.m==='Amistosa')})}
   return out.sort((x,y)=>y.amigo-x.amigo||y.n-x.n||y.L.at(-1).ts-x.L.at(-1).ts)}
+
+// Partidas jogadas depois de k derrotas seguidas na mesma sessão (até 1 hora de pausa).
+function parar(a,k){const out=[];let s=0,on=0,p=0;for(const b of a){if(!b.t){p=0;continue}if(!p||b.ts-p>36e5){s=0;on=0}p=b.ts;if(on)out.push(b);s=b.win?0:s+1;if(s>=k)on=1}return out}
+// Posição na sessão contada dentro do filtro
+function posicao(a){let p=0,n=0;return a.map(b=>{if(!b.t)return p=0;n=p&&b.ts-p<=36e5?n+1:1;p=b.ts;return n})}
