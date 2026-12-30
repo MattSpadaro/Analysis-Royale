@@ -81,7 +81,7 @@ button.dmb{display:block;width:100%}.dmb{padding:12px 0;border-top:1px solid var
  <div class="sf" id="rv" hidden></div>
  <div class="sf" id="dg" hidden></div>
  <div class="sf" id="gd" hidden></div>
- <div class="sf" id="hr" hidden><h2 id="hr-h"></h2><div class="sw" style="margin-top:12px" id="hrt" role="group" aria-label="Separar por"><button data-h="hora" aria-pressed="true">Hora</button><button data-h="dia" aria-pressed="false">Dia</button><button data-h="pos" aria-pressed="false">Ordem na sessão</button></div><svg id="hrs" role="img"></svg><p class="sub" id="hrn"></p></div>
+ <div class="sf" id="hr" hidden><h2 id="hr-h"></h2><div class="sw" style="margin-top:12px" id="hrt" role="group" aria-label="Separar por"><button data-h="hora" aria-pressed="true">Hora</button><button data-h="dia" aria-pressed="false">Dia</button><button data-h="pos" aria-pressed="false">Na sessão</button></div><svg id="hrs" role="img"></svg><p class="sub" id="hrn"></p></div>
  <div class="sf" id="pr" hidden></div>
  <div class="sf" id="desc"><h2>Desculpas, testadas</h2><p class="sub">Cada quadrado é uma partida sua: <b class="w">azul</b> ganhou, <b class="l">vermelho</b> perdeu. Se um grupo ganha bem menos que o outro, a desculpa começa a colar.</p><div id="gp"></div></div>
  <div class="sf" id="fim"><h2 id="to-h"></h2><p class="sub" id="to-s"></p><div id="to"></div><h3 class="fase">Placares</h3><p class="sub" style="margin:0">A linha é quantas coroas você fez, a coluna é quantas ele fez. Cor mais forte é placar mais repetido.</p><div id="plc"></div></div>
@@ -116,7 +116,7 @@ td{border-top:1px solid var(--ln);padding:7px 3px;text-align:end;height:48px}td:
 <section class="view" id="v-decks" hidden></section>
 <style>.du{display:grid;grid-template-columns:1fr auto 1fr;gap:4px 10px;align-items:baseline;padding:11px 0;border-top:1px solid var(--ln)}.du:first-of-type{border:0}.du b{font-size:21px}.du b:last-child{text-align:end}@media(min-width:820px){#v-tops{grid-template-columns:repeat(2,minmax(0,1fr))}#v-tops>.tb,#v-tops>p{grid-column:1/-1}}</style>
 <section class="view" id="v-tops" hidden><div class="tb" id="tm" role="group" aria-label="Partidas dos tops"><button data-t="deck" aria-pressed="true">Seu deck</button><button data-t="mundo" aria-pressed="false">Mundo</button><button data-t="br" aria-pressed="false">Brasil</button><button data-t="meus" aria-pressed="false">Escolhidos</button></div><p class="m" id="tn"></p><div class="sf" id="t1"></div><div class="sf" id="t5"></div><div class="sf" id="t2"></div><div class="sf fit" id="t3"></div><div class="sf" id="t4"></div></section>
-<footer style="padding:24px 0 8px"><p class="m" style="line-height:1.7">Dados públicos da API oficial do jogo. Ela não informa onde cada carta foi jogada. Este material não é oficial e não é endossado pela Supercell; veja a <a style="color:inherit" href="https://supercell.com/en/fan-content-policy/">Política de Conteúdo de Fãs</a>. Versão 3.5.0.</p></footer>
+<footer style="padding:24px 0 8px"><p class="m" style="line-height:1.7">Dados públicos da API oficial do jogo. Ela não informa onde cada carta foi jogada. Este material não é oficial e não é endossado pela Supercell; veja a <a style="color:inherit" href="https://supercell.com/en/fan-content-policy/">Política de Conteúdo de Fãs</a>. Versão 3.5.1.</p></footer>
 </main>
 <style>
 nav a[hidden]{display:none}nav{position:fixed;inset:auto 0 0;background:var(--sf);border-top:1px solid var(--ln);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom,0px);z-index:2}
