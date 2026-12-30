@@ -92,6 +92,12 @@ def compact(b):
         if all(c.get("level") and c.get("maxLevel") for c in p["cards"]):
             # nível médio como o jogo mostra: toda carta no máximo vira 16
             out[k] = int(sum(c["level"] + 16 - c["maxLevel"] for c in p["cards"]) / 8 * 100 + 0.5) / 100
+    # tropa de torre de cada lado e a liga da ranqueada
+    for k, p in (("tp", me), ("otp", op)):
+        if p.get("supportCards"):
+            out[k] = p["supportCards"][0]["id"]
+    if b.get("leagueNumber"):
+        out["lg"] = b["leagueNumber"]
     return out
 
 
@@ -213,7 +219,7 @@ def cards():
     """Lista oficial de cartas: nome, custo e arte. Cobre cartas lançadas depois da última versão da página."""
     d = get("/cards")
     art = lambda c: [(c.get("iconUrls") or {}).get(k) for k in ("medium", "evolutionMedium", "heroMedium")]  # comum, evolução, herói
-    out = {c["id"]: [c["name"], c.get("elixirCost"), *map(alive, art(c))] for c in d["items"]}
+    out = {c["id"]: [c["name"], c.get("elixirCost"), *map(alive, art(c))] for c in d["items"] + d.get("supportItems", [])}
     print("Tipos de arte:", sorted({k for c in d["items"] for k in c.get("iconUrls") or {}}))
     (DATA / "cards.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf8")
     print(f"Cartas: {len(out)}")

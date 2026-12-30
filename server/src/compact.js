@@ -41,16 +41,26 @@ export function compact(b) {
   if (y.tw) out.otw = y.tw;
   if (x.nv != null) out.nv = x.nv;
   if (y.nv != null) out.onv = y.nv;
+  // tropa de torre de cada lado e a liga da ranqueada
+  if (me.supportCards?.[0]?.id) out.tp = me.supportCards[0].id;
+  if (op.supportCards?.[0]?.id) out.otp = op.supportCards[0].id;
+  if (b.leagueNumber) out.lg = b.leagueNumber;
   return out;
 }
 
 // Carreira do jogador, só o que o app mostra.
-export function career(p) {
+export function career(p, clan) {
   const badge = n => (p.badges || []).find(b => b.name === n), y = badge('YearsPlayed');
+  const L = clan?.memberList || [], eu = L.find(m => m.tag === p.tag), pos = f => eu && 1 + L.filter(m => f(m) > f(eu)).length;
+  const now = p.currentPathOfLegendSeasonResult, last = p.lastPathOfLegendSeasonResult;
   const out = {
     cla: p.clan?.name, esc: p.clan?.badgeId, cargo: p.role, anos: y?.level, dias: y?.progress, v: p.wins, d: p.losses, b: p.battleCount, tc: p.threeCrownWins,
     rec: Math.max(p.bestTrophies || 0, ...Object.entries(p.progress || {}).filter(([k]) => k.startsWith('seasonal-trophy-road')).map(([, x]) => x.bestTrophies || 0)),
     liga: p.bestPathOfLegendSeasonResult?.leagueNumber, fav: p.currentFavouriteCard?.id, nivel: p.collectionLevel, doa: p.totalDonations, des: p.challengeMaxWins,
+    // coleção: cartas que tem e quantas estão no máximo; ligas da ranqueada; lugar no clã
+    col: p.cards?.length, mx: p.cards?.filter(c => c.level && c.level === c.maxLevel).length,
+    lga: now?.leagueNumber, lgp: last?.leagueNumber,
+    cn: eu && L.length, cr: pos(m => m.trophies || 0), cd: pos(m => m.donations || 0), cds: eu?.donations,
     band: badge('BannerCollection')?.progress, emo: badge('EmoteCollection')?.progress,
     ms: (p.badges || []).filter(b => b.name?.startsWith('Mastery') && b.level && b.level === b.maxLevel).map(b => b.iconUrls?.large?.match(/playerbadges\/512\/([\w-]+)\.png$/)?.[1]).filter(Boolean),
   };

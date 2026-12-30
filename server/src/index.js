@@ -6,7 +6,7 @@ const ACTIVE = 45 * 864e5; // para de acompanhar contas que ninguém abre há 45
 const NEW_PER_DAY = 300;   // freio contra abuso
 const MAX_ROWS = 5000;
 const CAREER = 6 * 36e5;   // a carreira muda devagar
-const FORMAT = 3;          // suba quando compact() ganhar campos: regrava as partidas que o jogo ainda informa
+const FORMAT = 4;          // suba quando compact() ganhar campos: regrava as partidas que o jogo ainda informa
 const HEAD = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
 const json = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: HEAD });
 
@@ -18,10 +18,10 @@ const setup = db => ready ??= db.batch([
   db.prepare('CREATE TABLE IF NOT EXISTS config(k TEXT PRIMARY KEY, v TEXT)'),
 ]).catch(e => { ready = undefined; throw e });
 
-async function upstream(env, tag, path = '') {
+async function upstream(env, tag, path = '', kind = 'players') {
   const key = await gameKey(env);
   if (!key) throw new Error('Falta a chave do jogo');
-  const r = await fetch(`${env.CR_BASE || 'https://proxy.royaleapi.dev/v1'}/players/%23${tag}${path}`, { headers: { authorization: `Bearer ${key}` } });
+  const r = await fetch(`${env.CR_BASE || 'https://proxy.royaleapi.dev/v1'}/${kind}/%23${tag}${path}`, { headers: { authorization: `Bearer ${key}` } });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`API do jogo respondeu ${r.status}`);
   return r.json();
@@ -37,12 +37,13 @@ async function collect(env, tag, now) {
   // grava só o que é novo
   const old = await env.DB.prepare('SELECT at, formato FROM careers WHERE tag=?').bind(tag).first(), same = old?.formato === FORMAT;
   const me = same && now - old.at < CAREER ? null : await upstream(env, tag).catch(e => (console.error(tag, e.message), null));
+  const clan = me?.clan?.tag ? await upstream(env, me.clan.tag.replace('#', ''), '', 'clans').catch(e => (console.error(tag, e.message), null)) : null;
   const { t: last } = await env.DB.prepare('SELECT max(t) t FROM battles WHERE tag=?').bind(tag).first();
   const rows = log.flatMap(expand).map(compact).filter(b => b && (!last || !same || b.t >= last));
   const put = env.DB.prepare(`INSERT OR ${same ? 'IGNORE' : 'REPLACE'} INTO battles VALUES(?,?,?,?,?)`);
   await env.DB.batch([
     env.DB.prepare('INSERT INTO accounts VALUES(?1,?2,?3,?3,?3) ON CONFLICT(tag) DO UPDATE SET nome=coalesce(?2,nome), checked=?3').bind(tag, nome, now),
-    ...(me ? [env.DB.prepare('INSERT OR REPLACE INTO careers VALUES(?,?,?,?)').bind(tag, now, FORMAT, JSON.stringify(career(me)))] : []),
+    ...(me ? [env.DB.prepare('INSERT OR REPLACE INTO careers VALUES(?,?,?,?)').bind(tag, now, FORMAT, JSON.stringify(career(me, clan)))] : []),
     ...rows.map(b => put.bind(tag, b.t, b.o, b.n || 0, JSON.stringify(b))),
   ]);
   return true;
