@@ -51,15 +51,17 @@ export async function encaixar(env, j, novas) {
 }
 
 // Devolve o jogador atualizado, ou null se a tag não tem partida nenhuma.
-export async function coletar(env, tag, atual, { agora = Date.now(), aberta = false } = {}) {
+export async function coletar(env, tag, atual, { agora = Date.now(), aberta = false, aperto = 0, vaga } = {}) {
   for (let tentativa = 0; tentativa < 3; tentativa++) {
     const j = atual ? { ...atual } : { tag, nome: null, criada: agora, vista: agora, fixo: 0, ritmo: 0, furos: 0, formato: FORMATO, ult: '', selo: '', na: 0, aberto: '', onde: '', perfil: null, perfil_em: 0, lida: agora };
     const quer = aberta && agora - j.perfil_em > PERFIL;
-    const [bruta, carreira] = await Promise.all([jogo.partidas(env, tag), quer ? perfil(env, tag).catch(e => (console.error(tag, e.message), null)) : null]);
-    const lista = bruta?.filter(p => horario(p.t));
+    const refaz = j.formato !== FORMATO;
+    const [resposta, carreira] = await Promise.all([jogo.partidas(env, tag, refaz ? '' : j.ult, vaga), quer ? perfil(env, tag).catch(e => (console.error(tag, e.message), null)) : null]);
+    if (resposta?.cheio) return atual; // continua no começo da fila, para o próximo minuto
+    const lista = resposta?.lista?.filter(p => horario(p.t));
     if (!lista?.length && !atual) return null;
     const horarios = (lista || []).map(p => p.t);
-    const refaz = j.formato !== FORMATO, novas = refaz ? lista || [] : (lista || []).filter(p => p.t > j.ult);
+    const novas = refaz ? lista || [] : (lista || []).filter(p => p.t > j.ult);
     // a partida mais antiga da lista é mais nova que a última guardada: o jogo já esqueceu alguma no meio
     if (j.ult && horarios.length >= 20 && horarios.every(t => t > j.ult)) j.furos++;
     const livre = await encaixar(env, j, novas.flatMap(converter));
@@ -70,7 +72,7 @@ export async function coletar(env, tag, atual, { agora = Date.now(), aberta = fa
     if (carreira) { j.perfil = carreira; j.perfil_em = agora; }
     if (aberta) j.vista = agora;
     j.lida = agora;
-    j.prox = proximaBusca({ horarios, ritmo: j.ritmo, agora, vista: j.vista, fixo: j.fixo });
+    j.prox = proximaBusca({ horarios, ultima: j.ult, aperto, ritmo: j.ritmo, agora, vista: j.vista, fixo: j.fixo });
     if (livre !== false && await gravar(env, j, atual ? atual.lida : null)) return j;
     atual = await buscar(env, tag); // outra execução gravou primeiro: parte do que ela deixou
     if (atual && agora - atual.lida < 60e3) return atual;

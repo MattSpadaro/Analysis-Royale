@@ -1,10 +1,10 @@
 // Prova de carga: o servidor de verdade, milhares de jogadores e o relógio acelerado.
-// Uso: node test/carga.mjs JOGADORES DIAS [LOTE]
+// Uso: node test/carga.mjs JOGADORES DIAS [LOTE] [ABRE]
 import { readFileSync } from 'node:fs';
 import { d1 } from './d1.mjs';
 import servidor from '../src/index.js';
 import { unpack } from '../../src/pack.js';
-const [N, DIAS, LOTE = 2] = process.argv.slice(2).map(Number), MIN = 60e3, DIA = 864e5;
+const [N, DIAS, LOTE = 5, ABRE = 2] = process.argv.slice(2).map(Number), MIN = 60e3, DIA = 864e5;
 let semente = 7; const rnd = () => (semente = (semente * 1103515245 + 12345) % 2147483648) / 2147483648;
 const real = JSON.parse(readFileSync(new URL('../../data/tops.json', import.meta.url))).battles;
 let agora = Date.UTC(2027, 0, 4); Date.now = () => agora;
@@ -42,11 +42,11 @@ globalThis.fetch = async u => {
 };
 const REL = ['* * * * *', '*/1 * * * *', '0-59 * * * *', '0-59/1 * * * *', '0-29,30-59 * * * *'];
 const relogios = async () => { for (let c = 0; c < 5; c++) { const a = process.cpuUsage(); await servidor.scheduled({ cron: REL[c] }, env); cpu += process.cpuUsage(a).user / 1e3; } };
-const env = { CR_TOKEN: 'x', LOTE, DB: d1(), ARQ0: d1(), ARQ1: d1() };
+const env = { CR_TOKEN: 'x', LOTE, ABRE, DB: d1(), ARQ0: d1(), ARQ1: d1() };
 for (const p of P.values()) { agora -= 3 * DIA; agora += 3 * DIA; jogar(p); }
 let k = 0, minuto = 0; const abrir = t => servidor.fetch(new Request('http://x/j/' + t), env);
 const inicio = performance.now();
-for (const t of P.keys()) { agora += N > 4000 ? 18e3 : 1e3; const r = await abrir(t); if (!r.ok && r.status !== 404) throw Error(await r.text()); await r.arrayBuffer(); if (Math.floor(agora / MIN) !== minuto) { minuto = Math.floor(agora / MIN); await relogios(); } }
+for (const t of P.keys()) { agora += N > 4000 ? 18e7 / N : 1e3; if (++k % 4000 === 0) env.DB.db.exec("DELETE FROM config WHERE k LIKE 'novas-%'"); const r = await abrir(t); if (!r.ok && r.status !== 404) throw Error(await r.text()); await r.arrayBuffer(); if (Math.floor(agora / MIN) !== minuto) { minuto = Math.floor(agora / MIN); await relogios(); } }
 for (let m = 0; m < 1440; m++) { agora += MIN; await relogios(); } // um dia para aprender o ritmo de cada um
 cpu = 0; for (const j of env.DB.db.prepare('SELECT tag, ult FROM jogadores').all()) P.get(j.tag).de = j.ult.slice(0, 15);
 const zero = { esc: env.DB.uso.escritas + env.ARQ0.uso.escritas, ch: chamadas }, t0 = agora, base = new Map([...P].map(([t]) => [t, 0]));
@@ -67,5 +67,5 @@ for (const j of env.DB.db.prepare('SELECT * FROM jogadores').all()) {
   const falta = devia.filter(x => !S.has(x)).length; tem += devia.length; perdeu += falta; if (falta) quem++; const g = porGrupo[p.tam + '/' + p.sess] ??= [0, 0]; g[0] += devia.length; g[1] += falta;
 }
 const uso = env.DB.uso.escritas + env.ARQ0.uso.escritas - zero.esc, bytes = env.DB.tamanho() + env.ARQ0.tamanho() + env.ARQ1.tamanho();
-console.log(JSON.stringify({ jogadores: N, dias: DIAS, partidas: linhas, porJogadorDia: +(linhas / N / DIAS).toFixed(1), perdidas: perdeu, 'perdidas%': +(perdeu / tem * 100).toFixed(3), quemPerdeu: quem, 'buscas/dia': Math.round((chamadas - zero.ch) / DIAS), 'escritas/dia': Math.round(uso / DIAS), 'bytes/partida': +(bytes / linhas).toFixed(0), MB: { principal: +(env.DB.tamanho() / 1e6).toFixed(1), arquivo: +(env.ARQ0.tamanho() / 1e6).toFixed(1) }, 'cpu ms/relógio': +(cpu / (DIAS * 1440 * 5)).toFixed(2), 'maior atraso': atraso, porGrupo, segundos: Math.round((performance.now() - inicio) / 1e3), erros }, null, 1));
+console.log(JSON.stringify({ jogadores: N, dias: DIAS, partidas: linhas, porJogadorDia: +(linhas / N / DIAS).toFixed(1), perdidas: perdeu, 'perdidas%': +(perdeu / tem * 100).toFixed(3), quemPerdeu: quem, 'buscas/dia': Math.round((chamadas - zero.ch) / DIAS), 'escritas/dia': Math.round(uso / DIAS), 'bytes/partida': +(bytes / linhas).toFixed(0), MB: { principal: +(env.DB.tamanho() / 1e6).toFixed(1), arquivo: +(env.ARQ0.tamanho() / 1e6).toFixed(1) }, 'cpu ms/relógio': +(cpu / (DIAS * 1440 * 5)).toFixed(2), aperto: env.DB.db.prepare("SELECT v FROM config WHERE k='aperto'").get()?.v, 'maior atraso': atraso, porGrupo, segundos: Math.round((performance.now() - inicio) / 1e3), erros }, null, 1));
 if (process.env.PLANOS) for (const [s, p] of env.DB.uso.planos) console.log('-', p, '|', s.slice(0, 90));

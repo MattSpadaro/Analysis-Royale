@@ -1,0 +1,99 @@
+/* A aba Decks e a matriz de deck contra deck. */
+
+.fx {
+  display: flex;
+  gap: 24px;
+  margin-top: 14px;
+}
+
+.fx b {
+  display: block;
+  font-size: 20px;
+}
+
+#v-decks {
+  padding-top: 24px;
+}
+
+.mz i {
+  display: grid;
+  place-items: center;
+  height: 52px;
+  text-align: center;
+  background: #100f0d;
+}
+
+.mz button {
+  display: grid;
+  place-items: center;
+  height: 52px;
+  text-align: center;
+  background: color-mix(in srgb, var(--c) var(--a), #100f0d);
+  font: 800 22px/1 var(--dsp);
+  font-stretch: 80%;
+}
+
+.mz {
+  display: grid;
+  grid-template-columns: 44px repeat(var(--n), minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.mh {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  align-content: end;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.15;
+  padding-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+
+.mh .ct {
+  width: 44px;
+}
+
+.ml {
+  display: grid;
+  align-items: center;
+}
+
+.ml .ct {
+  width: 42px;
+}
+
+.mz button b {
+  font:
+    700 15px/1 Archivo,
+    sans-serif;
+}
+
+.dk {
+  content-visibility: auto;
+  margin-inline: 0;
+  padding-inline: 0;
+  contain-intrinsic-size: auto 520px;
+}
+
+.dk .hd .num {
+  font-size: 48px;
+}
+
+@media (min-width: 820px) {
+  #v-decks:not([hidden]) {
+    display: block;
+    columns: 2;
+    column-gap: 56px;
+  }
+  #v-decks > .sf {
+    margin-bottom: 56px;
+    break-inside: avoid;
+  }
+  .dk {
+    content-visibility: visible;
+  }
+
+}

@@ -5,11 +5,12 @@ import { coletar, encaixar, FORMATO, horario } from './coleta.js';
 import { Ocupado } from './jogo.js';
 import { gameKey, saveKey, trusted } from './key.js';
 import { migrar } from './migracao.js';
-import { DIA, HORA } from './ritmo.js';
+import { DIA, HORA, medirAperto } from './ritmo.js';
 
 const FRESCO = 60e3;         // aberto duas vezes no mesmo minuto não pergunta de novo ao jogo
 const NOVAS_POR_DIA = 5000;  // freio geral
-const LOTE = 2;              // jogadores por execução do relógio: 5 ms de processamento medidos, metade do limite grátis. No plano pago, suba pela variável LOTE
+const LOTE = 5;              // jogadores espiados por execução do relógio (o servidor abre no máximo 6 conexões por vez)
+const ABRE = 2;              // listas lidas por inteiro por execução: 5 ms de processamento medidos, metade do limite grátis
 // Relógios que batem todo minuto. Cada um tem o seu limite de processamento e a sua fatia de jogadores.
 const RELOGIOS = ['* * * * *', '*/1 * * * *', '0-59 * * * *', '0-59/1 * * * *', '0-29,30-59 * * * *'];
 const POR_PAGINA = 40;       // blocos por resposta: 5.120 partidas
@@ -19,6 +20,13 @@ const json = (corpo, status = 200) => new Response(typeof corpo === 'string' ? c
 const erro = (texto, status) => json({ erro: texto }, status);
 
 const lerTag = s => { const t = decodeURIComponent(s).replace(/^#/, '').toUpperCase().replace(/O/g, '0'); return /^[0289PYLQGRJCUV]{3,14}$/.test(t) ? t : null; };
+
+// Quanto espaçar as buscas: 0 é todo mundo de hora em hora. Recalculado a cada hora.
+let apertoLido = 0, apertoAte = 0;
+async function aperto(env) {
+  if (Date.now() > apertoAte) { apertoLido = +(await config.ler(env, 'aperto')) || 0; apertoAte = Date.now() + 3e5; }
+  return apertoLido;
+}
 
 const novasDe = agora => 'novas-' + new Date(agora).toISOString().slice(0, 10);
 
@@ -35,7 +43,7 @@ async function abrir(env, req, tag) {
   let atrasado = false;
   if (!j || agora - j.lida > FRESCO) {
     try {
-      j = await coletar(env, tag, j, { agora, aberta: true });
+      j = await coletar(env, tag, j, { agora, aberta: true, aperto: await aperto(env) });
       if (!j) return { resposta: erro('Nenhuma partida recente com essa tag. Confira se digitou certo.', 404) };
       if (nova) await config.somar(env, novasDe(agora)); // só conta quem existe: tag inventada não fecha a porta dos outros
     } catch (e) {
@@ -45,7 +53,7 @@ async function abrir(env, req, tag) {
       if (antiga) await env.DB.prepare('UPDATE jogadores SET vista=?, prox=min(prox,?) WHERE tag=?').bind(agora, agora + HORA / 4, tag).run();
     }
   }
-  if (antiga && !j.fixo) await recentes.marcar(env, { ...j, vista: agora });
+  if (antiga && j.fixo !== 1) await recentes.marcar(env, { ...j, vista: agora });
   return { j, atrasado };
 }
 
@@ -95,7 +103,7 @@ async function importar(env, req) {
   const livre = await encaixar(env, j, battles);
   j.lida = Math.max(agora, antes.lida + 1);
   if (livre === false || !await gravar(env, j, antes.lida)) return erro('Mudou no meio. Tente de novo.', 409);
-  if (fixo != null) await env.DB.prepare('UPDATE jogadores SET fixo=? WHERE tag=?').bind(fixo ? 1 : 0, tag).run();
+  if (fixo != null) await env.DB.prepare('UPDATE jogadores SET fixo=? WHERE tag=?').bind(+fixo, tag).run();
   return json({ ok: true, abertas: j.na, fechados: j.onde.length, ignoradas });
 }
 
@@ -134,13 +142,17 @@ export default {
     const agora = Date.now(), fatia = Math.max(0, RELOGIOS.indexOf(evento.cron));
     if (!fatia) await migrar(env);
     if (+(await config.ler(env, 'pausa')) > agora) return;
-    const vez = await fila(env, agora, +env.LOTE || LOTE, fatia, RELOGIOS.length);
+    const lote = +env.LOTE || LOTE, vez = await fila(env, agora, lote, fatia, RELOGIOS.length), justo = await aperto(env);
+    let vagas = +env.ABRE || ABRE;
     // busca em paralelo: a espera é da rede, não conta como processamento
-    await Promise.all(vez.map(j => coletar(env, j.tag, j, { agora }).catch(async e => {
+    await Promise.all(vez.map(j => coletar(env, j.tag, j, { agora, aperto: justo, vaga: () => vagas-- > 0 }).catch(async e => {
       console.error(j.tag, e.message);
       await adiar(env, j.tag, agora + HORA / 4);
       if (e instanceof Ocupado) await config.gravar(env, 'pausa', agora + 2 * 60e3); // todos esperam, não só este
     })));
-    if (new Date(agora).getUTCMinutes() === 7 && !fatia) await recentes.podar(env);
+    if (new Date(agora).getUTCMinutes() === 7 && !fatia) {
+      await recentes.podar(env);
+      await config.gravar(env, 'aperto', await medirAperto(env.DB, agora, lote * RELOGIOS.length * 1440 * .75));
+    }
   },
 };

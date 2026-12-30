@@ -24,4 +24,4 @@ jobs:
       - name: Página nos motores do Android e do iPhone
         run: |
           pip install -q playwright && playwright install --with-deps chromium webkit
-          python3 tests/test_tag.py && python3 tests/test_page.py && NAVEGADOR=webkit python3 tests/test_page.py
+          python3 tests/test_sw.py && python3 tests/test_tag.py && python3 tests/test_page.py && NAVEGADOR=webkit python3 tests/test_page.py

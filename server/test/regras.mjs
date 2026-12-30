@@ -66,6 +66,23 @@ export default async function () {
     for (const t of tags) assert.equal((await s.tudo(t)).length, 5);
   });
 
+  await teste('maratona de 3 dias sem parar, uma partida a cada 3 minutos: não perde nenhuma', async () => {
+    const s = await servidor(), n = 1440, fim = relogio.agora + n * 3 * MIN, L = Array.from({ length: n }, (_, i) => partida(0, { battleTime: texto(relogio.agora + i * 3 * MIN) })), t0 = relogio.agora;
+    const ate = () => { jogo.listas[A] = L.slice(0, Math.floor((relogio.agora - t0) / (3 * MIN)) + 1); }; ate(); await s.get('/j/' + A);
+    for (; relogio.agora < fim; relogio.agora += MIN) { ate(); await s.relogios(); }
+    relogio.agora += HORA; await s.relogios(); assert.equal((await s.tudo(A)).length, n); assert.equal(s.sql('SELECT furos FROM jogadores')[0].furos, 0);
+  });
+
+  await teste('sem novidade, espia o começo da resposta e para; com novidade em muitos, lê só 2 listas por vez', async () => {
+    const s = await servidor(), tags = [...'0289P'].map(x => 'PP' + x); let lidos = 0;
+    for (const t of tags) { jogo.listas[t] = partidas(0, 25); await s.get('/j/' + t); }
+    const antes = globalThis.fetch; globalThis.fetch = async u => { const b = new TextEncoder().encode(await (await antes(u)).text()); let i = 0; return new Response(new ReadableStream({ pull(c) { if (i >= b.length) return c.close(); lidos += 1000; c.enqueue(b.slice(i, i += 1000)); } }, { highWaterMark: 0 })); };
+    relogio.agora += HORA + MIN; await s.relogios(); assert.ok(lidos <= 5 * 3000, 'leu ' + lidos); assert.equal(s.sql('SELECT count(*) n FROM jogadores WHERE lida=?', relogio.agora)[0].n, 5);
+    for (const t of tags) jogo.listas[t] = partidas(0, 27); s.env.DB.db.exec('UPDATE jogadores SET rowid=rowid*5+100'); relogio.agora += HORA + MIN;
+    for (const quantos of [2, 4, 5]) { await s.relogios(); assert.equal(s.sql('SELECT count(*) n FROM jogadores WHERE na=27')[0].n, quantos); relogio.agora += MIN; }
+    globalThis.fetch = antes;
+  });
+
   await teste('ninguém abre há mais de 45 dias: para de buscar; ao abrir, volta', async () => {
     const s = await servidor(); jogo.listas[A] = partidas(0, 5); jogo.listas[B] = partidas(0, 5); await s.get('/j/' + A);
     await s.post('/importar', { tag: B, fixo: true, battles: noApp(partidas(0, 5)) });

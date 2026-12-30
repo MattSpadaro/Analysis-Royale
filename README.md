@@ -2,12 +2,16 @@
 
 Análise automática de partidas de Clash Royale: evolução, o que mais pesa nas derrotas, resultado contra cada carta e comparação com jogadores do topo.
 
-- `src/`: código da página. `python3 scripts/build.py` gera `index.html`.
+- `src/js` e `src/css`: código da página, um arquivo por assunto. `npm ci && python3 scripts/build.py` gera `index.html`.
 - `src/pack.js`: o formato em que as partidas viajam e ficam guardadas, usado pela página e pelo servidor. São cerca de 80 bytes por partida.
 - `server/`: guarda as partidas e busca as novas sozinho, no ritmo de cada jogador.
 - `scripts/collect.py`: partidas dos melhores do mundo e lista de cartas, uma vez por dia, no GitHub Actions. `scripts/balanceamento.py` lê os balanceamentos no site da Supercell.
 - `scripts/copia.py` e `scripts/restaurar.py`: cópia de segurança diária, só do que mudou, e a volta dela.
 - `data/jogadores.json`: profissionais para comparar, `[{"tag": "#ABC", "nome": "Fulano"}]`.
+
+## Como nenhuma partida se perde
+
+O jogo só mostra as últimas 30 partidas de cada pessoa, e 30 partidas levam pelo menos 90 minutos. Por isso o servidor olha cada jogador de hora em hora. Se não há partida nova, ele lê só o começo da resposta e para. Quando não cabe mais todo mundo, o intervalo cresce primeiro para quem joga menos. Contas com `fixo` maior que zero nunca são espaçadas.
 
 ## Como o servidor aguenta crescer
 

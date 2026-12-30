@@ -1,0 +1,8 @@
+{
+  "name": "analysis-royale",
+  "private": true,
+  "description": "Só para montar a página: npm ci && python3 scripts/build.py",
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

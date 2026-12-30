@@ -30,15 +30,7 @@ export const config = {
 };
 
 // Os próximos da fila. Cada relógio cuida da sua fatia, então dois nunca pegam o mesmo jogador e ninguém gasta escrita para reservar.
-// Sobrou lugar? Adianta quem vence nas próximas horas: com pouca gente, a capacidade parada vira segurança.
-const ADIANTA = 4 * 36e5, INTERVALO = 45 * 60e3;
-export async function fila(env, agora, quantos, fatia, fatias) {
-  const ler = (de, ate, limite) => env.DB.prepare('SELECT * FROM jogadores WHERE prox>? AND prox<=? AND rowid%?=? ORDER BY prox LIMIT ?').bind(de, ate, fatias, fatia, limite).all().then(r => r.results);
-  const vencidos = await ler(-1, agora, quantos);
-  if (vencidos.length === quantos) return vencidos;
-  const proximos = (await ler(agora, agora + ADIANTA, quantos * 3)).filter(j => j.lida <= agora - INTERVALO);
-  return [...vencidos, ...proximos].slice(0, quantos);
-}
+export const fila = async (env, agora, quantos, fatia, fatias) => (await env.DB.prepare('SELECT * FROM jogadores WHERE prox<=? AND rowid%?=? ORDER BY prox LIMIT ?').bind(agora, fatias, fatia, quantos).all()).results;
 // O jogo falhou para este jogador: tenta de novo em 15 minutos.
 export const adiar = (env, tag, ate) => env.DB.prepare('UPDATE jogadores SET prox=? WHERE tag=?').bind(ate, tag).run();
 

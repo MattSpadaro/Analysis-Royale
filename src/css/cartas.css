@@ -1,0 +1,306 @@
+/* Imagem de carta, deck em grade e a aba Cartas. */
+
+.sub + .cx,
+.sub + .jt,
+.frs + .jt {
+  border: 0;
+}
+
+.cx1 {
+  display: grid;
+  gap: 2px;
+}
+
+.cx2 {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  font-size: 15px;
+}
+
+.gc {
+  gap: 18px 10px;
+}
+
+.jt {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--ln);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.pio {
+  grid-column: 2/-1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+.pio .cc {
+  width: 30px;
+  flex: none;
+}
+
+.slo {
+  font-size: 13px;
+  color: var(--mut);
+  border: 1px solid var(--ln);
+  padding: 3px 7px;
+  justify-self: start;
+  margin-top: 3px;
+}
+
+.apg {
+  opacity: 0.45;
+}
+
+.nc {
+  hyphens: auto;
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.15;
+  margin-top: 5px;
+  min-height: 2.3em;
+  overflow-wrap: anywhere;
+}
+
+.trc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+}
+
+.quais {
+  display: flex;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.quais .ct {
+  width: 32px;
+  flex: none;
+}
+
+.gr {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.cc {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.ct {
+  display: block;
+  aspect-ratio: 108/130;
+  background: url(cards.webp) 0 0/1200% auto no-repeat;
+}
+
+.ct.tx {
+  background: var(--off);
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.1;
+  font-weight: 700;
+  padding: 4px;
+  overflow: hidden;
+}
+
+.ct:is(.f1, .f2) {
+  filter: drop-shadow(1.5px 0 var(--q)) drop-shadow(-1.5px 0 var(--q)) drop-shadow(0 1.5px var(--q))
+    drop-shadow(0 -1.5px var(--q));
+}
+
+.ct.f1 {
+  --q: #9b5cf0;
+}
+
+.ct.f2 {
+  --q: #d99a1c;
+}
+
+.ct.im {
+  background: none;
+}
+
+.cc em.e2 {
+  background: #8f5200;
+}
+
+.gr.s {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  max-width: 380px;
+}
+
+.gr.s .tx {
+  font-size: 0;
+}
+
+.gr.s .tx::after {
+  content: attr(aria-label);
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+
+.nmc > .ct + * {
+  overflow-wrap: anywhere;
+}
+
+.nmc {
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nmc .ct {
+  width: 32px;
+  flex: none;
+}
+
+.nmc .tx {
+  font-size: 9px;
+  padding: 1px;
+}
+
+.ev {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ev .cc {
+  width: 40px;
+  flex: none;
+}
+
+#v-cartas {
+  gap: 0;
+}
+
+#v-cartas #cd {
+  margin-top: 28px;
+}
+
+#cd .sf {
+  margin-bottom: 56px;
+}
+
+.cx:active,
+.jt:active {
+  background: #171512;
+}
+
+.cc:has(.un) em {
+  top: 0;
+  bottom: auto;
+}
+
+.cx {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  align-items: center;
+  width: 100%;
+  border-top: 1px solid var(--ln);
+  text-align: start;
+  padding: 18px 0;
+}
+
+.cx .num,
+.cx2 .num {
+  font-size: 32px;
+}
+
+.cx1 b {
+  font-size: 17px;
+  line-height: 22px;
+}
+
+.cx .qd {
+  grid-column: 2/-1;
+  margin-top: 6px;
+  grid-template-columns: repeat(20, 1fr);
+}
+
+.ct.im img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scale(1.25);
+}
+
+.cc > b {
+  position: absolute;
+  background: #a02bb0;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  left: 0;
+  top: 0;
+  width: auto;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 3px;
+  border: 0;
+  font-size: 14px;
+}
+
+.cx .cc > b {
+  font-size: 14px;
+}
+
+.cc em {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 800;
+  right: 0;
+  top: auto;
+  bottom: 0;
+  width: 15px;
+  height: 15px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+  color: #000;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.gr.s em,
+.ev .cc em {
+  background: var(--ink);
+}
+
+.cc:has(.ct.im:not(.f1):not(.f2)) em {
+  display: none;
+}
+
+.un {
+  display: block;
+  text-align: center;
+  font-size: 14px;
+  white-space: nowrap;
+  margin-top: 6px;
+}

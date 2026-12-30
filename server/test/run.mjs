@@ -14,10 +14,12 @@ await teste('o conversor daqui e o do coletor em Python dão o mesmo resultado',
   assert.deepEqual(noApp(L), JSON.parse(py));
 });
 await teste('ritmo: quem joga agora é buscado logo, quem parou mais tarde, quem sumiu nunca', () => {
-  const agora = Date.UTC(2026, 11, 29, 12), busca = (horas, vista = agora) => { const horarios = horas.map(h => texto(agora - h * HORA)); return (proximaBusca({ horarios, ritmo: pressa(horarios), agora, vista, fixo: 0 }) - agora) / H; };
-  const [seguido, ontem, parado] = [Array.from({ length: 30 }, (_, i) => i / 30), [20, 21], [200]].map(L => busca(L));
-  assert.equal(seguido, .75); assert.equal(ontem, 12); assert.equal(parado, 24); assert.equal(busca([]), 48);
-  assert.equal(proximaBusca({ horarios: [], ritmo: 0, agora, vista: agora - 46 * DIA, fixo: 0 }), NUNCA);
+  const agora = Date.UTC(2026, 11, 29, 12), busca = (horas, x = {}) => { const horarios = horas.map(h => texto(agora - h * HORA)); return (proximaBusca({ horarios, ultima: horarios[0] || '', ritmo: pressa(horarios), agora, vista: agora, fixo: 0, ...x }) - agora) / H; };
+  const seguido = Array.from({ length: 30 }, (_, i) => i / 30);
+  assert.equal(busca(seguido), .75); assert.equal(busca(seguido, { aperto: 1 }), .75);
+  for (const L of [[20, 21], [200], []]) { assert.equal(busca(L), 1, 'com folga, todos de hora em hora'); assert.equal(busca(L, { aperto: 1, fixo: 2 }), 1, 'conta garantida, mesmo lotado'); }
+  assert.equal(busca([20, 21], { aperto: 1 }), 12); assert.equal(busca([200], { aperto: 1 }), 24);
+  assert.equal(proximaBusca({ horarios: [], ultima: '', ritmo: 0, agora, vista: agora - 46 * DIA, fixo: 0 }), NUNCA);
 });
 await noNode(async () => { await regras(); await ataques(); });
 

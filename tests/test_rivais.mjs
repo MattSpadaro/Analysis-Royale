@@ -1,6 +1,6 @@
 // Reencontros: só conta quem apareceu mais de uma vez, e as rodadas de um duelo são um encontro.
 import {readFileSync} from 'node:fs';import assert from 'node:assert';
-const src=readFileSync(new URL('../src/metrics.js',import.meta.url),'utf8');
+const src=readFileSync(new URL('../src/js/metricas.js',import.meta.url),'utf8');
 const reencontros=new Function('CARDS',src+';return reencontros')({});
 const b=(ot,min,win,m='Ranqueada',og)=>({ot,o:ot||'x',ts:min*6e4,win,m,og});
 let r=reencontros([b('A',0,true),b('B',5,false),b('A',50,false),b('A',60,false),b(undefined,70,true)],'Clã');

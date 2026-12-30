@@ -3,16 +3,16 @@ import { gameKey } from './key.js';
 
 export class Ocupado extends Error {} // o jogo pediu para esperar
 
-export async function perguntar(env, caminho) {
+async function perguntar(env, caminho) {
   const chave = await gameKey(env);
   if (!chave) throw new Error('Falta a chave do jogo');
   const r = await fetch((env.CR_BASE || 'https://proxy.royaleapi.dev/v1') + caminho, { headers: { authorization: `Bearer ${chave}` }, signal: AbortSignal.timeout(15000) });
   if (r.status === 404) return null;
   if (r.status === 429 || r.status === 503) throw new Ocupado(`API do jogo respondeu ${r.status}`);
   if (!r.ok) throw new Error(`API do jogo respondeu ${r.status}`);
-  return r.text();
+  return r;
 }
-const objeto = async p => { const t = await p; return t === null ? null : JSON.parse(t); };
+const objeto = async p => (await p)?.json() ?? null;
 
 // A lista de partidas tem uns 200 KB, e quase sempre só as primeiras são novas. Ler tudo gasta o processamento do plano grátis.
 // Aqui os horários saem do texto, e cada partida só é lida se alguém pedir.
@@ -28,9 +28,24 @@ export function separar(texto) {
     return { t: m[1], ler };
   });
 }
-export async function partidas(env, tag) {
-  const texto = await perguntar(env, `/players/%23${tag}/battlelog`);
-  return texto === null ? null : separar(texto);
+// Lê só o começo da resposta, onde está a partida mais nova. Se ela já está guardada, para ali: custa quase nada.
+// "vaga" diz se ainda dá para ler uma lista inteira agora. Devolve null (tag não existe), { igual }, { cheio } ou { lista }.
+export async function partidas(env, tag, ultima = '', vaga = () => true) {
+  const r = await perguntar(env, `/players/%23${tag}/battlelog`);
+  if (!r) return null;
+  const leitor = r.body.pipeThrough(new TextDecoderStream()).getReader();
+  let texto = '', olhou = !ultima;
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (value) texto += value;
+    const nova = olhou ? null : texto.match(/"battleTime":"([^"]*)"/);
+    if (nova) {
+      olhou = true;
+      const igual = nova[1] <= ultima;
+      if (igual || !vaga()) { leitor.cancel().catch(() => {}); return igual ? { igual } : { cheio: true }; }
+    }
+    if (done) return { lista: separar(texto) };
+  }
 }
 export const jogador = (env, tag) => objeto(perguntar(env, `/players/%23${tag}`));
 export const cla = (env, tag) => objeto(perguntar(env, `/clans/%23${tag.replace('#', '')}`));

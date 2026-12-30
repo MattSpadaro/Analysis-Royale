@@ -9,12 +9,18 @@ class Q(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Q, directory=str(ROOT)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 U = f"http://127.0.0.1:{srv.server_port}/"
+# nomes que a página criou em window, comparada com uma janela vazia do mesmo navegador
+GLOBAIS = """() => { const f = document.createElement('iframe'); document.body.append(f); const limpa = new Set(Object.getOwnPropertyNames(f.contentWindow)); f.remove();
+  return Object.getOwnPropertyNames(window).filter(n => !limpa.has(n) && !/^\\d+$|^__(playwright|pw)/.test(n)) }"""
 with sync_playwright() as p:
     b = p.webkit.launch() if os.environ.get("NAVEGADOR") == "webkit" else p.chromium.launch(args=["--no-proxy-server"]); err = []
     for w, th in ((390, "dark"), (360, "light")):
         g = b.new_context(service_workers="block", viewport=dict(width=w, height=800), color_scheme=th, timezone_id="America/Sao_Paulo", locale="pt-BR").new_page()
         g.on("pageerror", lambda e: err.append(str(e))); g.route("**api.analysis-royale**", lambda r: r.abort()); g.route("**fonts.g*/**", lambda r: r.abort())
-        g.goto(U + os.environ.get("QUERY", "?p=YP9GLURRP")); g.wait_for_selector("#ntop:visible")
+        # erro de política de segurança (CSP) só aparece no console
+        g.on("console", lambda m: err.append(m.text) if "Content Security Policy" in m.text else None)
+        g.goto(U + os.environ.get("QUERY", "?p=YP9GLURRP")); g.wait_for_selector("#ntop:visible"); g.wait_for_selector("#wr:visible")
+        extras = g.evaluate(GLOBAIS); assert not extras, f"nomes vazaram para window: {extras}"
         for m in ("", "Ranqueada", "Troféus"):
             for n in ("s", "t", ""):
                 g.click("#flt"); g.click(f'#shc [data-fm="{m}"]'); g.click(f'#shc [data-per="{n}"]'); g.wait_for_timeout(210); g.click("#shx"); g.wait_for_selector("#dlg", state="hidden"); g.wait_for_timeout(210)
