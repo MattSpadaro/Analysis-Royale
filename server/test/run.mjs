@@ -1,52 +1,71 @@
-// Sobe o servidor local com um jogo falso e testa o caminho todo.
+// Testes do servidor. Uso: node test/run.mjs
+// regras.mjs e ataques.mjs rodam o servidor dentro do Node; aqui ele sobe no wrangler, com o D1 de verdade.
 import http from 'node:http'; import { spawn, execFileSync } from 'node:child_process'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import crypto from 'node:crypto'; import path from 'node:path';
-import { compact, expand } from '../src/compact.js'; import { espera } from '../src/index.js';
-const cards = (k, evo) => Array.from({ length: 8 }, (_, i) => ({ id: k + i, level: 9 + i % 3, maxLevel: i % 2 ? 11 : 16, ...(evo && i === 0 ? { evolutionLevel: evo } : {}) }));
-const pl = (n, c, k, x = {}) => ({ tag: '#' + n, name: n, crowns: c, kingTowerHitPoints: 4800, princessTowersHitPoints: [3000, 1000], elixirLeaked: 1.234, supportCards: [{ id: 159000000 + c % 2 }], clan: { tag: '#C', name: 'Clã ' + n, badgeId: 16000001 }, cards: cards(k, 1), ...x });
-const bt = (t, type, a, b, x = {}) => ({ type, battleTime: t, team: [pl('eu "aspas"', a, 26000000, x)], opponent: [pl('rival <b>', b, 26000010, { princessTowersHitPoints: null })] });
-const LOG = [{ ...bt('20261229T100000.000Z', 'pathOfLegend', 1, 0, { trophyChange: 30 }), leagueNumber: 5 }, bt('20261229T090000.000Z', 'PvP', 0, 1, { startingTrophies: 14000, trophyChange: -29 }), bt('20261229T070000.000Z', 'PvP', 1, 1), bt('20261229T060000.000Z', 'clanMate', 1, 0),
-  { ...bt('20261229T050000.000Z', 'riverRaceDuel', 2, 1), team: [{ ...pl('eu', 2, 1), cards: [], rounds: [pl('eu', 1, 26000000), pl('eu', 0, 26000000)] }], opponent: [{ ...pl('r', 1, 1), cards: [], rounds: [pl('r', 0, 26000010), pl('r', 1, 26000010)] }] }];
-// o conversor daqui e o do coletor em Python precisam dar o mesmo resultado
-const py = JSON.parse(execFileSync('python3', ['-c', 'import sys,json;sys.path.insert(0,"../scripts");import collect as c;print(json.dumps([x for b in json.load(sys.stdin) for x in map(c.compact,c.expand(b)) if x]))'], { input: JSON.stringify(LOG), env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } }));
-assert.deepEqual(JSON.parse(JSON.stringify(LOG.flatMap(expand).map(compact).filter(Boolean))), py);
-{ // ritmo da busca: jogando agora volta logo, parado volta tarde
-  const now = Date.UTC(2026, 11, 29, 12), t = h => new Date(now - h * 36e5).toISOString().replace(/[-:]/g, '');
-  assert.deepEqual([[.2], [4], [30], [200], []].map(L => espera(L.map(t), now) / 36e5), [.5, 2, 6, 12, 12]);
-}
-let calls = 0, down = false, data = LOG;
-const game = http.createServer((q, r) => { const prof = !q.url.endsWith('/battlelog'); if (!prof) calls++; assert.equal(q.headers.authorization, 'Bearer segredo-de-teste-123456'); if (down) { r.statusCode = 503; return r.end('{}') } if (q.url.includes('%23999')) { r.statusCode = 404; return r.end('{}') } if (q.url.includes('/clans/%23R82')) return r.end(JSON.stringify({ memberList: [{ tag: '#YP9GLURRP', trophies: 5, donations: 0 }, { tag: '#A', trophies: 9, donations: 3 }, { tag: '#B', trophies: 1, donations: 7 }] })); r.end(JSON.stringify(prof ? { tag: '#YP9GLURRP', cards: [{ level: 16, maxLevel: 16 }, { level: 6, maxLevel: 11 }], currentPathOfLegendSeasonResult: { leagueNumber: 5 }, wins: 5, losses: 3, clan: { tag: '#R82', name: 'Clã', badgeId: 16000158 }, badges: [{ name: 'YearsPlayed', level: 7, progress: 2766 }, { name: 'MasteryLog', level: 10, maxLevel: 10, iconUrls: { large: 'https://api-assets.clashroyale.com/playerbadges/512/ab-C_1.png' } }, { name: 'MasteryBats', level: 7, maxLevel: 10 }] } : data)) }).listen(0);
-await new Promise(r => game.on('listening', r));
-const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }), other = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
-const jwks = http.createServer((q, r) => r.end(JSON.stringify({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'a' }] }))).listen(0); await new Promise(r => jwks.on('listening', r));
-const b6 = o => Buffer.from(JSON.stringify(o)).toString('base64url'), T = Date.now() / 1000 | 0;
-const jwt = (x = {}, key = privateKey, alg = 'RS256') => { const m = b6({ alg, kid: 'a' }) + '.' + b6({ iss: 'https://token.actions.githubusercontent.com', aud: 'analysis-royale-api', repository_id: '1516821607', workflow_ref: 'MattSpadaro/Analysis-Royale/.github/workflows/chave.yml@refs/heads/main', nbf: T - 10, exp: T + 300, ...x }); return m + '.' + crypto.sign('sha256', Buffer.from(m), key).toString('base64url') };
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'w-')), env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' }; for (const k of Object.keys(env)) if (/_proxy$/i.test(k)) delete env[k];
-const w = spawn('npx', ['wrangler', 'dev', '--local', '--test-scheduled', '--port', '8799', '--persist-to', dir, '--var', `KEK:${crypto.randomBytes(32).toString('base64')}`, '--var', `GH_JWKS:http://127.0.0.1:${jwks.address().port}`, '--var', `CR_BASE:http://127.0.0.1:${game.address().port}`], { env, detached: true });
-let out = ''; w.stdout.on('data', d => out += d); w.stderr.on('data', d => out += d);
-const U = 'http://127.0.0.1:8799', get = async p => { const r = await fetch(U + p); return [r.status, await r.json(), r.headers] };
+import { getPlatformProxy } from 'wrangler';
+import { unpack } from '../../src/pack.js'; import { HORA as H, NUNCA, proximaBusca, pressa } from '../src/ritmo.js';
+import { ANTIGO, CHAVE, cliente, contaAntiga, DIA, duelo, falsas, HORA, jogo, jwt, limpo, noApp, noNode, partida, partidas, RELOGIOS, responder, resultado, teste, texto, zerarJogo } from './apoio.mjs';
+import regras from './regras.mjs'; import ataques from './ataques.mjs';
+process.chdir(path.resolve(import.meta.dirname, '..'));
+const A = 'YP9GLURRP', dorme = ms => new Promise(r => setTimeout(r, ms));
+
+await teste('o conversor daqui e o do coletor em Python dão o mesmo resultado', () => {
+  const L = [{ ...partida(1, { type: 'pathOfLegend' }), leagueNumber: 5 }, partida(2), partida(3, { opponent: [partida(4).opponent[0]] }), duelo(5)];
+  const py = execFileSync('python3', ['-c', 'import sys,json;sys.path.insert(0,"../scripts");import collect as c;print(json.dumps([x for b in json.load(sys.stdin) for x in map(c.compact,c.expand(b)) if x]))'], { input: JSON.stringify(L), env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
+  assert.deepEqual(noApp(L), JSON.parse(py));
+});
+await teste('ritmo: quem joga agora é buscado logo, quem parou mais tarde, quem sumiu nunca', () => {
+  const agora = Date.UTC(2026, 11, 29, 12), busca = (horas, vista = agora) => { const horarios = horas.map(h => texto(agora - h * HORA)); return (proximaBusca({ horarios, ritmo: pressa(horarios), agora, vista, fixo: 0 }) - agora) / H; };
+  const [seguido, ontem, parado] = [Array.from({ length: 30 }, (_, i) => i / 30), [20, 21], [200]].map(L => busca(L));
+  assert.equal(seguido, .75); assert.equal(ontem, 12); assert.equal(parado, 24); assert.equal(busca([]), 48);
+  assert.equal(proximaBusca({ horarios: [], ritmo: 0, agora, vista: agora - 46 * DIA, fixo: 0 }), NUNCA);
+});
+await noNode(async () => { await regras(); await ataques(); });
+
+// ---- wrangler ----
+zerarJogo(); let chaveErrada = 0;
+const falso = http.createServer((q, r) => { if (!q.url.endsWith('/jwks') && q.headers.authorization !== 'Bearer ' + CHAVE) chaveErrada++; const [st, corpo] = responder(q.url); r.statusCode = st; r.end(corpo); }).listen(0, '127.0.0.1');
+await new Promise(r => falso.on('listening', r)); const F = 'http://127.0.0.1:' + falso.address().port, U = 'http://127.0.0.1:8799';
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'w-')), env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' }; for (const k of Object.keys(env)) if (/_proxy$/i.test(k)) { delete env[k]; delete process.env[k]; }
+const velhas = noApp([...partidas(0, 199), duelo(199), ...partidas(200, 300)]);
+{ const p = await getPlatformProxy({ persist: { path: dir + '/v3' } }), { DB } = p.env; // o banco como está hoje, no formato antigo
+  await DB.batch(ANTIGO.map(s => DB.prepare(s))); await DB.batch([...contaAntiga('J8J8', velhas), ...contaAntiga('9L9L', velhas.slice(0, 9), 1)].map(([q, ...a]) => DB.prepare(q).bind(...a))); await p.dispose(); }
+const w = spawn('npx', ['wrangler', 'dev', '--local', '--test-scheduled', '--port', '8799', '--persist-to', dir, ...Object.entries({ KEK: crypto.randomBytes(32).toString('base64'), GH_JWKS: F + '/jwks', CR_BASE: F, CHEIO: '1' }).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { env, detached: true });
+let saida = ''; w.stdout.on('data', d => saida += d); w.stderr.on('data', d => saida += d);
+const s = cliente((p, o) => fetch(U + p, o)), relogios = () => Promise.all(RELOGIOS.map(c => fetch(`${U}/__scheduled?cron=${encodeURIComponent(c)}`).then(r => assert.equal(r.status, 200))));
 try {
-  for (let i = 0; ; i++) { try { await get('/'); break } catch { if (i > 60) throw new Error(out); await new Promise(r => setTimeout(r, 500)) } }
-  assert.equal((await get('/'))[1].chave, false); assert.equal((await get('/p/YP9GLURRP'))[0], 502); assert.equal(calls, 0);
-  const post = async (j, body = 'segredo-de-teste-123456') => (await fetch(U + '/chave', { method: 'POST', headers: { authorization: 'Bearer ' + j }, body })).status;
-  for (const j of ['', 'a.b.c', jwt({}, other), jwt({}, privateKey, 'none'), jwt({ aud: 'x' }), jwt({ iss: 'x' }), jwt({ repository_id: '1' }), jwt({ exp: T - 5 }), jwt({ workflow_ref: 'MattSpadaro/Analysis-Royale/.github/workflows/chave.yml@refs/pull/1/merge' }), jwt({ workflow_ref: 'MattSpadaro/Analysis-Royale/.github/workflows/collect.yml@refs/heads/main' })]) assert.equal(await post(j), 401, j);
-  assert.equal(await post(jwt(), 'x y'), 400); assert.equal((await get('/'))[1].chave, false);
-  assert.equal(await post(jwt()), 200); assert.equal((await get('/'))[1].chave, true);
-  let [s, b, h] = await get('/p/%23yp9glurrp'); assert.equal(s, 200); assert.equal(h.get('access-control-allow-origin'), '*');
-  assert.equal(b.nome, 'eu "aspas"'); assert.equal(b.battles.length, 5); assert.deepEqual(b.battles[0], py[0]); assert.deepEqual(b.perfil, { cla: 'Clã', esc: 16000158, anos: 7, dias: 2766, v: 5, d: 3, rec: 0, ms: ['ab-C_1'], col: 2, mx: 1, lga: 5, cn: 3, cr: 2, cd: 3, cds: 0 });
-  await get('/p/YP9GLURRP'); assert.equal(calls, 1, 'dentro de 1 minuto não consulta de novo');
-  assert.deepEqual((await get('/p/YP9GLURRP?depois=20261229T090000.000Z'))[1].battles.map(b => b.t.slice(9, 11)), ['10', '09']); assert.equal((await get('/p/YP9GLURRP?depois=x'))[0], 400);
-  assert.equal((await get('/p/999'))[0], 404); assert.equal((await get('/p/abc!'))[0], 400); assert.equal((await get('/p/' + encodeURIComponent("Y' OR 1=1")))[0], 400);
-  data = []; assert.equal((await get('/p/888'))[0], 404); data = LOG;
-  down = true; assert.equal((await get('/p/PPP'))[0], 502); down = false;
-  data = [bt('20261229T110000.000Z', 'PvP', 3, 0), ...LOG.slice(0, 1)];
-  assert.equal((await get('/p/2PP'))[1].battles.length, 2);
-  assert.deepEqual((await get('/contas'))[1].contas.map(a => a.tag), ['2PP', 'YP9GLURRP']);
-  await fetch(U + '/__scheduled?cron=*+*+*+*+*'); assert.equal(calls, 5, 'contas recentes não são recoletadas');
-  { // cópia só lê; a lista completa vem por tag; conta desconhecida não é criada
-    const n = calls, [s1, c] = await get('/p/YP9GLURRP?copia=1'); assert.equal(s1, 200); assert.equal(c.battles.length, 5); assert.ok(c.battles[0].t < c.battles[4].t);
-    assert.equal((await get('/p/PYL?copia=1'))[0], 404); assert.equal(calls, n);
-    assert.deepEqual((await get('/contas?todas'))[1].contas.map(a => a.tag), ['2PP', 'YP9GLURRP']);
-  }
-  console.log('OK', calls, 'chamadas');
-} finally { try { process.kill(-w.pid) } catch {} game.close(); jwks.close(); fs.rmSync(dir, { recursive: true, force: true }) }
-process.exit(0);
+  for (let i = 0; ; i++) { try { await fetch(U + '/x'); break; } catch { if (i > 120) throw new Error(saida); await dorme(500); } }
+  await teste('wrangler: sem chave não pergunta ao jogo; a chave entra pelo robô', async () => {
+    jogo.listas[A] = [...partidas(0, 3), duelo(3)];
+    assert.equal((await s.get('/'))[1].chave, false); assert.equal((await s.get('/j/' + A))[0], 502); assert.equal(jogo.perguntas.length, 0);
+    for (const j of falsas('chave')) assert.equal((await s.post('/chave', CHAVE, j))[0], 401);
+    assert.equal((await s.post('/chave', 'x y', jwt('chave')))[0], 400); assert.equal((await s.post('/chave', CHAVE, jwt('chave')))[0], 200);
+    const [st, r] = await s.get('/'); assert.equal(st, 200); assert.equal(r.chave, true); assert.equal(r.arquivos, 2); assert.ok(r.bytes > 0);
+  });
+  await teste('wrangler: /j em pacotes, /p antigo, cabeçalhos e endereços errados', async () => {
+    const [st, r, h] = await s.get('/j/%23yp9glurrp'), certo = noApp(jogo.listas[A]);
+    assert.equal(st, 200); assert.equal(h.get('access-control-allow-origin'), '*'); assert.equal(h.get('cache-control'), 'no-store'); assert.equal(h.get('x-content-type-options'), 'nosniff');
+    assert.equal(r.nome, 'eu'); assert.deepEqual([r.desde, r.fechados, r.blocos], [0, 0, []]); assert.deepEqual(limpo(await unpack(r.aberto)), certo);
+    assert.deepEqual(r.perfil, { cla: 'Clã', esc: 16000158, anos: 7, dias: 2766, v: 5, d: 3, rec: 0, ms: [], cn: 3, cr: 2, cd: 3, cds: 0 });
+    assert.deepEqual((await s.get('/p/' + A))[1].battles, [...certo].reverse()); assert.equal(jogo.perguntas.length, 1, 'dentro de 1 minuto não consulta de novo');
+    assert.deepEqual((await s.get(`/p/${A}?depois=${certo[2].t}`))[1].battles, certo.slice(2).reverse());
+    for (const [p, c] of [['/p/' + A + '?depois=x', 400], ['/j/999', 404], ['/j/abc!', 400], ['/j/%', 400], ['/x', 404]]) { const [x, , h] = await s.get(p); assert.equal(x, c, p); assert.equal(h.get('access-control-allow-origin'), '*'); }
+    assert.equal((await fetch(U + '/j/' + A, { method: 'DELETE' })).status, 405); assert.deepEqual((await s.get('/contas'))[1].contas, [{ tag: A, nome: 'eu' }]);
+  });
+  await teste('wrangler: migra as tabelas antigas, fecha blocos e troca de arquivo', async () => {
+    jogo.listas.J8J8 = partidas(290, 310); assert.deepEqual(await s.tudo('J8J8'), noApp([...partidas(0, 199), duelo(199), ...partidas(200, 310)]));
+    await relogios(); await relogios(); assert.equal((await s.tudo('9L9L')).length, 9);
+    await s.post('/importar', { tag: 'Q8Q8', battles: noApp(partidas(0, 500)) }); assert.deepEqual(await s.tudo('Q8Q8'), noApp(partidas(0, 500)));
+    const [a0, a1, a2] = await Promise.all([0, 1, 2].map(a => s.post('/copia?arq=' + a).then(r => r[1].linhas))); assert.ok(a0.length && a1.length); assert.equal(a2, null);
+  });
+  await teste('wrangler: pedidos juntos para a mesma conta e cinco relógios juntos', async () => {
+    const tags = [...'0289PYLQGR'].map(x => 'UU' + x); for (const t of tags) { jogo.listas[t] = partidas(140, 170); assert.equal((await s.post('/importar', { tag: t, battles: noApp(partidas(0, 150)) }))[0], 200); }
+    jogo.perguntas = []; await relogios(); assert.deepEqual(jogo.perguntas.filter(t => t.startsWith('UU')).sort(), [...tags].sort());
+    for (const t of tags) assert.deepEqual(await s.tudo(t), noApp(partidas(0, 170)));
+    jogo.listas.V8V8 = partidas(0, 30); const R = await Promise.all(Array.from({ length: 5 }, () => s.get('/j/V8V8'))); for (const [st, r] of R) { assert.equal(st, 200); assert.equal((await unpack(r.aberto)).length, 30); }
+  });
+  await teste('wrangler: muitas contas novas do mesmo endereço recebem 429', async () => {
+    const R = []; for (const x of '0289PYLQGRJCUV') { jogo.listas['CC' + x] = partidas(0, 3); R.push((await s.get('/j/CC' + x))[0]); }
+    assert.ok(R.includes(429), R.join()); assert.equal((await s.get('/j/' + A))[0], 200); assert.equal(chaveErrada, 0);
+  });
+} finally { try { process.kill(-w.pid); } catch {} falso.close(); await dorme(300); fs.rmSync(dir, { recursive: true, force: true }); }
+process.exit(resultado());

@@ -1,6 +1,7 @@
 """Fluxo de colar a tag, com o servidor simulado e partidas reais. Requer playwright."""
 import functools, http.server, json, pathlib, shutil, sys, tempfile, threading
 from playwright.sync_api import sync_playwright
+from pacote import ficha
 ROOT = pathlib.Path(__file__).parent.parent; OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 D = pathlib.Path(tempfile.mkdtemp()); shutil.copytree(ROOT, D / "s", ignore=shutil.ignore_patterns(".git", "node_modules", "server"))
 API = json.loads((ROOT / "data/config.json").read_text("utf8"))["api"]
@@ -10,13 +11,14 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Q, directory=str(D / "s"))); threading.Thread(target=srv.serve_forever, daemon=True).start()
 U = f"http://127.0.0.1:{srv.server_port}/"; mode = {"down": False}
+AMIGO = ficha("2PP", "Amigo <b>x</b>", mine)
 def api(r):
     t = r.request.url.rsplit("/", 1)[1].split("?")[0]; h = {"access-control-allow-origin": "*"}
     if mode["down"]: return r.abort()
     if t == "contas": return r.fulfill(json=dict(contas=[dict(tag="2PP", nome="Amigo <b>x</b>"), dict(tag="YP9GLURRP", nome="DanDrimmic")]), headers=h)
-    if t == "2PP": return r.fulfill(json=dict(tag=t, nome='Amigo <b>x</b>', at="2026-12-29T15:00:00Z", battles=mine), headers=h)
-    if t == "YP9GLURRP": return r.fulfill(json=dict(tag=t, nome="DanDrimmic", at="2026-12-29T15:00:00Z", battles=[]), headers=h)
-    if t == "888": return r.fulfill(json=dict(tag=t, nome="Vazio", at="2026-12-29T15:00:00Z", battles=[]), headers=h)
+    if t == "2PP": return r.fulfill(json=AMIGO, headers=h)
+    if t == "YP9GLURRP": return r.fulfill(json=ficha(t, "DanDrimmic", []), headers=h)
+    if t == "888": return r.fulfill(json=ficha(t, "Vazio", []), headers=h)
     r.fulfill(status=404, json=dict(erro="Não existe jogador com essa tag."), headers=h)
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--no-proxy-server"]); g = b.new_context(viewport=dict(width=390, height=800), color_scheme="dark", timezone_id="America/Sao_Paulo", locale="pt-BR").new_page()

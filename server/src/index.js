@@ -1,134 +1,143 @@
-import { career, compact, expand } from './compact.js';
-import { gameKey, saveKey } from './key.js';
+// Porta de entrada: endereços públicos, tarefas do robô e o relógio.
+import { unpack } from '../../src/pack.js';
+import { adiar, arquivos, blocos, buscar, config, gravar, fila, preparar, recentes } from './banco.js';
+import { coletar, encaixar, FORMATO, horario } from './coleta.js';
+import { Ocupado } from './jogo.js';
+import { gameKey, saveKey, trusted } from './key.js';
+import { migrar } from './migracao.js';
+import { DIA, HORA } from './ritmo.js';
 
-const H = 36e5;
-const FRESH = 60e3;        // não consulta a API de novo antes disso
-const ACTIVE = 45 * 864e5; // para de acompanhar contas que ninguém abre há 45 dias
-const NEW_PER_DAY = 300;   // freio contra abuso
-const MAX_ROWS = 5000;
-const LOTE = 2;            // contas por minuto na busca automática
-const CAREER = 6 * 36e5;   // a carreira muda devagar
-const FORMAT = 4;          // suba quando compact() ganhar campos: regrava as partidas que o jogo ainda informa
-const HEAD = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
-const json = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: HEAD });
+const FRESCO = 60e3;         // aberto duas vezes no mesmo minuto não pergunta de novo ao jogo
+const NOVAS_POR_DIA = 5000;  // freio geral
+const LOTE = 4;              // jogadores por execução do relógio
+// Relógios que batem todo minuto. Cada um tem o seu limite de processamento e a sua fatia de jogadores.
+const RELOGIOS = ['* * * * *', '*/1 * * * *', '0-59 * * * *', '0-59/1 * * * *', '0-29,30-59 * * * *'];
+const POR_PAGINA = 40;       // blocos por resposta: 5.120 partidas
 
-let ready;
-const setup = db => ready ??= db.batch([
-  db.prepare('CREATE TABLE IF NOT EXISTS accounts(tag TEXT PRIMARY KEY, nome TEXT, created INT, seen INT, checked INT)'),
-  db.prepare('CREATE TABLE IF NOT EXISTS battles(tag TEXT, t TEXT, o TEXT, n INT, j TEXT, PRIMARY KEY(tag, t, o, n)) WITHOUT ROWID'),
-  db.prepare('CREATE TABLE IF NOT EXISTS careers(tag TEXT PRIMARY KEY, at INT, formato INT, j TEXT)'),
-  db.prepare('CREATE TABLE IF NOT EXISTS config(k TEXT PRIMARY KEY, v TEXT)'),
-]).then(() => migrate(db)).catch(e => { ready = undefined; throw e });
+const CABECA = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
+const json = (corpo, status = 200) => new Response(typeof corpo === 'string' ? corpo : JSON.stringify(corpo), { status, headers: CABECA });
+const erro = (texto, status) => json({ erro: texto }, status);
 
-// Colunas que chegaram depois: prox = quando buscar de novo, furos = vezes em que pode ter faltado partida, fixo = nunca para de acompanhar
-const COLS = ['prox INT DEFAULT 0', 'furos INT DEFAULT 0', 'fixo INT DEFAULT 0'];
-async function migrate(db) {
-  const { results } = await db.prepare('SELECT name FROM pragma_table_info(\'accounts\')').all(), has = new Set(results.map(r => r.name));
-  for (const c of COLS) if (!has.has(c.split(' ')[0])) await db.prepare(`ALTER TABLE accounts ADD COLUMN ${c}`).run();
-}
+const lerTag = s => { const t = decodeURIComponent(s).replace(/^#/, '').toUpperCase().replace(/O/g, '0'); return /^[0289PYLQGRJCUV]{3,14}$/.test(t) ? t : null; };
 
-// O jogo só informa umas 30 partidas. Volta antes de juntar 10 novas, no ritmo das últimas; quem parou é visto a cada 6 horas.
-export function espera(times, now) {
-  const T = times.map(t => Date.parse(t.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d).*/, '$1-$2-$3T$4:$5:$6Z'))).sort((a, b) => b - a), idle = now - T[0];
-  if (!T.length || idle > 7 * 24 * H) return 12 * H;
-  if (idle > 24 * H) return 6 * H;
-  if (idle > 3 * H) return 2 * H;
-  return 0.5 * H; // jogando agora: 30 minutos são umas 7 partidas
-}
-
-async function upstream(env, tag, path = '', kind = 'players') {
-  const key = await gameKey(env);
-  if (!key) throw new Error('Falta a chave do jogo');
-  const r = await fetch(`${env.CR_BASE || 'https://proxy.royaleapi.dev/v1'}/${kind}/%23${tag}${path}`, { headers: { authorization: `Bearer ${key}` } });
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`API do jogo respondeu ${r.status}`);
-  return r.json();
-}
-
-async function collect(env, tag, now) {
-  const log = await upstream(env, tag, '/battlelog');
-  if (!log?.length) { // tag errada ou conta parada
-    await env.DB.prepare('UPDATE accounts SET checked=?, prox=? WHERE tag=?').bind(now, now + 12 * H, tag).run();
-    return null;
+// Garante o jogador atualizado. Devolve { j, atrasado } ou { resposta } com o erro.
+async function abrir(env, req, tag) {
+  const agora = Date.now();
+  let j = await buscar(env, tag) || await migrar(env, tag);
+  if (!j) {
+    const ip = req.headers.get('cf-connecting-ip') || '';
+    if (env.LIMITE && !(await env.LIMITE.limit({ key: ip })).success) return { resposta: erro('Muitas contas novas de uma vez. Espere um minuto.', 429) };
+    if (await config.somar(env, 'novas-' + new Date(agora).toISOString().slice(0, 10)) > NOVAS_POR_DIA) return { resposta: erro('Muitas contas novas hoje. Tente amanhã.', 429) };
   }
-  const nome = log.find(b => b.team?.length === 1)?.team[0].name ?? null;
-  // grava só o que é novo
-  const old = await env.DB.prepare('SELECT at, formato FROM careers WHERE tag=?').bind(tag).first(), same = old?.formato === FORMAT;
-  const me = same && now - old.at < CAREER ? null : await upstream(env, tag).catch(e => (console.error(tag, e.message), null));
-  const clan = me?.clan?.tag ? await upstream(env, me.clan.tag.replace('#', ''), '', 'clans').catch(e => (console.error(tag, e.message), null)) : null;
-  const { t: last } = await env.DB.prepare('SELECT max(t) t FROM battles WHERE tag=?').bind(tag).first();
-  // se a partida mais antiga informada é mais nova que a última guardada, o jogo já esqueceu alguma no meio
-  const times = log.map(b => b.battleTime), furo = last && times.length >= 20 && times.every(t => t > last) ? 1 : 0;
-  const rows = log.flatMap(expand).map(compact).filter(b => b && (!last || !same || b.t >= last));
-  const put = env.DB.prepare(`INSERT OR ${same ? 'IGNORE' : 'REPLACE'} INTO battles VALUES(?,?,?,?,?)`);
-  await env.DB.batch([
-    env.DB.prepare('INSERT INTO accounts(tag, nome, created, seen, checked, prox, furos) VALUES(?1,?2,?3,?3,?3,?4,0) ON CONFLICT(tag) DO UPDATE SET nome=coalesce(?2,nome), checked=?3, prox=?4, furos=furos+?5').bind(tag, nome, now, now + espera(times, now), furo),
-    ...(me ? [env.DB.prepare('INSERT OR REPLACE INTO careers VALUES(?,?,?,?)').bind(tag, now, FORMAT, JSON.stringify(career(me, clan)))] : []),
-    ...rows.map(b => put.bind(tag, b.t, b.o, b.n || 0, JSON.stringify(b))),
-  ]);
-  return true;
-}
-
-async function player(env, tag, since, copia) {
-  const now = Date.now(), db = env.DB;
-  let acc = await db.prepare('SELECT * FROM accounts WHERE tag=?').bind(tag).first(), warn;
-  if (copia) { // cópia de segurança: só lê, do mais antigo para o mais novo
-    if (!acc) return json({ erro: 'Conta não acompanhada.' }, 404);
-    const { results } = await db.prepare('SELECT j FROM battles WHERE tag=? AND t>=? ORDER BY t, n LIMIT ?').bind(tag, since, MAX_ROWS).all();
-    return json(`{"tag":"${tag}","nome":${JSON.stringify(acc.nome)},"battles":[${results.map(r => r.j).join(',')}]}`);
-  }
-  if (!acc) {
-    const { n } = await db.prepare('SELECT count(*) n FROM accounts WHERE created>?').bind(now - 864e5).first();
-    if (n >= NEW_PER_DAY) return json({ erro: 'Muitas contas novas hoje. Tente amanhã.' }, 429);
-  }
-  if (!acc || now - acc.checked > FRESH) {
+  const antiga = !j || agora - j.vista > DIA / 4;
+  let atrasado = false;
+  if (!j || agora - j.lida > FRESCO) {
     try {
-      if (!await collect(env, tag, now) && !acc) return json({ erro: 'Nenhuma partida recente com essa tag. Confira se digitou certo.' }, 404);
+      j = await coletar(env, tag, j, { agora, aberta: true });
+      if (!j) return { resposta: erro('Nenhuma partida recente com essa tag. Confira se digitou certo.', 404) };
     } catch (e) {
-      if (!acc) return json({ erro: 'O jogo não respondeu agora. Tente de novo em um minuto.' }, 502);
-      warn = true;
+      console.error(tag, e.message);
+      if (!j) return { resposta: erro('O jogo não respondeu agora. Tente de novo em um minuto.', 502) };
+      atrasado = true;
+      if (antiga) await env.DB.prepare('UPDATE jogadores SET vista=?, prox=min(prox,?) WHERE tag=?').bind(agora, agora + HORA / 4, tag).run();
     }
-    acc = await db.prepare('SELECT * FROM accounts WHERE tag=?').bind(tag).first();
   }
-  await db.prepare('UPDATE accounts SET seen=? WHERE tag=?').bind(now, tag).run();
-  const me = await db.prepare('SELECT j FROM careers WHERE tag=?').bind(tag).first();
-  const { results } = await db.prepare('SELECT j FROM battles WHERE tag=? AND t>=? ORDER BY t DESC, n DESC LIMIT ?').bind(tag, since, MAX_ROWS).all();
-  // junta os textos prontos, sem reprocessar cada partida
-  return json(`{"tag":"${tag}","nome":${JSON.stringify(acc.nome || '#' + tag)},"at":"${new Date(acc.checked).toISOString()}"${warn ? ',"atrasado":true' : ''}${acc.furos ? ',"furos":' + acc.furos : ''}${me ? ',"perfil":' + me.j : ''},"battles":[${results.map(r => r.j).join(',')}]}`);
+  if (antiga && !j.fixo) await recentes.marcar(env, { ...j, vista: agora });
+  return { j, atrasado };
+}
+
+const cabecalho = (j, atrasado) => `"tag":"${j.tag}","nome":${JSON.stringify(j.nome || '#' + j.tag)},"at":"${new Date(j.lida).toISOString()}"${atrasado ? ',"atrasado":true' : ''}${j.furos ? `,"furos":${j.furos}` : ''}${j.perfil ? `,"perfil":${j.perfil}` : ''}`;
+
+// Novo: pacotes prontos, o servidor não abre nada. O celular diz quantos blocos já tem e recebe só o resto.
+async function pacotes(env, req, tag, desde) {
+  const { j, atrasado, resposta } = await abrir(env, req, tag);
+  if (resposta) return resposta;
+  const lista = desde < j.onde.length ? await blocos(env, j, desde, POR_PAGINA) : [];
+  return json(`{${cabecalho(j, atrasado)},"desde":${desde},"fechados":${j.onde.length},"blocos":${JSON.stringify(lista)},"aberto":"${j.aberto}"}`);
+}
+
+// Páginas antigas ainda abertas em algum celular pedem partida por partida.
+async function soltas(env, req, tag, depois) {
+  const { j, atrasado, resposta } = await abrir(env, req, tag);
+  if (resposta) return resposta;
+  const textos = depois > j.selo ? [] : await blocos(env, j, Math.max(0, j.onde.length - POR_PAGINA), POR_PAGINA);
+  const todas = (await Promise.all([...textos, j.aberto].map(unpack))).flat().filter(b => b.t.slice(0, 15) >= depois.slice(0, 15)).reverse();
+  return json(`{${cabecalho(j, atrasado)},"battles":${JSON.stringify(todas)}}`);
+}
+
+// ---- tarefas do robô do GitHub (identidade assinada) ----
+// Cópia de segurança em páginas: jogadores que mudaram e blocos novos, sem abrir nenhum pacote.
+async function copia(env, q) {
+  const n = Math.min(200, +q.get('n') || 60);
+  if (q.has('arq')) {
+    const a = arquivos(env)[+q.get('arq')];
+    if (!a) return json({ linhas: null });
+    return json({ linhas: (await a.prepare('SELECT id, tag, k, n, de, ate, j FROM blocos WHERE id>? ORDER BY id LIMIT ?').bind(+q.get('de') || 0, n).all()).results });
+  }
+  const { results } = await env.DB.prepare('SELECT rowid AS id, tag, nome, criada, vista, lida, fixo, ritmo, furos, formato, ult, selo, na, aberto, onde, perfil, perfil_em FROM jogadores WHERE rowid>? AND lida>=? ORDER BY rowid LIMIT ?').bind(+q.get('de') || 0, +q.get('desde') || 0, n).all();
+  return json({ linhas: results });
+}
+
+// Recebe partidas de fora (cópia restaurada, histórico antigo) e encaixa sem repetir.
+async function importar(env, req) {
+  const { tag: bruta, nome, battles, fixo } = await req.json().catch(() => null) || {};
+  let tag; try { tag = lerTag(String(bruta || '')); } catch { tag = null; }
+  const inteira = b => horario(b?.t) && b.md?.length === 8 && b.od?.length === 8;
+  if (!tag || !Array.isArray(battles) || !battles.every(inteira)) return erro('Pedido inválido.', 400);
+  for (const b of battles) b.t = b.t.replace(/\.\d+Z$/, '.000Z');
+  const agora = Date.now(); let antes = await buscar(env, tag) || await migrar(env, tag);
+  if (!antes) { await gravar(env, { tag, nome, criada: agora, vista: agora, lida: agora - 1, prox: agora, ritmo: 0, furos: 0, formato: FORMATO, ult: '', selo: '', na: 0, aberto: '', onde: '', perfil_em: 0 }, null); antes = await buscar(env, tag); }
+  const j = { ...antes };
+  const ignoradas = battles.filter(b => b.t <= j.selo).length; // já fechadas: repetidas ou mais antigas que o último bloco
+  const livre = await encaixar(env, j, battles);
+  j.lida = Math.max(agora, antes.lida + 1);
+  if (livre === false || !await gravar(env, j, antes.lida)) return erro('Mudou no meio. Tente de novo.', 409);
+  if (fixo != null) await env.DB.prepare('UPDATE jogadores SET fixo=? WHERE tag=?').bind(fixo ? 1 : 0, tag).run();
+  return json({ ok: true, abertas: j.na, fechados: j.onde.length, ignoradas });
+}
+
+async function saude(env) {
+  const agora = Date.now(), r = await env.DB.prepare('SELECT count(*) atrasados, min(prox) maisAntigo FROM jogadores WHERE prox<?').bind(agora - HORA).run();
+  return json({ ok: true, chave: !!await gameKey(env), atrasados: r.results[0].atrasados, bytes: r.meta.size_after, arquivos: arquivos(env).length });
+}
+
+async function atender(req, env) {
+  const { pathname, searchParams: q } = new URL(req.url), [, rota, alvo, resto] = pathname.split('/');
+  if (req.method !== 'GET' && req.method !== 'POST') return erro('Método não aceito.', 405);
+  await preparar(env);
+  if (req.method === 'POST') {
+    if (rota === 'chave') { const s = await saveKey(req, env); return json({ ok: s === 200 }, s); }
+    if (!['copia', 'importar'].includes(rota)) return erro('Método não aceito.', 405);
+    if (!await trusted(env, req, 'copia').catch(() => false)) return erro('Não autorizado.', 401);
+    return rota === 'copia' ? copia(env, q) : importar(env, req);
+  }
+  if (!rota) return saude(env);
+  if (rota === 'contas') return json({ contas: await recentes.listar(env) });
+  if (!['p', 'j'].includes(rota) || resto !== undefined) return erro('Endereço não existe.', 404);
+  let tag; try { tag = lerTag(alvo || ''); } catch { tag = null; }
+  if (!tag) return erro('Tag inválida.', 400);
+  if (rota === 'j') return pacotes(env, req, tag, Math.max(0, parseInt(q.get('b')) || 0));
+  const depois = q.get('depois') || '';
+  if (!/^(\d{8}T\d{6}\.\d{3}Z)?$/.test(depois)) return erro('Data inválida.', 400);
+  return soltas(env, req, tag, depois);
 }
 
 export default {
   async fetch(req, env) {
-    const { pathname: path, searchParams } = new URL(req.url);
-    if (path === '/chave' && req.method === 'POST') {
-      await setup(env.DB);
-      const s = await saveKey(req, env);
-      return json({ ok: s === 200 }, s);
-    }
-    if (req.method !== 'GET') return json({ erro: 'Método não aceito.' }, 405);
-    if (path === '/') {
-      await setup(env.DB);
-      return json({ ok: true, chave: !!await gameKey(env) });
-    }
-    if (path === '/contas') {
-      await setup(env.DB);
-      const { results } = await env.DB.prepare(`SELECT tag, nome FROM accounts WHERE nome IS NOT NULL ${searchParams.has('todas') ? 'ORDER BY tag LIMIT 20000' : 'AND fixo=0 ORDER BY seen DESC LIMIT 50'}`).all();
-      return json({ contas: results });
-    }
-    const tag = decodeURIComponent(path.match(/^\/p\/([^/]{1,40})$/)?.[1] || '').replace(/^#/, '').toUpperCase().replace(/O/g, '0');
-    if (!/^[0289PYLQGRJCUV]{3,14}$/.test(tag)) return json({ erro: 'Tag inválida.' }, 400);
-    await setup(env.DB);
-    // ?depois=20261229T100000.000Z devolve só dali em diante
-    const since = searchParams.get('depois') || '';
-    if (!/^(\d{8}T\d{6}\.\d{3}Z)?$/.test(since)) return json({ erro: 'Data inválida.' }, 400);
-    return player(env, tag, since, searchParams.has('copia'));
+    try { return await atender(req, env); } catch (e) { console.error(e); return erro('O servidor falhou. Tente de novo em um minuto.', 500); }
   },
-  // a cada minuto, atualiza as contas cuja hora chegou, a mais atrasada primeiro
-  async scheduled(_, env) {
-    await setup(env.DB);
-    const now = Date.now();
-    const { results } = await env.DB.prepare('SELECT tag FROM accounts WHERE (seen>? OR fixo=1) AND prox<=? ORDER BY prox LIMIT ?').bind(now - ACTIVE, now, LOTE).all();
-    for (const { tag } of results)
-      await collect(env, tag, now).catch(e => { console.error(tag, e.message); return env.DB.prepare('UPDATE accounts SET checked=?, prox=? WHERE tag=?').bind(now, now + H / 4, tag).run() });
+  async scheduled(evento, env) {
+    await preparar(env);
+    const agora = Date.now(), fatia = Math.max(0, RELOGIOS.indexOf(evento.cron));
+    if (!fatia) await migrar(env);
+    if (+(await config.ler(env, 'pausa')) > agora) return;
+    const vez = await fila(env, agora, +env.LOTE || LOTE, fatia, RELOGIOS.length);
+    // busca em paralelo: a espera é da rede, não conta como processamento
+    await Promise.all(vez.map(j => coletar(env, j.tag, j, { agora }).catch(async e => {
+      console.error(j.tag, e.message);
+      await adiar(env, j.tag, agora + HORA / 4);
+      if (e instanceof Ocupado) await config.gravar(env, 'pausa', agora + 2 * 60e3); // todos esperam, não só este
+    })));
+    if (new Date(agora).getUTCMinutes() === 7 && !fatia) await recentes.podar(env);
   },
 };

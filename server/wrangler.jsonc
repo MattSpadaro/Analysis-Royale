@@ -4,6 +4,12 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "observability": { "enabled": true },
-  "triggers": { "crons": ["* * * * *"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "analysis-royale", "database_id": "98779e55-321f-4b82-aa88-5730157ee617" }]
+  // Cinco relógios que batem todo minuto. Cada um tem o seu próprio limite de processamento.
+  "triggers": { "crons": ["* * * * *", "*/1 * * * *", "0-59 * * * *", "0-59/1 * * * *", "0-29,30-59 * * * *"] },
+  "ratelimits": [{ "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "analysis-royale", "database_id": "98779e55-321f-4b82-aa88-5730157ee617" },
+    { "binding": "ARQ0", "database_name": "analysis-arquivo-0", "database_id": "00b2b3e5-1c89-46fb-a9c6-fd79dc0dbbcb" },
+    { "binding": "ARQ1", "database_name": "analysis-arquivo-1", "database_id": "f7e8b34b-7718-43c0-ba9a-ab723e734b6b" }
+  ]
 }

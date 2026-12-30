@@ -26,7 +26,7 @@ export function compact(b) {
   const me = b.team[0], op = b.opponent[0];
   if (me.cards?.length !== 8 || op.cards?.length !== 8 || me.crowns === op.crowns) return null;
   const x = side(me), y = side(op);
-  const out = { t: b.battleTime, o: op.name, c: x.c, oc: y.c, md: x.d, od: y.d, hp: x.hp, ohp: y.hp, lk: x.lk, olk: y.lk, m: mode(b) };
+  const out = { t: b.battleTime.replace(/\.\d+Z$/, '.000Z'), o: op.name, c: x.c, oc: y.c, md: x.d, od: y.d, hp: x.hp, ohp: y.hp, lk: x.lk, olk: y.lk, m: mode(b) };
   if (Object.keys(x.e).length) out.me = x.e;
   if (Object.keys(y.e).length) out.oe = y.e;
   if (me.startingTrophies != null) out.tr = me.startingTrophies;

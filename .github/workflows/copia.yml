@@ -1,38 +1,67 @@
 name: Cópia de segurança
+# O servidor só aceita a cópia e a restauração vindas deste arquivo, na branch main.
 on:
   schedule:
-    - cron: "23 5 * * *"
+    - cron: "23 5 * * *"     # copia o que mudou, todo dia
+    - cron: "53 6 * * 0"     # confere se a cópia abre inteira, 1 vez por semana
   workflow_dispatch:
+    inputs:
+      tarefa:
+        description: O que fazer
+        type: choice
+        options: [copiar, conferir, restaurar]
+        default: copiar
+      tag:
+        description: Restaurar só este jogador (vazio = todos)
+        type: string
+        default: ""
   push:
+    branches: [main]
     paths: [scripts/copia.py, .github/workflows/copia.yml]
-permissions:
-  contents: write
+permissions: {}
 concurrency: copia
+env:
+  AR_LANCAMENTO: copia       # troque para começar uma cópia do zero, sem apagar a antiga
 jobs:
-  copia:
+  copiar:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event.schedule == '23 5 * * *' || inputs.tarefa == 'copiar')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 120
+    permissions:
+      contents: write        # guardar no rascunho de lançamento
+      id-token: write        # provar ao servidor quem é
     steps:
       - uses: actions/checkout@v4
-      - name: Traz a cópia anterior
-        run: |
-          mkdir -p /tmp/copia
-          if git ls-remote --exit-code origin copia >/dev/null; then
-            git fetch --depth 1 origin copia
-            git --work-tree=/tmp/copia checkout FETCH_HEAD -- .
-            git reset -q
-          fi
-      - id: ler
-        continue-on-error: true
-        run: python3 scripts/copia.py /tmp/copia
-      - name: Guarda em um ramo separado, sem inchar o histórico
-        run: |
-          cd /tmp/copia
-          git init -q -b copia
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -qm "Cópia de $(date -u +%F)"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" copia
-      - if: steps.ler.outcome == 'failure'
-        run: exit 1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/copia.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+  conferir:
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '53 6 * * 0' || inputs.tarefa == 'conferir')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write        # o GitHub só mostra rascunho a quem pode escrever
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/restaurar.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+  restaurar:
+    if: github.ref == 'refs/heads/main' && inputs.tarefa == 'restaurar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write        # o GitHub só mostra rascunho a quem pode escrever
+      id-token: write        # provar ao servidor quem é
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/restaurar.py --enviar --so "$TAG"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}

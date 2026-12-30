@@ -193,6 +193,9 @@ nav{height:calc(64px + env(safe-area-inset-bottom,0px));background:#000}nav a{po
 {
 const CARDS=/*CARDS*/,SP=/*SPRITE*/;
 const BADGE=/*BADGES*/;
+const API=/*API*/;
+/*PACK*/
+/*DADOS*/
 /*METRICS*/
 /*IDENTITY*/
 /*SHARE*/
@@ -406,9 +409,9 @@ let PROS=[],JG=null,SEUS=[];try{SEUS=JSON.parse(localStorage.getItem('jogadores'
 const vida=p=>p?.v&&p.d?p.v/(p.v+p.d):null;
 function escolha(){const g=(t,L)=>L.length?`<h3 class="fase">${t}</h3><div class="jg">${L.map(a=>`<button data-jg="${esc(a.tag)}" aria-pressed="${JG?.tag===a.tag}">${flag(a.tag)}<span>${esc(a.nome)}</span></button>`).join('')}</div>`:'',am=uniq(SEUS,REC(),ALL||[],IDX).filter(a=>a.tag!==ME.tag&&!PROS.some(p=>p.tag===a.tag));
  return g('Profissionais',PROS)+g('Amigos e quem usa o app',am)+`<form class="tf" id="jf" style="margin-top:20px"><input name="t" aria-label="Tag de outro jogador" placeholder="Outra tag" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required><button>Comparar</button><p class="m" id="je" role="alert"></p></form>`}
-async function jogador(tag){const url=API+'/p/'+tag,loc=API+'/f2/'+tag;$('je')&&($('je').textContent='Buscando as partidas.');
- try{let d=await kept(loc);const usa=d=>{const t=merge([d]);JG={tag,nome:PROS.find(p=>p.tag===tag)?.nome||d.nome,pf:d.perfil||{},todas:t,a:byMode(t,'')}};
-  const x=await fetch(url).catch(()=>null),j=x&&await x.json();if(j&&!x.ok)throw Error(j.erro);if(j){d=j;keep(loc,j)}if(!d)throw Error('Sem conexão. Tente de novo.');usa(d);
+async function jogador(tag){$('je')&&($('je').textContent='Buscando as partidas.');
+ try{const antes=await fichaGuardada(tag),d=await baixarFicha(tag,antes).catch(e=>{if(e.s||!antes)throw e.s?e:Error('Sem conexão. Tente de novo.');return antes});
+  const t=merge([{...d,battles:await partidasDaFicha(d)}]);JG={tag,nome:PROS.find(p=>p.tag===tag)?.nome||d.nome,pf:d.perfil||{},todas:t,a:byMode(t,'')};
   if(!PROS.some(p=>p.tag===tag)){SEUS=uniq([{tag,nome:d.nome}],SEUS).slice(0,20);try{localStorage.setItem('jogadores',JSON.stringify(SEUS))}catch{}}
   ver++;if(aba()==='tops'){pinta('tops');$('t1').scrollIntoView({behavior:calmo.matches?'auto':'smooth',block:'start'})}}catch(e){if($('je'))$('je').textContent=e.message}}
 $('t0').addEventListener('click',e=>{const b=e.target.closest('[data-jg]');if(b)jogador(b.dataset.jg)});
@@ -477,7 +480,7 @@ function load(docs){all=merge(docs);ok=true;names={};const D=byDeck(all),used={}
 const como=()=>open({title:'Como funciona',html:()=>{const T=all.filter(b=>b.t),f=x=>new Date(ms(x)).toLocaleString('pt-BR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});return`<div style="display:grid;gap:14px"><p><b>Você só joga.</b> Um robô busca suas partidas a cada meia hora, mais ou menos, com o app aberto ou fechado.${API?' Ao abrir, ele também busca na hora.':''}</p><p><b>Nada se apaga.</b> O jogo só informa as últimas partidas, cerca de 30. O robô guarda cada uma aqui, e o histórico cresce a partir de agora. Partidas de antes disso não dá para recuperar.</p>${FUROS?`<p><b>Pode faltar partida.</b> Em ${pl(FUROS,'momento','momentos')} você jogou mais rápido do que o robô conseguiu buscar.</p>`:''}<p><b>Duas cópias.</b> Suas partidas ficam no banco do app e numa cópia de segurança diária em outro serviço.</p><p><b>O que conta.</b> Geral soma Ranqueada e Troféus. Guerra, amistosas e eventos ficam guardados, mas fora das contas.</p>${T.length?`<p class="m">${all.length} partidas guardadas. Primeira com horário: ${f(T[0].t)}. Mais recente: ${f(T.at(-1).t)}.</p>`:''}</div>`}});
 const who=()=>{$('who').textContent=ME.nome;$('avt').innerHTML=ME.tag?flag(ME.tag):'';document.title=ME.nome+' | Analysis Royale'};
 const link=t=>location.origin+location.pathname+'?p='+t;
-const API=/*API*/;const REC=()=>{try{return JSON.parse(localStorage.getItem('contas')||'[]').filter(a=>/^[0289PYLQGRJCUV]{3,14}$/.test(a?.tag))}catch{return[]}};
+const REC=()=>{try{return JSON.parse(localStorage.getItem('contas')||'[]').filter(a=>/^[0289PYLQGRJCUV]{3,14}$/.test(a?.tag))}catch{return[]}};
 const remember=()=>{try{localStorage.setItem('contas',JSON.stringify([{tag:ME.tag,nome:ME.nome},...REC().filter(a=>a.tag!==ME.tag)].slice(0,12)))}catch{}};
 $('acc').addEventListener('click',()=>{open({title:'Contas',html:()=>{const L=uniq([{tag:ME.tag,nome:ME.nome}],REC(),IDX,ALL||[]);return(API?'<form class="tf" data-tf style="padding-top:8px"><input name="t" id="actag" aria-label="Tag do jogador" placeholder="Colar outra tag" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required><button>Ver</button><p class="l m" role="alert"></p></form>':'')+L.map(accRow).join('')+`<button class="btn" id="shr">Compartilhar o link de ${esc(ME.nome)}</button>${PWA?'<button class="btn" id="inst">Instalar no celular</button>':IOS?'<p class="m" style="padding:14px 0;border-top:1px solid var(--ln)">Pra virar app no iPhone: no Safari, toque em Compartilhar e em Adicionar à Tela de Início.</p>':''}<button class="btn" id="how">Como funciona</button><p class="m" style="margin-top:12px">${ULT}</p>`}});const s=stack.at(-1);if(!ALL)people().then(()=>{if(stack.at(-1)===s&&!$('actag')?.value)paint($('shc').scrollTop)})});
 document.addEventListener('input',e=>{if(e.target.id==='hitag'){const t=cleanTag(e.target.value);$('hfl').innerHTML=flag(t.length>2?t:'?')}});
@@ -485,7 +488,7 @@ const cleanTag=v=>v.trim().replace(/^.*[?&]p=/i,'').replace(/[#\s]/g,'').toUpper
 document.addEventListener('submit',async e=>{const f=e.target.closest('[data-tf]');if(!f)return;e.preventDefault();const t=cleanTag(f.t.value),m=f.querySelector('p'),b=f.querySelector('button');
  if(!/^[0289PYLQGRJCUV]{3,14}$/.test(t)){m.textContent='Essa tag não parece certa. Ela só usa 0 2 8 9 P Y L Q G R J C U V.';return}
  m.textContent='';b.disabled=true;b.textContent='Buscando';
- try{const x=await fetch(API+'/p/'+t),j=await x.json();if(!x.ok)throw new Error(j.erro);location.href=link(t)}catch(x){m.textContent=x instanceof TypeError||!x.message?'Sem conexão com o servidor. Tente de novo em um minuto.':x.message;b.disabled=false;b.textContent='Ver'}});
+ try{await baixarFicha(t,await fichaGuardada(t));location.href=link(t)}catch(x){m.textContent=x instanceof TypeError||!x.message?'Sem conexão com o servidor. Tente de novo em um minuto.':x.message;b.disabled=false;b.textContent='Ver'}});
 const accRow=a=>`<button class="op cta" data-acc="${esc(a.tag)}" aria-pressed="${a.tag===ME.tag}">${flag(a.tag)}<span><b>${esc(a.nome)}</b><br><span class="m">#${esc(a.tag)}</span></span></button>`;
 let ALL=null;const people=async()=>ALL??=API?await js(API+'/contas').then(x=>x.contas,()=>[]):[];
 const uniq=(...l)=>{const m=new Map();l.flat().forEach(a=>{if(a?.tag&&!m.has(a.tag))m.set(a.tag,a)});return[...m.values()]};
@@ -521,9 +524,7 @@ const wait=()=>{document.body.classList.add('wait');document.body.dataset.v='res
 const tm=setTimeout(fail,15000);
 const js=async u=>{const x=await fetch(u,{cache:'no-cache'});if(!x.ok)throw 0;return x.json()};
 // cópia no aparelho: a tela abre na hora e a rede só traz o que mudou
-const kept=async u=>{try{return await(await(await caches.open('dados')).match(u))?.json()}catch{}};
-const keep=async(u,v)=>{try{await(await caches.open('dados')).put(u,new Response(JSON.stringify(v)))}catch{}};
-const fast=async(u,use)=>{const old=await kept(u),net=js(u).then(v=>{use(v);keep(u,v)},()=>{});if(old)use(old);else await net};
+const fast=async(u,use)=>{const old=await guardado(u),net=js(u).then(v=>{use(v);guardar(u,v)},()=>{});if(old)use(old);else await net};
 let gt=null;const getTops=()=>gt??=js('data/tops.json').then(d=>{TP=d.battles.filter(b=>Array.isArray(b.md)&&Array.isArray(b.od)).map(b=>({...b,win:b.c>b.oc,deck:dkey(b.md),ac:avgCost(b.od),arq:mainCard(b.od)}));if(!$('v-tops').hidden)draw()},()=>{gt=null;$('tn').textContent='As partidas dos tops não abriram. Toque em outra aba e volte.'});
 const addPatch=p=>{for(const i in p)PATCH[i]=p[i]};
 const addCards=c=>{for(const [i,[n,e,...u]] of Object.entries(c)){CARDS[i]??=[n,e,n];ICON[i]=u.map(x=>/^https:\/\/api-assets\.clashroyale\.com\/[\w\/.\-]+$/.test(x)?x:null)}};
@@ -531,16 +532,14 @@ const hello=m=>{clearTimeout(tm);document.body.classList.remove('wait');document
 (async()=>{
  const Q=new URLSearchParams(location.search),T=cleanTag(Q.get('p')||'')||Q.has('app')&&REC()[0]?.tag||'',idx=fast('data/indice.json',v=>IDX=v);fast('data/jogadores.json',v=>{PROS=v;if(ok&&aba()==='tops'&&tmode==='meus'){ver++;pinta('tops')}});
  if(!T){await idx;return hello()}
- fast('data/patches.json',addPatch);const cards=fast('data/cards.json',addCards),url=API+'/p/'+T,loc=API+'/f2/'+T,part={};
+ fast('data/patches.json',addPatch);const cards=fast('data/cards.json',addCards),part={};
  ME={tag:T,nome:REC().find(a=>a.tag===T)?.nome||'#'+T};who();wait();
  const show=()=>{if(stack.length){late=show;return}clearTimeout(tm);load(Object.values(part))};
  const put=async(k,d)=>{if(d.nome&&!d.nome.startsWith('#')){ME.nome=d.nome;who()}if(d.perfil)PF=d.perfil;if(d.furos)FUROS=d.furos;part[k]=d;await cards;if(d.battles.length||ok){remember();show()}};
- const fresh=async()=>{const old=part.api||await kept(loc),from=old?.battles[0]?.t,x=await fetch(url+(from?'?depois='+from:'')),j=await x.json();
-  if(!x.ok)throw Object.assign(new Error(j.erro),{s:x.status});
-  const add=from?j.battles.filter(b=>b.t>=from):j.battles,rest=from?old.battles.filter(b=>b.t<from):[],d={...j,battles:[...add,...rest]};
-  if(part.api&&d.battles.length===part.api.battles.length&&!!part.api.perfil===!!d.perfil)return;await put('api',d);keep(loc,d)};
- const old=API&&await kept(loc);if(old)await put('api',old);
- const site=idx.then(()=>{if(!IDX.some(a=>a.tag===T))return;return Promise.all(['antigas.',''].map(k=>js(`data/p/${T}.${k}json`).then(d=>put('site'+k,d),()=>{})))});
+ let ficha=null;const usar=async f=>{const mudou=!ficha||f.aberto!==ficha.aberto||f.blocos.length!==ficha.blocos.length||!!f.perfil!==!!ficha.perfil;ficha=f;if(mudou)await put('api',{...f,battles:await partidasDaFicha(f)})};
+ const fresh=async()=>usar(await baixarFicha(T,ficha));
+ const old=API&&await fichaGuardada(T);if(old)await usar(old);
+ const site=idx.then(()=>{if(!IDX.some(a=>a.tag===T))return;return js(`data/p/${T}.antigas.json`).then(d=>put('antigas',d),()=>{})});
  let err=null;await Promise.all([site,API?fresh().catch(e=>err=e):0]);
  const any=Object.values(part).some(d=>d.battles.length);
  if(!any){if(err){if(err.s===404||err.s===400)try{localStorage.setItem('contas',JSON.stringify(REC().filter(a=>a.tag!==T)))}catch{}ME.tag='';return hello(err.s?err.message:'Sem conexão com o servidor. Tente de novo em um minuto.')}clearTimeout(tm);load([])}

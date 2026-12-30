@@ -193,6 +193,144 @@ nav{height:calc(64px + env(safe-area-inset-bottom,0px));background:#000}nav a{po
 {
 const CARDS={"26000000":["Knight",3,"Cavaleiro"],"26000001":["Archers",3,"Arqueiras"],"26000002":["Goblins",2,"Goblins"],"26000003":["Giant",5,"Gigante"],"26000004":["P.E.K.K.A",7,"P.E.K.K.A"],"26000005":["Minions",3,"Servos"],"26000006":["Balloon",5,"Balão"],"26000007":["Witch",5,"Bruxa"],"26000008":["Barbarians",5,"Bárbaros"],"26000009":["Golem",8,"Golem"],"26000010":["Skeletons",1,"Esqueletos"],"26000011":["Valkyrie",4,"Valquíria"],"26000012":["Skeleton Army",3,"Exército de Esqueletos"],"26000013":["Bomber",2,"Bombardeiro"],"26000014":["Musketeer",4,"Mosqueteira"],"26000015":["Baby Dragon",4,"Bebê Dragão"],"26000016":["Prince",5,"Príncipe"],"26000017":["Wizard",5,"Mago"],"26000018":["Mini P.E.K.K.A",4,"Mini P.E.K.K.A"],"26000019":["Spear Goblins",2,"Goblins Lanceiros"],"26000020":["Giant Skeleton",6,"Esqueleto Gigante"],"26000021":["Hog Rider",4,"Corredor"],"26000022":["Minion Horde",5,"Horda de Servos"],"26000023":["Ice Wizard",3,"Mago de Gelo"],"26000024":["Royal Giant",6,"Gigante Real"],"26000025":["Guards",3,"Guardas"],"26000026":["Princess",3,"Princesa"],"26000027":["Dark Prince",4,"Príncipe das Trevas"],"26000028":["Three Musketeers",9,"Três Mosqueteiras"],"26000029":["Lava Hound",7,"Lava Hound"],"26000030":["Ice Spirit",1,"Espírito de Gelo"],"26000031":["Fire Spirit",1,"Espírito de Fogo"],"26000032":["Miner",3,"Mineiro"],"26000033":["Sparky",6,"Sparky"],"26000034":["Bowler",5,"Lançador"],"26000035":["Lumberjack",4,"Lenhador"],"26000036":["Battle Ram",4,"Aríete de Batalha"],"26000037":["Inferno Dragon",4,"Dragão Infernal"],"26000038":["Ice Golem",2,"Golem de Gelo"],"26000039":["Mega Minion",3,"Megasservo"],"26000040":["Dart Goblin",3,"Goblin com Dardo"],"26000041":["Goblin Gang",3,"Gangue de Goblins"],"26000042":["Electro Wizard",4,"Mago Elétrico"],"26000043":["Elite Barbarians",6,"Bárbaros de Elite"],"26000044":["Hunter",4,"Caçador"],"26000045":["Executioner",5,"Executor"],"26000046":["Bandit",3,"Bandida"],"26000047":["Royal Recruits",7,"Recrutas Reais"],"26000048":["Night Witch",4,"Bruxa Sombria"],"26000049":["Bats",2,"Morcegos"],"26000050":["Royal Ghost",3,"Fantasma Real"],"26000051":["Ram Rider",5,"Domadora de Carneiro"],"26000052":["Zappies",4,"Eletrocutadores"],"26000053":["Rascals",5,"Patifes"],"26000054":["Cannon Cart",5,"Carrinho de Canhão"],"26000055":["Mega Knight",7,"Megacavaleiro"],"26000056":["Skeleton Barrel",3,"Barril de Esqueletos"],"26000057":["Flying Machine",4,"Máquina Voadora"],"26000058":["Wall Breakers",2,"Destruidores de Muros"],"26000059":["Royal Hogs",5,"Porcos Reais"],"26000060":["Goblin Giant",6,"Goblin Gigante"],"26000061":["Fisherman",3,"Pescador"],"26000062":["Magic Archer",4,"Arqueiro Mágico"],"26000063":["Electro Dragon",5,"Dragão Elétrico"],"26000064":["Firecracker",3,"Pirotécnica"],"26000065":["Mighty Miner",4,"Mineiro Bombado"],"26000067":["Elixir Golem",3,"Golem de Elixir"],"26000068":["Battle Healer",4,"Curadora Guerreira"],"26000069":["Skeleton King",4,"Rei Esqueleto"],"26000072":["Archer Queen",5,"Rainha Arqueira"],"26000074":["Golden Knight",4,"Cavaleiro Dourado"],"26000077":["Monk",5,"Monge"],"26000080":["Skeleton Dragons",4,"Dragões Esqueleto"],"26000083":["Mother Witch",4,"Bruxa Mãe"],"26000084":["Electro Spirit",1,"Espírito Elétrico"],"26000085":["Electro Giant",7,"Gigante Elétrico"],"26000087":["Phoenix",4,"Fênix"],"26000093":["Little Prince",3,"Pequeno Príncipe"],"26000095":["Goblin Demolisher",4,"Goblin Demolidor"],"26000096":["Goblin Machine",5,"Máquina Goblin"],"26000097":["Suspicious Bush",2,"Arbusto Traiçoeiro"],"26000099":["Goblinstein",5,"Goblinstein"],"26000101":["Rune Giant",4,"Gigante das Runas"],"26000102":["Berserker",2,"Berserker"],"26000103":["Boss Bandit",6,"Bandida-líder"],"26000106":["Ronin",5,"Ronin"],"27000000":["Cannon",3,"Canhão"],"27000001":["Goblin Hut",4,"Cabana de Goblins"],"27000002":["Mortar",4,"Morteiro"],"27000003":["Inferno Tower",5,"Torre Inferno"],"27000004":["Bomb Tower",4,"Torre de Bombas"],"27000005":["Barbarian Hut",6,"Cabana de Bárbaros"],"27000006":["Tesla",4,"Tesla"],"27000007":["Elixir Collector",6,"Coletor de Elixir"],"27000008":["X-Bow",6,"X-Besta"],"27000009":["Tombstone",3,"Lápide"],"27000010":["Furnace",4,"Fornalha"],"27000012":["Goblin Cage",4,"Jaula de Goblin"],"27000013":["Goblin Drill",4,"Escavadeira de Goblins"],"28000000":["Fireball",4,"Bola de Fogo"],"28000001":["Arrows",3,"Flechas"],"28000002":["Rage",2,"Fúria"],"28000003":["Rocket",6,"Foguete"],"28000004":["Goblin Barrel",3,"Barril de Goblins"],"28000005":["Freeze",4,"Gelo"],"28000006":["Mirror",null,"Espelho"],"28000007":["Lightning",6,"Relâmpago"],"28000008":["Zap",2,"Zap"],"28000009":["Poison",4,"Veneno"],"28000010":["Graveyard",5,"Cemitério"],"28000011":["The Log",2,"O Tronco"],"28000012":["Tornado",3,"Tornado"],"28000013":["Clone",3,"Clone"],"28000014":["Earthquake",3,"Terremoto"],"28000015":["Barbarian Barrel",2,"Barril de Bárbaro"],"28000016":["Heal Spirit",1,"Espírito Curador"],"28000017":["Giant Snowball",2,"Bola de Neve"],"28000018":["Royal Delivery",3,"Encomenda Real"],"28000023":["Void",5,"Vácuo"],"28000024":["Goblin Curse",2,"Maldição Goblin"],"28000025":["Spirit Empress",6,"Imperatriz Espiritual"],"28000026":["Vines",3,"Vinhas"],"26000108":["Barbarian King",7,"Rei Bárbaro"],"26000107":["Minion Giant",4,"Gigante Servo"],"159000000":["Tower Princess",null,"Princesa da Torre"],"159000001":["Cannoneer",null,"Canhoneiro"],"159000002":["Dagger Duchess",null,"Duquesa das Adagas"],"159000004":["Royal Chef",null,"Cozinheiro Real"]},SP={"n": 12, "rows": 11, "m": {"26000000": 0, "26000001": 1, "26000002": 2, "26000003": 3, "26000004": 4, "26000005": 5, "26000006": 6, "26000007": 7, "26000008": 8, "26000009": 9, "26000010": 10, "26000011": 11, "26000012": 12, "26000013": 13, "26000014": 14, "26000015": 15, "26000016": 16, "26000017": 17, "26000018": 18, "26000019": 19, "26000020": 20, "26000021": 21, "26000022": 22, "26000023": 23, "26000024": 24, "26000025": 25, "26000026": 26, "26000027": 27, "26000028": 28, "26000029": 29, "26000030": 30, "26000031": 31, "26000032": 32, "26000033": 33, "26000034": 34, "26000035": 35, "26000036": 36, "26000037": 37, "26000038": 38, "26000039": 39, "26000040": 40, "26000041": 41, "26000042": 42, "26000043": 43, "26000044": 44, "26000045": 45, "26000046": 46, "26000047": 47, "26000048": 48, "26000049": 49, "26000050": 50, "26000051": 51, "26000052": 52, "26000053": 53, "26000054": 54, "26000055": 55, "26000056": 56, "26000057": 57, "26000058": 58, "26000059": 59, "26000060": 60, "26000061": 61, "26000062": 62, "26000063": 63, "26000064": 64, "26000065": 65, "26000067": 66, "26000068": 67, "26000069": 68, "26000072": 69, "26000074": 70, "26000077": 71, "26000080": 72, "26000083": 73, "26000084": 74, "26000085": 75, "26000087": 76, "26000093": 77, "26000095": 78, "26000096": 79, "26000097": 80, "26000099": 81, "26000101": 82, "26000102": 83, "26000103": 84, "27000000": 85, "27000001": 86, "27000002": 87, "27000003": 88, "27000004": 89, "27000005": 90, "27000006": 91, "27000007": 92, "27000008": 93, "27000009": 94, "27000010": 95, "27000012": 96, "27000013": 97, "28000000": 98, "28000001": 99, "28000002": 100, "28000003": 101, "28000004": 102, "28000005": 103, "28000006": 104, "28000007": 105, "28000008": 106, "28000009": 107, "28000010": 108, "28000011": 109, "28000012": 110, "28000013": 111, "28000014": 112, "28000015": 113, "28000016": 114, "28000017": 115, "28000018": 116, "28000023": 117, "28000024": 118, "28000025": 119, "28000026": 120}};
 const BADGE={"16000000":"Flame_01","16000001":"Flame_02","16000002":"Flame_03","16000003":"Flame_04","16000004":"Sword_01","16000005":"Sword_02","16000006":"Sword_03","16000007":"Sword_04","16000008":"Bolt_01","16000009":"Bolt_02","16000010":"Bolt_03","16000011":"Bolt_04","16000012":"Crown_01","16000013":"Crown_02","16000014":"Crown_03","16000015":"Crown_04","16000016":"Arrow_01","16000017":"Arrow_02","16000018":"Arrow_03","16000019":"Arrow_04","16000020":"Diamond_Star_01","16000021":"Diamond_Star_02","16000022":"Diamond_Star_03","16000023":"Diamond_Star_04","16000024":"Skull_01","16000025":"Skull_02","16000026":"Skull_03","16000027":"Skull_04","16000028":"Skull_05","16000029":"Skull_06","16000030":"Moon_01","16000031":"Moon_02","16000032":"Moon_03","16000033":"Pine_01","16000034":"Pine_02","16000035":"Pine_03","16000036":"Traditional_Star_01","16000037":"Traditional_Star_02","16000038":"Traditional_Star_03","16000039":"Traditional_Star_04","16000040":"Traditional_Star_05","16000041":"Traditional_Star_06","16000042":"Star_Shine_01","16000043":"Star_Shine_02","16000044":"Star_Shine_03","16000045":"Diamond_01","16000046":"Diamond_02","16000047":"Diamond_03","16000048":"flag_a_01","16000049":"flag_a_02","16000050":"flag_a_03","16000051":"flag_b_01","16000052":"flag_b_02","16000053":"flag_b_03","16000054":"flag_c_03","16000055":"flag_c_04","16000056":"flag_c_05","16000057":"flag_c_06","16000058":"flag_c_07","16000059":"flag_c_08","16000060":"flag_d_01","16000061":"flag_d_02","16000062":"flag_d_03","16000063":"flag_d_04","16000064":"flag_d_05","16000065":"flag_d_06","16000066":"flag_f_01","16000067":"flag_f_02","16000068":"flag_g_01","16000069":"flag_g_02","16000070":"flag_i_01","16000071":"flag_i_02","16000072":"flag_h_01","16000073":"flag_h_02","16000074":"flag_h_03","16000075":"flag_j_01","16000076":"flag_j_02","16000077":"flag_j_03","16000078":"flag_k_01","16000079":"flag_k_02","16000080":"flag_k_03","16000081":"flag_k_04","16000082":"flag_k_05","16000083":"flag_k_06","16000084":"flag_l_01","16000085":"flag_l_02","16000086":"flag_l_03","16000087":"flag_m_01","16000088":"flag_m_02","16000089":"flag_m_03","16000090":"flag_n_01","16000091":"flag_n_02","16000092":"flag_n_03","16000093":"flag_n_04","16000094":"flag_n_05","16000095":"flag_n_06","16000096":"Twin_Peaks_01","16000097":"Twin_Peaks_02","16000098":"Gem_01","16000099":"Gem_02","16000100":"Gem_03","16000101":"Gem_04","16000102":"Coin_01","16000103":"Coin_02","16000104":"Coin_03","16000105":"Coin_04","16000106":"Elixir_01","16000107":"Elixir_02","16000108":"Heart_01","16000109":"Heart_02","16000110":"Heart_04","16000111":"Heart_03","16000112":"Tower_01","16000113":"Tower_02","16000114":"Tower_03","16000115":"Tower_04","16000116":"Fan_01","16000117":"Fan_02","16000118":"Fan_03","16000119":"Fan_04","16000120":"Fugi_01","16000121":"Fugi_02","16000122":"Fugi_03","16000123":"Fugi_04","16000124":"YingYang_01","16000125":"YingYang_02","16000126":"flag_c_01","16000127":"flag_c_02","16000128":"Cherry_Blossom_01","16000129":"Cherry_Blossom_02","16000130":"Cherry_Blossom_03","16000131":"Cherry_Blossom_04","16000132":"Cherry_Blossom_06","16000133":"Cherry_Blossom_05","16000134":"Cherry_Blossom_07","16000135":"Cherry_Blossom_08","16000136":"Bamboo_01","16000137":"Bamboo_02","16000138":"Bamboo_03","16000139":"Bamboo_04","16000140":"Orange_01","16000141":"Orange_02","16000142":"Lotus_01","16000143":"Lotus_02","16000144":"A_Char_King_01","16000145":"A_Char_King_02","16000146":"A_Char_King_03","16000147":"A_Char_King_04","16000148":"A_Char_Barbarian_01","16000149":"A_Char_Barbarian_02","16000150":"A_Char_Prince_01","16000151":"A_Char_Prince_02","16000152":"A_Char_Knight_01","16000153":"A_Char_Knight_02","16000154":"A_Char_Goblin_01","16000155":"A_Char_Goblin_02","16000156":"A_Char_DarkPrince_01","16000157":"A_Char_DarkPrince_02","16000158":"A_Char_DarkPrince_03","16000159":"A_Char_DarkPrince_04","16000160":"A_Char_MiniPekka_01","16000161":"A_Char_MiniPekka_02","16000162":"A_Char_Pekka_01","16000163":"A_Char_Pekka_02","16000164":"A_Char_Hammer_01","16000165":"A_Char_Hammer_02","16000166":"A_Char_Rocket_01","16000167":"A_Char_Rocket_02","16000168":"Freeze_01","16000169":"Freeze_02","16000170":"Clover_01","16000171":"Clover_02","16000172":"flag_h_04","16000173":"flag_e_02","16000174":"flag_i_03","16000175":"flag_e_01","16000176":"A_Char_Barbarian_03","16000177":"A_Char_Prince_03","16000178":"A_Char_Bomb_01","16000179":"A_Char_Bomb_02"};
+const API="https://api.analysis-royale.workers.dev";
+const { unpack } = (() => {
+// Pacote de partidas: o mesmo código empacota no servidor e abre no celular.
+//
+// Uma partida solta ocupa uns 500 bytes de JSON, quase tudo repetido (nomes de campo, números de carta, data inteira).
+// Aqui cada campo vira uma coluna, o que dá para calcular sai, e o resultado é comprimido: uns 80 bytes por partida.
+// Cada pacote diz a sua versão. Campo novo entra como coluna nova; pacote antigo continua abrindo.
+
+const PACK_VERSION = 1;
+const PACK_MODES = ['Ranqueada', 'Troféus', 'Duelo', 'Amistosa', 'Guerra', 'Evento'];
+
+// 26000072 (tropa), 27000009 (construção), 28000011 (feitiço) -> 72, 1009, 2011
+const cardToShort = id => (Math.floor(id / 1e6) - 26) * 1000 + id % 1e6;
+const shortToCard = n => (26 + Math.floor(n / 1000)) * 1e6 + n % 1000;
+const TOWER_BASE = 159000000, BADGE_BASE = 16000000;
+
+const timeToSeconds = t => Date.parse(t.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d).*$/, '$1-$2-$3T$4:$5:$6Z')) / 1000;
+const secondsToTime = s => new Date(s * 1000).toISOString().replace(/[-:]/g, '');
+const sum = list => list.reduce((a, x) => a + x, 0);
+const scaled = (x, k) => x == null ? null : Math.round(x * k);
+
+// evoluções e heróis do deck, um dígito por carta na ordem do deck: {26000072: 1} -> "001"
+const formsToDigits = (deck, forms) => forms ? deck.map(id => forms[id] || 0).join('').replace(/0+$/, '') : '';
+const digitsToForms = (deck, digits) => {
+  const forms = {};
+  [...digits].forEach((d, i) => { if (d !== '0') forms[deck[i]] = +d; });
+  return forms;
+};
+
+// Partidas em ordem de tempo -> objeto de colunas
+function toColumns(battles) {
+  const decks = [], deckIndex = new Map(), times = battles.map(b => timeToSeconds(b.t));
+  const own = battles.map(b => {
+    const key = b.md.join();
+    if (!deckIndex.has(key)) { deckIndex.set(key, decks.length); decks.push(b.md.map(cardToShort)); }
+    return deckIndex.get(key);
+  });
+  const col = f => battles.map(b => f(b) ?? null);
+  const towers = key => [0, 1, 2].flatMap(i => battles.map(b => b[key]?.[i] ?? null));
+  // o total só fica guardado quando não é a soma das torres
+  const total = (hp, tw) => col(b => b[tw] && sum(b[tw]) === b[hp] ? null : b[hp]);
+  const cols = {
+    t: times.map((s, i) => i ? s - times[i - 1] : s), n: col(b => b.n),
+    o: col(b => b.o), ot: col(b => b.ot), og: col(b => b.og), ob: col(b => b.ob && b.ob - BADGE_BASE),
+    c: col(b => b.c), oc: col(b => b.oc), m: col(b => PACK_MODES.indexOf(b.m)), lg: col(b => b.lg),
+    d: decks, md: own, od: battles.flatMap(b => b.od.map(cardToShort)),
+    me: battles.map(b => formsToDigits(b.md, b.me)), oe: battles.map(b => formsToDigits(b.od, b.oe)),
+    tw: towers('tw'), otw: towers('otw'), hp: total('hp', 'tw'), ohp: total('ohp', 'otw'),
+    lk: col(b => scaled(b.lk, 10)), olk: col(b => scaled(b.olk, 10)), nv: col(b => scaled(b.nv, 100)), onv: col(b => scaled(b.onv, 100)),
+    tr: col(b => b.tr), dt: col(b => b.dt), otr: col(b => b.otr), tp: col(b => b.tp && b.tp - TOWER_BASE), otp: col(b => b.otp && b.otp - TOWER_BASE),
+  };
+  for (const k in cols) if (cols[k].every(x => x === null || x === '')) delete cols[k];
+  return { v: PACK_VERSION, ...cols };
+}
+
+function fromColumns(p) {
+  if (!(p.v <= PACK_VERSION)) throw new Error('Pacote de versão mais nova: atualize a página');
+  const count = p.t.length, decks = p.d.map(d => d.map(shortToCard)), out = [];
+  const tower = (k, i) => { const w = [0, 1, 2].map(j => p[k]?.[i + j * count]).filter(x => x); return w.length ? w : null; };
+  let time = 0;
+  for (let i = 0; i < count; i++) {
+    time += p.t[i];
+    const at = k => p[k]?.[i] ?? null, md = decks[p.md[i]], od = p.od.slice(i * 8, i * 8 + 8).map(shortToCard);
+    const tw = tower('tw', i), otw = tower('otw', i);
+    const b = { t: secondsToTime(time), o: at('o'), c: at('c'), oc: at('oc'), md: [...md], od, hp: at('hp') ?? sum(tw || []), ohp: at('ohp') ?? sum(otw || []), lk: at('lk') === null ? null : at('lk') / 10, olk: at('olk') === null ? null : at('olk') / 10, m: PACK_MODES[p.m[i]] };
+    const set = (k, v) => { if (v !== null) b[k] = v; };
+    if (at('me')) b.me = digitsToForms(md, p.me[i]);
+    if (at('oe')) b.oe = digitsToForms(od, p.oe[i]);
+    for (const k of ['tr', 'dt', 'n', 'ot', 'og', 'otr', 'lg']) set(k, at(k));
+    set('ob', at('ob') === null ? null : at('ob') + BADGE_BASE);
+    set('tw', tw); set('otw', otw);
+    set('nv', at('nv') === null ? null : at('nv') / 100); set('onv', at('onv') === null ? null : at('onv') / 100);
+    set('tp', at('tp') === null ? null : at('tp') + TOWER_BASE); set('otp', at('otp') === null ? null : at('otp') + TOWER_BASE);
+    out.push(b);
+  }
+  return out;
+}
+
+const pump = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+
+// O banco devolve bytes como lista de números, o que é lento. Texto base64 passa direto, sem o servidor abrir.
+async function pack(battles) {
+  const bytes = await pump(new TextEncoder().encode(JSON.stringify(toColumns(battles))), new CompressionStream('deflate-raw'));
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(s);
+}
+async function unpack(text) {
+  if (!text) return [];
+  const raw = atob(text), bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return fromColumns(JSON.parse(new TextDecoder().decode(await pump(bytes, new DecompressionStream('deflate-raw')))));
+}
+
+return { unpack };
+})();
+// Dados de um jogador: baixa em pacotes, guarda no aparelho ainda empacotado e só abre o que mudou.
+// Uma ficha é { tag, nome, at, perfil?, furos?, blocos: [texto], aberto: texto }. Blocos fechados nunca mudam.
+
+const guardado = async url => {
+  try { return await (await (await caches.open('dados')).match(url))?.json(); } catch { /* sem espaço ou janela anônima */ }
+};
+const guardar = async (url, valor) => {
+  try { await (await caches.open('dados')).put(url, new Response(JSON.stringify(valor))); } catch { /* segue sem guardar */ }
+};
+
+const chaveDaFicha = tag => API + '/f3/' + tag;
+const fichaGuardada = async tag => {
+  const f = await guardado(chaveDaFicha(tag));
+  return Array.isArray(f?.blocos) ? f : null;
+};
+
+// Pede ao servidor só os blocos que faltam. Lança Error com a mensagem do servidor e o código em "s".
+async function baixarFicha(tag, antes) {
+  let blocos = antes?.blocos || [], parte;
+  do {
+    const resposta = await fetch(`${API}/j/${tag}?b=${blocos.length}`);
+    parte = await resposta.json();
+    if (!resposta.ok) throw Object.assign(new Error(parte.erro), { s: resposta.status });
+    if (parte.fechados < blocos.length) { blocos = []; continue; } // a conta foi refeita no servidor
+    blocos = [...blocos, ...parte.blocos];
+    if (!parte.blocos.length) break;
+  } while (blocos.length < parte.fechados);
+  const { tag: t, nome, at, furos } = parte;
+  const ficha = { tag: t, nome, at, furos, perfil: parte.perfil || antes?.perfil, blocos, aberto: parte.aberto };
+  guardar(chaveDaFicha(tag), ficha);
+  return ficha;
+}
+
+const abertos = new Map(); // texto do bloco fechado -> partidas, para não abrir duas vezes na mesma visita
+async function partidasDaFicha(ficha) {
+  const listas = await Promise.all(ficha.blocos.map(texto => {
+    if (!abertos.has(texto)) abertos.set(texto, unpack(texto));
+    return abertos.get(texto);
+  }));
+  return [...listas.flat(), ...await unpack(ficha.aberto)].reverse(); // mais nova primeiro
+}
+
 // Funções puras: recebem partidas em ordem cronológica, devolvem métricas.
 const wins=a=>{let w=0;for(const b of a)if(b.win)w++;return w};
 const rate=a=>a.length?wins(a)/a.length:null;
@@ -717,9 +855,9 @@ let PROS=[],JG=null,SEUS=[];try{SEUS=JSON.parse(localStorage.getItem('jogadores'
 const vida=p=>p?.v&&p.d?p.v/(p.v+p.d):null;
 function escolha(){const g=(t,L)=>L.length?`<h3 class="fase">${t}</h3><div class="jg">${L.map(a=>`<button data-jg="${esc(a.tag)}" aria-pressed="${JG?.tag===a.tag}">${flag(a.tag)}<span>${esc(a.nome)}</span></button>`).join('')}</div>`:'',am=uniq(SEUS,REC(),ALL||[],IDX).filter(a=>a.tag!==ME.tag&&!PROS.some(p=>p.tag===a.tag));
  return g('Profissionais',PROS)+g('Amigos e quem usa o app',am)+`<form class="tf" id="jf" style="margin-top:20px"><input name="t" aria-label="Tag de outro jogador" placeholder="Outra tag" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required><button>Comparar</button><p class="m" id="je" role="alert"></p></form>`}
-async function jogador(tag){const url=API+'/p/'+tag,loc=API+'/f2/'+tag;$('je')&&($('je').textContent='Buscando as partidas.');
- try{let d=await kept(loc);const usa=d=>{const t=merge([d]);JG={tag,nome:PROS.find(p=>p.tag===tag)?.nome||d.nome,pf:d.perfil||{},todas:t,a:byMode(t,'')}};
-  const x=await fetch(url).catch(()=>null),j=x&&await x.json();if(j&&!x.ok)throw Error(j.erro);if(j){d=j;keep(loc,j)}if(!d)throw Error('Sem conexão. Tente de novo.');usa(d);
+async function jogador(tag){$('je')&&($('je').textContent='Buscando as partidas.');
+ try{const antes=await fichaGuardada(tag),d=await baixarFicha(tag,antes).catch(e=>{if(e.s||!antes)throw e.s?e:Error('Sem conexão. Tente de novo.');return antes});
+  const t=merge([{...d,battles:await partidasDaFicha(d)}]);JG={tag,nome:PROS.find(p=>p.tag===tag)?.nome||d.nome,pf:d.perfil||{},todas:t,a:byMode(t,'')};
   if(!PROS.some(p=>p.tag===tag)){SEUS=uniq([{tag,nome:d.nome}],SEUS).slice(0,20);try{localStorage.setItem('jogadores',JSON.stringify(SEUS))}catch{}}
   ver++;if(aba()==='tops'){pinta('tops');$('t1').scrollIntoView({behavior:calmo.matches?'auto':'smooth',block:'start'})}}catch(e){if($('je'))$('je').textContent=e.message}}
 $('t0').addEventListener('click',e=>{const b=e.target.closest('[data-jg]');if(b)jogador(b.dataset.jg)});
@@ -788,7 +926,7 @@ function load(docs){all=merge(docs);ok=true;names={};const D=byDeck(all),used={}
 const como=()=>open({title:'Como funciona',html:()=>{const T=all.filter(b=>b.t),f=x=>new Date(ms(x)).toLocaleString('pt-BR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});return`<div style="display:grid;gap:14px"><p><b>Você só joga.</b> Um robô busca suas partidas a cada meia hora, mais ou menos, com o app aberto ou fechado.${API?' Ao abrir, ele também busca na hora.':''}</p><p><b>Nada se apaga.</b> O jogo só informa as últimas partidas, cerca de 30. O robô guarda cada uma aqui, e o histórico cresce a partir de agora. Partidas de antes disso não dá para recuperar.</p>${FUROS?`<p><b>Pode faltar partida.</b> Em ${pl(FUROS,'momento','momentos')} você jogou mais rápido do que o robô conseguiu buscar.</p>`:''}<p><b>Duas cópias.</b> Suas partidas ficam no banco do app e numa cópia de segurança diária em outro serviço.</p><p><b>O que conta.</b> Geral soma Ranqueada e Troféus. Guerra, amistosas e eventos ficam guardados, mas fora das contas.</p>${T.length?`<p class="m">${all.length} partidas guardadas. Primeira com horário: ${f(T[0].t)}. Mais recente: ${f(T.at(-1).t)}.</p>`:''}</div>`}});
 const who=()=>{$('who').textContent=ME.nome;$('avt').innerHTML=ME.tag?flag(ME.tag):'';document.title=ME.nome+' | Analysis Royale'};
 const link=t=>location.origin+location.pathname+'?p='+t;
-const API="https://api.analysis-royale.workers.dev";const REC=()=>{try{return JSON.parse(localStorage.getItem('contas')||'[]').filter(a=>/^[0289PYLQGRJCUV]{3,14}$/.test(a?.tag))}catch{return[]}};
+const REC=()=>{try{return JSON.parse(localStorage.getItem('contas')||'[]').filter(a=>/^[0289PYLQGRJCUV]{3,14}$/.test(a?.tag))}catch{return[]}};
 const remember=()=>{try{localStorage.setItem('contas',JSON.stringify([{tag:ME.tag,nome:ME.nome},...REC().filter(a=>a.tag!==ME.tag)].slice(0,12)))}catch{}};
 $('acc').addEventListener('click',()=>{open({title:'Contas',html:()=>{const L=uniq([{tag:ME.tag,nome:ME.nome}],REC(),IDX,ALL||[]);return(API?'<form class="tf" data-tf style="padding-top:8px"><input name="t" id="actag" aria-label="Tag do jogador" placeholder="Colar outra tag" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required><button>Ver</button><p class="l m" role="alert"></p></form>':'')+L.map(accRow).join('')+`<button class="btn" id="shr">Compartilhar o link de ${esc(ME.nome)}</button>${PWA?'<button class="btn" id="inst">Instalar no celular</button>':IOS?'<p class="m" style="padding:14px 0;border-top:1px solid var(--ln)">Pra virar app no iPhone: no Safari, toque em Compartilhar e em Adicionar à Tela de Início.</p>':''}<button class="btn" id="how">Como funciona</button><p class="m" style="margin-top:12px">${ULT}</p>`}});const s=stack.at(-1);if(!ALL)people().then(()=>{if(stack.at(-1)===s&&!$('actag')?.value)paint($('shc').scrollTop)})});
 document.addEventListener('input',e=>{if(e.target.id==='hitag'){const t=cleanTag(e.target.value);$('hfl').innerHTML=flag(t.length>2?t:'?')}});
@@ -796,7 +934,7 @@ const cleanTag=v=>v.trim().replace(/^.*[?&]p=/i,'').replace(/[#\s]/g,'').toUpper
 document.addEventListener('submit',async e=>{const f=e.target.closest('[data-tf]');if(!f)return;e.preventDefault();const t=cleanTag(f.t.value),m=f.querySelector('p'),b=f.querySelector('button');
  if(!/^[0289PYLQGRJCUV]{3,14}$/.test(t)){m.textContent='Essa tag não parece certa. Ela só usa 0 2 8 9 P Y L Q G R J C U V.';return}
  m.textContent='';b.disabled=true;b.textContent='Buscando';
- try{const x=await fetch(API+'/p/'+t),j=await x.json();if(!x.ok)throw new Error(j.erro);location.href=link(t)}catch(x){m.textContent=x instanceof TypeError||!x.message?'Sem conexão com o servidor. Tente de novo em um minuto.':x.message;b.disabled=false;b.textContent='Ver'}});
+ try{await baixarFicha(t,await fichaGuardada(t));location.href=link(t)}catch(x){m.textContent=x instanceof TypeError||!x.message?'Sem conexão com o servidor. Tente de novo em um minuto.':x.message;b.disabled=false;b.textContent='Ver'}});
 const accRow=a=>`<button class="op cta" data-acc="${esc(a.tag)}" aria-pressed="${a.tag===ME.tag}">${flag(a.tag)}<span><b>${esc(a.nome)}</b><br><span class="m">#${esc(a.tag)}</span></span></button>`;
 let ALL=null;const people=async()=>ALL??=API?await js(API+'/contas').then(x=>x.contas,()=>[]):[];
 const uniq=(...l)=>{const m=new Map();l.flat().forEach(a=>{if(a?.tag&&!m.has(a.tag))m.set(a.tag,a)});return[...m.values()]};
@@ -832,9 +970,7 @@ const wait=()=>{document.body.classList.add('wait');document.body.dataset.v='res
 const tm=setTimeout(fail,15000);
 const js=async u=>{const x=await fetch(u,{cache:'no-cache'});if(!x.ok)throw 0;return x.json()};
 // cópia no aparelho: a tela abre na hora e a rede só traz o que mudou
-const kept=async u=>{try{return await(await(await caches.open('dados')).match(u))?.json()}catch{}};
-const keep=async(u,v)=>{try{await(await caches.open('dados')).put(u,new Response(JSON.stringify(v)))}catch{}};
-const fast=async(u,use)=>{const old=await kept(u),net=js(u).then(v=>{use(v);keep(u,v)},()=>{});if(old)use(old);else await net};
+const fast=async(u,use)=>{const old=await guardado(u),net=js(u).then(v=>{use(v);guardar(u,v)},()=>{});if(old)use(old);else await net};
 let gt=null;const getTops=()=>gt??=js('data/tops.json').then(d=>{TP=d.battles.filter(b=>Array.isArray(b.md)&&Array.isArray(b.od)).map(b=>({...b,win:b.c>b.oc,deck:dkey(b.md),ac:avgCost(b.od),arq:mainCard(b.od)}));if(!$('v-tops').hidden)draw()},()=>{gt=null;$('tn').textContent='As partidas dos tops não abriram. Toque em outra aba e volte.'});
 const addPatch=p=>{for(const i in p)PATCH[i]=p[i]};
 const addCards=c=>{for(const [i,[n,e,...u]] of Object.entries(c)){CARDS[i]??=[n,e,n];ICON[i]=u.map(x=>/^https:\/\/api-assets\.clashroyale\.com\/[\w\/.\-]+$/.test(x)?x:null)}};
@@ -842,16 +978,14 @@ const hello=m=>{clearTimeout(tm);document.body.classList.remove('wait');document
 (async()=>{
  const Q=new URLSearchParams(location.search),T=cleanTag(Q.get('p')||'')||Q.has('app')&&REC()[0]?.tag||'',idx=fast('data/indice.json',v=>IDX=v);fast('data/jogadores.json',v=>{PROS=v;if(ok&&aba()==='tops'&&tmode==='meus'){ver++;pinta('tops')}});
  if(!T){await idx;return hello()}
- fast('data/patches.json',addPatch);const cards=fast('data/cards.json',addCards),url=API+'/p/'+T,loc=API+'/f2/'+T,part={};
+ fast('data/patches.json',addPatch);const cards=fast('data/cards.json',addCards),part={};
  ME={tag:T,nome:REC().find(a=>a.tag===T)?.nome||'#'+T};who();wait();
  const show=()=>{if(stack.length){late=show;return}clearTimeout(tm);load(Object.values(part))};
  const put=async(k,d)=>{if(d.nome&&!d.nome.startsWith('#')){ME.nome=d.nome;who()}if(d.perfil)PF=d.perfil;if(d.furos)FUROS=d.furos;part[k]=d;await cards;if(d.battles.length||ok){remember();show()}};
- const fresh=async()=>{const old=part.api||await kept(loc),from=old?.battles[0]?.t,x=await fetch(url+(from?'?depois='+from:'')),j=await x.json();
-  if(!x.ok)throw Object.assign(new Error(j.erro),{s:x.status});
-  const add=from?j.battles.filter(b=>b.t>=from):j.battles,rest=from?old.battles.filter(b=>b.t<from):[],d={...j,battles:[...add,...rest]};
-  if(part.api&&d.battles.length===part.api.battles.length&&!!part.api.perfil===!!d.perfil)return;await put('api',d);keep(loc,d)};
- const old=API&&await kept(loc);if(old)await put('api',old);
- const site=idx.then(()=>{if(!IDX.some(a=>a.tag===T))return;return Promise.all(['antigas.',''].map(k=>js(`data/p/${T}.${k}json`).then(d=>put('site'+k,d),()=>{})))});
+ let ficha=null;const usar=async f=>{const mudou=!ficha||f.aberto!==ficha.aberto||f.blocos.length!==ficha.blocos.length||!!f.perfil!==!!ficha.perfil;ficha=f;if(mudou)await put('api',{...f,battles:await partidasDaFicha(f)})};
+ const fresh=async()=>usar(await baixarFicha(T,ficha));
+ const old=API&&await fichaGuardada(T);if(old)await usar(old);
+ const site=idx.then(()=>{if(!IDX.some(a=>a.tag===T))return;return js(`data/p/${T}.antigas.json`).then(d=>put('antigas',d),()=>{})});
  let err=null;await Promise.all([site,API?fresh().catch(e=>err=e):0]);
  const any=Object.values(part).some(d=>d.battles.length);
  if(!any){if(err){if(err.s===404||err.s===400)try{localStorage.setItem('contas',JSON.stringify(REC().filter(a=>a.tag!==T)))}catch{}ME.tag='';return hello(err.s?err.message:'Sem conexão com o servidor. Tente de novo em um minuto.')}clearTimeout(tm);load([])}
