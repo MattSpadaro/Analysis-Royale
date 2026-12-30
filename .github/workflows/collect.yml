@@ -5,7 +5,7 @@ on:
     - cron: "41 8 * * *"     # tops, 1 vez por dia
   workflow_dispatch:
   push:
-    paths: [data/contas.json, scripts/collect.py]
+    paths: [data/contas.json, scripts/collect.py, scripts/balanceamento.py]
 permissions:
   contents: write
 concurrency: collect
@@ -22,8 +22,9 @@ jobs:
         run: python3 scripts/collect.py tops
       - if: github.event_name != 'schedule' || github.event.schedule == '41 8 * * *'
         run: python3 scripts/collect.py cards
-      - if: github.event_name == 'push'
-        run: python3 scripts/collect.py campos
+      - if: github.event_name != 'schedule' || github.event.schedule == '41 8 * * *'
+        continue-on-error: true
+        run: python3 scripts/balanceamento.py
       - name: Salvar
         run: |
           git config user.name "github-actions[bot]"

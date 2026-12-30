@@ -87,3 +87,6 @@ const zoaRival=x=>{const o=[...String(x.o)].slice(0,18).join('').trim().replace(
   if(!w)return um([`Encontrou ${o} ${v} e perdeu todas. Já pode chamar de pai.`,`${o} te achou ${v}. Ganhou todas. Coincidência é que não é.`],s);
   if(!l)return um([`${o} cruzou com você ${v} e não levou uma. Freguês.`,`Enfrentou ${o} ${v}. Ganhou todas. Ele já te reconhece pelo medo.`],s);
   return w>l?`${o} insiste em voltar: ${p} pra você.`:l>w?`${o} de novo. ${p} pra ele. Virou rotina.`:`${o} e você: ${p}. Isso pede desempate.`};
+
+// você contra um jogador específico, pela carreira
+const zoaVersus=(x,y,o,s)=>x==null||y==null?`${o} de um lado, você do outro.`:y-x>=.08?um([`${o} ganha ${pc(y)} na vida. Você, ${pc(x)}. Pega um banquinho e assiste.`,`${pc(x)} contra ${pc(y)} na carreira. ${o} nem sabe que você existe.`,`Na carreira, ${pc(y)} a ${pc(x)} pra ${o}. O sonho é livre.`],s):x-y>=.08?um([`${pc(x)} contra ${pc(y)} na carreira. Pode contar vantagem, mas confere o nível dos rivais.`,`Na carreira você ganha mais que ${o}: ${pc(x)} a ${pc(y)}. Tira print.`],s):`${pc(x)} você, ${pc(y)} ${o}. Tão perto que dá briga.`;

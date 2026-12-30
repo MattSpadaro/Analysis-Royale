@@ -1,6 +1,6 @@
 // Sobe o servidor local com um jogo falso e testa o caminho todo.
 import http from 'node:http'; import { spawn, execFileSync } from 'node:child_process'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import crypto from 'node:crypto'; import path from 'node:path';
-import { compact, expand } from '../src/compact.js';
+import { compact, expand } from '../src/compact.js'; import { espera } from '../src/index.js';
 const cards = (k, evo) => Array.from({ length: 8 }, (_, i) => ({ id: k + i, level: 9 + i % 3, maxLevel: i % 2 ? 11 : 16, ...(evo && i === 0 ? { evolutionLevel: evo } : {}) }));
 const pl = (n, c, k, x = {}) => ({ tag: '#' + n, name: n, crowns: c, kingTowerHitPoints: 4800, princessTowersHitPoints: [3000, 1000], elixirLeaked: 1.234, supportCards: [{ id: 159000000 + c % 2 }], clan: { tag: '#C', name: 'Clã ' + n, badgeId: 16000001 }, cards: cards(k, 1), ...x });
 const bt = (t, type, a, b, x = {}) => ({ type, battleTime: t, team: [pl('eu "aspas"', a, 26000000, x)], opponent: [pl('rival <b>', b, 26000010, { princessTowersHitPoints: null })] });
@@ -9,6 +9,10 @@ const LOG = [{ ...bt('20261229T100000.000Z', 'pathOfLegend', 1, 0, { trophyChang
 // o conversor daqui e o do coletor em Python precisam dar o mesmo resultado
 const py = JSON.parse(execFileSync('python3', ['-c', 'import sys,json;sys.path.insert(0,"../scripts");import collect as c;print(json.dumps([x for b in json.load(sys.stdin) for x in map(c.compact,c.expand(b)) if x]))'], { input: JSON.stringify(LOG), env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } }));
 assert.deepEqual(JSON.parse(JSON.stringify(LOG.flatMap(expand).map(compact).filter(Boolean))), py);
+{ // ritmo da busca: jogando agora volta logo, parado volta tarde
+  const now = Date.UTC(2026, 11, 29, 12), t = h => new Date(now - h * 36e5).toISOString().replace(/[-:]/g, '');
+  assert.deepEqual([[.2], [4], [30], [200], []].map(L => espera(L.map(t), now) / 36e5), [.5, 2, 6, 12, 12]);
+}
 let calls = 0, down = false, data = LOG;
 const game = http.createServer((q, r) => { const prof = !q.url.endsWith('/battlelog'); if (!prof) calls++; assert.equal(q.headers.authorization, 'Bearer segredo-de-teste-123456'); if (down) { r.statusCode = 503; return r.end('{}') } if (q.url.includes('%23999')) { r.statusCode = 404; return r.end('{}') } if (q.url.includes('/clans/%23R82')) return r.end(JSON.stringify({ memberList: [{ tag: '#YP9GLURRP', trophies: 5, donations: 0 }, { tag: '#A', trophies: 9, donations: 3 }, { tag: '#B', trophies: 1, donations: 7 }] })); r.end(JSON.stringify(prof ? { tag: '#YP9GLURRP', cards: [{ level: 16, maxLevel: 16 }, { level: 6, maxLevel: 11 }], currentPathOfLegendSeasonResult: { leagueNumber: 5 }, wins: 5, losses: 3, clan: { tag: '#R82', name: 'Clã', badgeId: 16000158 }, badges: [{ name: 'YearsPlayed', level: 7, progress: 2766 }, { name: 'MasteryLog', level: 10, maxLevel: 10, iconUrls: { large: 'https://api-assets.clashroyale.com/playerbadges/512/ab-C_1.png' } }, { name: 'MasteryBats', level: 7, maxLevel: 10 }] } : data)) }).listen(0);
 await new Promise(r => game.on('listening', r));
@@ -38,6 +42,11 @@ try {
   assert.equal((await get('/p/2PP'))[1].battles.length, 2);
   assert.deepEqual((await get('/contas'))[1].contas.map(a => a.tag), ['2PP', 'YP9GLURRP']);
   await fetch(U + '/__scheduled?cron=*+*+*+*+*'); assert.equal(calls, 5, 'contas recentes não são recoletadas');
+  { // cópia só lê; a lista completa vem por tag; conta desconhecida não é criada
+    const n = calls, [s1, c] = await get('/p/YP9GLURRP?copia=1'); assert.equal(s1, 200); assert.equal(c.battles.length, 5); assert.ok(c.battles[0].t < c.battles[4].t);
+    assert.equal((await get('/p/PYL?copia=1'))[0], 404); assert.equal(calls, n);
+    assert.deepEqual((await get('/contas?todas'))[1].contas.map(a => a.tag), ['2PP', 'YP9GLURRP']);
+  }
   console.log('OK', calls, 'chamadas');
 } finally { try { process.kill(-w.pid) } catch {} game.close(); jwks.close(); fs.rmSync(dir, { recursive: true, force: true }) }
 process.exit(0);
