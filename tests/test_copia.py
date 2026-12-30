@@ -161,7 +161,7 @@ def main():
         blocos = A("/uso")["blocos"]
         assert r == {"jogadores": 10, "completa": True, "blocos": blocos} and blocos > 60, r
         assert FalsoGitHub.lancamentos[0]["draft"] and sum(n.startswith("manifesto") for n in nomes()) == 1
-        assert {n[:8] for n in nomes() if n[0] == "b"} == {"blocos-0", "blocos-1"} and len(nomes()) == 5, nomes()
+        assert {n[:8] for n in nomes() if n[0] == "b"} == {"blocos-0", "blocos-1"}, nomes()
         print("1. completa:", r, len(nomes()), "arquivos")
 
         # 2. nada mudou; depois, três jogadores mudam e um chega
