@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { d1 } from './d1.mjs';
 import servidor from '../src/index.js';
 import { unpack } from '../../src/pack.js';
-const [N, DIAS, LOTE = 4] = process.argv.slice(2).map(Number), MIN = 60e3, DIA = 864e5;
+const [N, DIAS, LOTE = 2] = process.argv.slice(2).map(Number), MIN = 60e3, DIA = 864e5;
 let semente = 7; const rnd = () => (semente = (semente * 1103515245 + 12345) % 2147483648) / 2147483648;
 const real = JSON.parse(readFileSync(new URL('../../data/tops.json', import.meta.url))).battles;
 let agora = Date.UTC(2027, 0, 4); Date.now = () => agora;

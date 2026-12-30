@@ -1,17 +1,27 @@
 name: Testes
 on:
   push:
-    paths: [src/**, scripts/**, server/src/**, tests/**]
+    paths: [src/**, scripts/**, server/**, tests/**, index.html, sw.js]
 permissions:
   contents: read
 jobs:
   teste:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
       - run: python3 tests/test_collect.py
+      - run: python3 tests/test_copia.py
+      - name: Servidor, com banco de verdade e gente tentando quebrar
+        working-directory: server
+        run: npm ci && node test/run.mjs
       - run: node tests/test_rivais.mjs
       - run: node tests/test_zoeira.mjs
       - name: A página publicada bate com o código
         run: python3 scripts/build.py && git diff --exit-code index.html
+      - name: Página nos motores do Android e do iPhone
+        run: |
+          pip install -q playwright && playwright install --with-deps chromium webkit
+          python3 tests/test_tag.py && python3 tests/test_page.py && NAVEGADOR=webkit python3 tests/test_page.py

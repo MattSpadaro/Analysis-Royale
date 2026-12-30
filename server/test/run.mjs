@@ -29,7 +29,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'w-')), env = { ...process.env
 const velhas = noApp([...partidas(0, 199), duelo(199), ...partidas(200, 300)]);
 { const p = await getPlatformProxy({ persist: { path: dir + '/v3' } }), { DB } = p.env; // o banco como está hoje, no formato antigo
   await DB.batch(ANTIGO.map(s => DB.prepare(s))); await DB.batch([...contaAntiga('J8J8', velhas), ...contaAntiga('9L9L', velhas.slice(0, 9), 1)].map(([q, ...a]) => DB.prepare(q).bind(...a))); await p.dispose(); }
-const w = spawn('npx', ['wrangler', 'dev', '--local', '--test-scheduled', '--port', '8799', '--persist-to', dir, ...Object.entries({ KEK: crypto.randomBytes(32).toString('base64'), GH_JWKS: F + '/jwks', CR_BASE: F, CHEIO: '1' }).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { env, detached: true });
+const w = spawn('npx', ['wrangler', 'dev', '--local', '--test-scheduled', '--port', '8799', '--persist-to', dir, ...Object.entries({ KEK: crypto.randomBytes(32).toString('base64'), GH_JWKS: F + '/jwks', CR_BASE: F, CHEIO: '1', LOTE: '4' }).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { env, detached: true });
 let saida = ''; w.stdout.on('data', d => saida += d); w.stderr.on('data', d => saida += d);
 const s = cliente((p, o) => fetch(U + p, o)), relogios = () => Promise.all(RELOGIOS.map(c => fetch(`${U}/__scheduled?cron=${encodeURIComponent(c)}`).then(r => assert.equal(r.status, 200))));
 try {

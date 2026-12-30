@@ -9,7 +9,7 @@ import { DIA, HORA } from './ritmo.js';
 
 const FRESCO = 60e3;         // aberto duas vezes no mesmo minuto não pergunta de novo ao jogo
 const NOVAS_POR_DIA = 5000;  // freio geral
-const LOTE = 4;              // jogadores por execução do relógio
+const LOTE = 2;              // jogadores por execução do relógio: 5 ms de processamento medidos, metade do limite grátis. No plano pago, suba pela variável LOTE
 // Relógios que batem todo minuto. Cada um tem o seu limite de processamento e a sua fatia de jogadores.
 const RELOGIOS = ['* * * * *', '*/1 * * * *', '0-59 * * * *', '0-59/1 * * * *', '0-29,30-59 * * * *'];
 const POR_PAGINA = 40;       // blocos por resposta: 5.120 partidas
@@ -20,6 +20,8 @@ const erro = (texto, status) => json({ erro: texto }, status);
 
 const lerTag = s => { const t = decodeURIComponent(s).replace(/^#/, '').toUpperCase().replace(/O/g, '0'); return /^[0289PYLQGRJCUV]{3,14}$/.test(t) ? t : null; };
 
+const novasDe = agora => 'novas-' + new Date(agora).toISOString().slice(0, 10);
+
 // Garante o jogador atualizado. Devolve { j, atrasado } ou { resposta } com o erro.
 async function abrir(env, req, tag) {
   const agora = Date.now();
@@ -27,14 +29,15 @@ async function abrir(env, req, tag) {
   if (!j) {
     const ip = req.headers.get('cf-connecting-ip') || '';
     if (env.LIMITE && !(await env.LIMITE.limit({ key: ip })).success) return { resposta: erro('Muitas contas novas de uma vez. Espere um minuto.', 429) };
-    if (await config.somar(env, 'novas-' + new Date(agora).toISOString().slice(0, 10)) > NOVAS_POR_DIA) return { resposta: erro('Muitas contas novas hoje. Tente amanhã.', 429) };
+    if (+(await config.ler(env, novasDe(agora))) >= NOVAS_POR_DIA) return { resposta: erro('Muitas contas novas hoje. Tente amanhã.', 429) };
   }
-  const antiga = !j || agora - j.vista > DIA / 4;
+  const nova = !j, antiga = nova || agora - j.vista > DIA / 4;
   let atrasado = false;
   if (!j || agora - j.lida > FRESCO) {
     try {
       j = await coletar(env, tag, j, { agora, aberta: true });
       if (!j) return { resposta: erro('Nenhuma partida recente com essa tag. Confira se digitou certo.', 404) };
+      if (nova) await config.somar(env, novasDe(agora)); // só conta quem existe: tag inventada não fecha a porta dos outros
     } catch (e) {
       console.error(tag, e.message);
       if (!j) return { resposta: erro('O jogo não respondeu agora. Tente de novo em um minuto.', 502) };
@@ -80,13 +83,13 @@ async function copia(env, q) {
 
 // Recebe partidas de fora (cópia restaurada, histórico antigo) e encaixa sem repetir.
 async function importar(env, req) {
-  const { tag: bruta, nome, battles, fixo } = await req.json().catch(() => null) || {};
+  const { tag: bruta, nome, battles, fixo, linha = {} } = await req.json().catch(() => null) || {};
   let tag; try { tag = lerTag(String(bruta || '')); } catch { tag = null; }
   const inteira = b => horario(b?.t) && b.md?.length === 8 && b.od?.length === 8;
   if (!tag || !Array.isArray(battles) || !battles.every(inteira)) return erro('Pedido inválido.', 400);
   for (const b of battles) b.t = b.t.replace(/\.\d+Z$/, '.000Z');
   const agora = Date.now(); let antes = await buscar(env, tag) || await migrar(env, tag);
-  if (!antes) { await gravar(env, { tag, nome, criada: agora, vista: agora, lida: agora - 1, prox: agora, ritmo: 0, furos: 0, formato: FORMATO, ult: '', selo: '', na: 0, aberto: '', onde: '', perfil_em: 0 }, null); antes = await buscar(env, tag); }
+  if (!antes) { await gravar(env, { tag, nome, criada: agora, vista: agora, lida: agora - 1, prox: agora, ritmo: 0, furos: linha.furos || 0, formato: linha.formato ?? FORMATO, ult: '', selo: '', na: 0, aberto: '', onde: '', perfil: linha.perfil ?? null, perfil_em: 0 }, null); antes = await buscar(env, tag); }
   const j = { ...antes };
   const ignoradas = battles.filter(b => b.t <= j.selo).length; // já fechadas: repetidas ou mais antigas que o último bloco
   const livre = await encaixar(env, j, battles);

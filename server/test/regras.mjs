@@ -60,7 +60,7 @@ export default async function () {
   });
 
   await teste('cinco relógios dividem a fila: todos são buscados, ninguém duas vezes', async () => {
-    const s = await servidor(), tags = [...'0289PYLQGRJCUV'].map(x => 'PP' + x);
+    const s = await servidor({ LOTE: '4' }), tags = [...'0289PYLQGRJCUV'].map(x => 'PP' + x);
     for (const t of tags) { jogo.listas[t] = partidas(0, 5); await s.post('/importar', { tag: t, battles: noApp(partidas(0, 3)) }); }
     relogio.agora += HORA; await s.relogios(); assert.deepEqual(jogo.perguntas.sort(), tags.sort());
     for (const t of tags) assert.equal((await s.tudo(t)).length, 5);

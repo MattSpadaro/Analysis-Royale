@@ -76,8 +76,9 @@ export async function blocos(env, j, desde, limite) {
   return partes.flatMap(p => p.results).sort((a, b) => a.k - b.k).map(r => r.j);
 }
 
+let lista, ate = 0; // a lista da entrada muda devagar: cada servidor guarda por 5 minutos
 export const recentes = {
   marcar: (env, j) => env.DB.prepare('INSERT OR REPLACE INTO recentes VALUES(?,?,?)').bind(j.tag, j.nome, j.vista).run(),
-  listar: async env => (await env.DB.prepare('SELECT tag, nome FROM recentes ORDER BY vista DESC LIMIT 50').all()).results,
+  listar: async env => Date.now() < ate ? lista : (ate = Date.now() + 3e5, lista = (await env.DB.prepare('SELECT tag, nome FROM recentes ORDER BY vista DESC LIMIT 50').all()).results),
   podar: env => env.DB.prepare('DELETE FROM recentes WHERE vista < (SELECT vista FROM recentes ORDER BY vista DESC LIMIT 1 OFFSET 300)').run(),
 };

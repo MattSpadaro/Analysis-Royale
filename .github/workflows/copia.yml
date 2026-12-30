@@ -31,7 +31,7 @@ jobs:
       contents: write        # guardar no rascunho de lançamento
       id-token: write        # provar ao servidor quem é
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - run: python3 scripts/copia.py
@@ -44,7 +44,7 @@ jobs:
     permissions:
       contents: write        # o GitHub só mostra rascunho a quem pode escrever
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - run: python3 scripts/restaurar.py
@@ -58,7 +58,7 @@ jobs:
       contents: write        # o GitHub só mostra rascunho a quem pode escrever
       id-token: write        # provar ao servidor quem é
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - run: python3 scripts/restaurar.py --enviar --so "$TAG"

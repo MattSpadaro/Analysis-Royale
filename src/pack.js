@@ -40,7 +40,7 @@ function toColumns(battles) {
   const cols = {
     t: times.map((s, i) => i ? s - times[i - 1] : s), n: col(b => b.n),
     o: col(b => b.o), ot: col(b => b.ot), og: col(b => b.og), ob: col(b => b.ob && b.ob - BADGE_BASE),
-    c: col(b => b.c), oc: col(b => b.oc), m: col(b => PACK_MODES.indexOf(b.m)), lg: col(b => b.lg),
+    c: col(b => b.c), oc: col(b => b.oc), m: col(b => PACK_MODES.includes(b.m) ? PACK_MODES.indexOf(b.m) : b.m), lg: col(b => b.lg),
     d: decks, md: own, od: battles.flatMap(b => b.od.map(cardToShort)),
     me: battles.map(b => formsToDigits(b.md, b.me)), oe: battles.map(b => formsToDigits(b.od, b.oe)),
     tw: towers('tw'), otw: towers('otw'), hp: total('hp', 'tw'), ohp: total('ohp', 'otw'),
@@ -54,13 +54,13 @@ function toColumns(battles) {
 function fromColumns(p) {
   if (!(p.v <= PACK_VERSION)) throw new Error('Pacote de versão mais nova: atualize a página');
   const count = p.t.length, decks = p.d.map(d => d.map(shortToCard)), out = [];
-  const tower = (k, i) => { const w = [0, 1, 2].map(j => p[k]?.[i + j * count]).filter(x => x); return w.length ? w : null; };
+  const tower = (k, i) => { const w = [0, 1, 2].map(j => p[k]?.[i + j * count]).filter(x => x != null); return w.length ? w : null; };
   let time = 0;
   for (let i = 0; i < count; i++) {
     time += p.t[i];
     const at = k => p[k]?.[i] ?? null, md = decks[p.md[i]], od = p.od.slice(i * 8, i * 8 + 8).map(shortToCard);
     const tw = tower('tw', i), otw = tower('otw', i);
-    const b = { t: secondsToTime(time), o: at('o'), c: at('c'), oc: at('oc'), md: [...md], od, hp: at('hp') ?? sum(tw || []), ohp: at('ohp') ?? sum(otw || []), lk: at('lk') === null ? null : at('lk') / 10, olk: at('olk') === null ? null : at('olk') / 10, m: PACK_MODES[p.m[i]] };
+    const b = { t: secondsToTime(time), o: at('o'), c: at('c'), oc: at('oc'), md: [...md], od, hp: at('hp') ?? sum(tw || []), ohp: at('ohp') ?? sum(otw || []), lk: at('lk') === null ? null : at('lk') / 10, olk: at('olk') === null ? null : at('olk') / 10, m: PACK_MODES[p.m[i]] ?? p.m[i] };
     const set = (k, v) => { if (v !== null) b[k] = v; };
     if (at('me')) b.me = digitsToForms(md, p.me[i]);
     if (at('oe')) b.oe = digitsToForms(od, p.oe[i]);

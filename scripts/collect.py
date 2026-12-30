@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 BASE = os.environ.get("CR_BASE", "https://proxy.royaleapi.dev/v1")
 DATA = pathlib.Path(os.environ.get("CR_DATA", pathlib.Path(__file__).parent.parent / "data"))
-MAX_MINE, MAX_TOPS = 5000, 3000
+MAX_TOPS = 3000
 MODES = {"pathOfLegend": "Ranqueada", "PvP": "Troféus", "competitiveDuel": "Duelo", "clanMate": "Amistosa", "friendly": "Amistosa"}
 GROUPS = {"mundo": "global", "br": "57000038"}
 
@@ -126,43 +126,6 @@ def log(tag):
     return get(f"/players/{urllib.parse.quote('#' + tag.lstrip('#'))}/battlelog")
 
 
-def accounts():
-    """Contas acompanhadas: data/contas.json, [{"tag": "#ABC", "nome": "opcional"}]."""
-    out = []
-    for a in json.loads((DATA / "contas.json").read_text("utf8")):
-        tag = a["tag"].strip().lstrip("#").upper()
-        if set(tag) <= set("0289PYLQGRJCUV") and tag not in out:
-            out.append(tag)
-        else:
-            print(f"Tag ignorada: {a['tag']}")
-    return out
-
-
-def mine():
-    """Coleta cada conta em data/p/TAG.json. Uma conta com erro não derruba as outras."""
-    index, ok = [], 0
-    for tag in accounts():
-        name = f"p/{tag}.json"
-        old = load(name)
-        try:
-            raw = log(tag)
-        except SystemExit as e:
-            print(f"{tag}: {e}")
-        else:
-            ok += 1
-            nick = next((b["team"][0]["name"] for b in raw if len(b.get("team", [])) == 1), old.get("nome") or tag)
-            new = [x for b in raw for x in map(compact, expand(b)) if x]
-            battles, n = merge(old["battles"], new, lambda b: (b["t"], b["o"], b.get("n")), MAX_MINE)
-            if battles != old["battles"] or nick != old.get("nome"):
-                save(name, battles, nome=nick)
-            print(f"{nick}: {n} novas, {len(battles)} no total")
-        now = load(name)
-        index.append({"tag": tag, "nome": now.get("nome") or tag, "n": len(now["battles"])})
-    (DATA / "indice.json").write_text(json.dumps(index, ensure_ascii=False), "utf8")
-    if not ok:
-        raise SystemExit("Nenhuma conta coletada")
-
-
 def players(limit):
     """tag -> (nome, grupos). Um ranking que falhar não derruba os outros."""
     found = {}
@@ -238,7 +201,7 @@ def cards():
 
 def campos():
     """Mostra o formato atual da API, sem dados de ninguém além da própria conta. Serve para notar campo novo."""
-    tag = accounts()[0]
+    tag = sys.argv[2].lstrip('#')
     b = next(b for b in log(tag) if len(b["team"]) == 1)
     p = get("/players/%23" + tag)
     print("partida:", {k: v for k, v in b.items() if k not in ("team", "opponent")})
@@ -251,4 +214,4 @@ def campos():
 
 
 if __name__ == "__main__":
-    {"mine": mine, "tops": tops, "cards": cards, "campos": campos}[sys.argv[1]]()
+    {"tops": tops, "cards": cards, "campos": campos}[sys.argv[1]]()

@@ -32,7 +32,7 @@ const http1 = http.createServer(async (q, r) => {
     if (u.pathname === '/semear') { // {tag, de, ate, s}: grava as partidas de..ate como a coleta gravaria
       await preparar(env);
       for (const { tag, de, ate, s } of JSON.parse(corpo)) {
-        const a = await buscar(env, tag), j = a ? { ...a } : { tag, nome: 'Jogador ' + tag, criada: 1, vista: 12345, ritmo: 0, furos: 2, formato: 5, ult: '', selo: '', na: 0, aberto: '', onde: '', perfil: '{"cla":"Clã"}', perfil_em: 1, prox: 0 };
+        const a = await buscar(env, tag), j = a ? { ...a } : { tag, nome: 'Jogador ' + tag, criada: 1, vista: 12345, ritmo: 0, furos: 2, formato: 5, ult: '', selo: '', na: 0, aberto: '', onde: '', perfil: '{"cla":"Clã"}', perfil_em: 1, prox: 0, lida: 0 };
         await encaixar(env, j, Array.from({ length: ate - de }, (_, i) => partida(s, de + i))); j.lida = Math.max(Date.now(), (a?.lida || 0) + 1);
         if (!await gravar(env, j, a ? a.lida : null)) throw new Error('não gravou');
       }
