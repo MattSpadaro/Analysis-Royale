@@ -15,15 +15,15 @@ const um=(L,seed)=>L[hash(seed)%L.length];
 function vexames(a,c,RV=[],AN=analyze(a)){const V=[],add=(ok,t,big,card,bom)=>{if(ok)V.push({t,big,card,bom})},r=rec(a),s=streaks(a),D=a.filter(b=>!b.win),G=a.filter(b=>b.win),e=endings(a),max=(L,f)=>L.reduce((m,b)=>!m||f(b)>f(m)?b:m,null),sum=(L,f)=>L.reduce((t,b)=>t+f(b),0),vdt=(w,l)=>`${w}V ${l}D`;
   // nome de rival só entra se vocês já se enfrentaram mais de uma vez; de quem passou uma vez ninguém lembra
   for(const x of RV.slice(0,3))V.push({t:zoaRival(x),big:`${x.w}–${x.l}`,rv:x,bom:x.w>=x.l});
-  const dorme=max(D.filter(b=>num(b.olk)&&b.olk>LARGOU),b=>b.olk);add(dorme,dorme&&`O rival jogou ${f1(dorme.olk)} de elixir fora, largado, e você perdeu mesmo assim.`,dorme&&f1(dorme.olk));
-  const quase=max(D.filter(b=>b.otw&&ending(b)===0),b=>-weak(b.otw));add(quase,quase&&`Perdeu com a torre do cara em ${k(weak(quase.otw))} de vida. Um espirro resolvia.`,quase&&k(weak(quase.otw)));
+  const dorme=max(D.filter(b=>num(b.olk)&&b.olk>LARGOU),b=>b.olk);add(dorme,dorme&&um([`O rival jogou ${f1(dorme.olk)} de elixir fora, largado, e você perdeu mesmo assim.`,`Já perdeu pra um celular em cima da mesa: ${f1(dorme.olk)} de elixir vazado do lado de lá.`,`O cara vazou ${f1(dorme.olk)} de elixir e te ganhou. Imagina se ele tivesse jogado.`],dorme.o+dorme.t),dorme&&f1(dorme.olk));
+  const quase=max(D.filter(b=>b.otw&&ending(b)===0),b=>-weak(b.otw));add(quase,quase&&um([`Perdeu com a torre do cara em ${k(weak(quase.otw))} de vida. Um espirro resolvia.`,`Faltou ${k(weak(quase.otw))} de vida pra você ganhar. Pra perder, não faltou nada.`,`A torre dele ficou com ${k(weak(quase.otw))}. Você ficou com a história pra contar.`],quase.o+quase.t),quase&&k(weak(quase.otw)));
   const ses=lastSession(a),sr=rec(ses);add(ses.length>=4&&sr.l>sr.w,`Última sessão: ${vdt(sr.w,sr.l)}. Dava pra ter parado bem antes.`,vdt(sr.w,sr.l));
   const DK=byDeck(a).filter(d=>d.n>=6),dp=DK.length>1&&DK.reduce((m,d)=>d.r<m.r?d:m),dr=dp&&rec(a.filter(b=>b.fam!==dp.key)),dg=dp&&guess(dp.r-dr.r,dp.n*dr.n/a.length,.5);add(dp&&dp.r<.5&&dr.r>dp.r&&dg.sure>=.7,dp&&`Com ${names[dp.key]||'um dos seus decks'} você faz ${vdt(dp.w,dp.l)}. Com o resto, ${vdt(dr.w,dr.l)}. E continua escolhendo ele.`,dp&&vdt(dp.w,dp.l),dp&&mainCard(dp.ids));
   // carta e deck só viram vexame se o número aponta para isso além da sorte; com pista fraca, a frase admite
   const M={};for(const b of a)if(b.arq)(M[b.arq]??=[]).push(b);const car=Object.entries(M).filter(([,L])=>L.length>=4).map(([i,L])=>({i:+i,...rec(L),x:compare(L,a)})).filter(x=>x.l>=x.w&&x.x.diff<0&&x.x.sure>=.7).sort((x,y)=>y.x.sure-x.x.sure)[0];
   if(car){const n=nm(car.i),x=vdt(car.w,car.l),f=car.x.sure>=.88;add(1,f?`${n} aparece e você já sabe o final. ${x}.`:`${x} contra ${n}. Pode ser azar. Pode ser você.`,x,car.i);add(f&&c.cargo==='leader'&&c.cla,`Líder do ${c.cla}. Contra ${n}, ${x}. Que exemplo pra tropa.`,x,car.i);add(f&&c.cargo==='coLeader'&&c.cla,`Colíder do ${c.cla}. Contra ${n}, ${x}. Ainda bem que não é o líder.`,x,car.i)}
   const pior=AN.filter(x=>x.ehCarta&&x.id!==car?.i&&x.diff<0&&x.yes.n>=4&&x.yes.l>=x.yes.w&&prova(x)).sort((x,y)=>y.sure-x.sure);
-  if(pior[0]){const x=pior[0],{w,l,n}=x.yes;add(1,prova(x)>=2?`${nm(x.id)}: ${pl(l,'derrota','derrotas')} em ${n}. O rival nem precisa jogar a carta, é só mostrar.`:`${nm(x.id)}: ${pl(l,'derrota','derrotas')} em ${n}. Ainda dá pra chamar de azar, mas anda logo.`,vdt(w,l),x.id)}
+  if(pior[0]){const x=pior[0],{w,l,n}=x.yes;add(1,prova(x)>=2?`${nm(x.id)}: ${pl(l,'derrota','derrotas')} em ${n}. O rival nem precisa jogar a carta, é só mostrar.`:l===n?`Enfrentou ${nm(x.id)} ${n} vezes. Perdeu as ${n}. Pode ser azar. ${n} vezes.`:`${nm(x.id)}: ${pl(l,'derrota','derrotas')} em ${n}. Ainda dá pra chamar de azar, mas anda logo.`,vdt(w,l),x.id)}
   if(pior[1]&&prova(pior[1])>=2){const x=pior[1].yes;add(1,`Tem gente com medo de altura. Você tem de ${nm(pior[1].id)}: ${vdt(x.w,x.l)}.`,vdt(x.w,x.l),pior[1].id)}
   const tres=D.filter(b=>b.oc===3).length;add(tres>=2,`Levou três coroas ${tres} vezes. Nem o Rei ficou pra ver.`,`${tres}x`);
   const rb=e.rob.at(-1),R=rb&&robbed(rb);add(R,R&&`Tirou ${k(R[0])} de vida, tomou só ${k(R[1])} e perdeu mesmo assim. Isso não é azar, é dom.`,R&&k(R[0]));
@@ -35,10 +35,10 @@ function vexames(a,c,RV=[],AN=analyze(a)){const V=[],add=(ok,t,big,card,bom)=>{i
   const lix=max(a.filter(b=>num(b.lk)&&b.lk>LARGOU),b=>b.lk);add(lix,lix&&`Jogou ${f1(lix.lk)} de elixir fora numa partida só. Dava ${Math.floor(lix.lk/4)} Corredores. Não saiu nenhum.`,lix&&f1(lix.lk),26000021);
   const tot=sum(a.filter(b=>num(b.lk)),b=>b.lk);add(tot>=70,`${k(Math.round(tot))} de elixir jogados fora em ${a.length} partidas. São ${Math.floor(tot/7)} P.E.K.K.As que nunca nasceram.`,k(Math.round(tot)),26000004);
   const dd=c.d&&Math.round(c.d*3/1440);add(dd>=2,`${k(c.d||0)} derrotas na vida. A uns 3 minutos cada, são ${dd} dias inteiros só perdendo.`,`${dd} dias`);
-  add(c.ms?.length>=3,`${c.ms?.length} cartas com maestria no máximo. Agora só falta o jogador.`,`${c.ms?.length}`);
-  add(c.anos>=5,`${c.anos} anos de jogo. Tem criança que nasceu depois e já te ganha.`,`${c.anos} anos`);
+  add(c.ms?.length>=3,um([`${c.ms?.length} cartas com maestria no máximo. Agora só falta o jogador.`,`Maestria no máximo em ${c.ms?.length} cartas. As cartas aprenderam mais que você.`],c.b+'m'),`${c.ms?.length}`);
+  add(c.anos>=5,um([`${c.anos} anos de jogo. Tem criança que nasceu depois e já te ganha.`,`${c.anos} anos treinando pra isso.`],c.b+'a'),`${c.anos} anos`);
   add(c.anos<=2&&c.d>1000,`${pl(c.anos||0,'ano','anos')} de conta e ${k(c.d||0)} derrotas. São ${Math.round(c.d/c.dias)} por dia. Todo dia.`,k(c.d||0));
-  const db=c.b&&Math.round(c.b*3/1440);add(db>=7,`${k(c.b||0)} batalhas. São uns ${db} dias da sua vida olhando pra uma ponte.`,`${db} dias`);
+  const db=c.b&&Math.round(c.b*3/1440);add(db>=7,um([`${k(c.b||0)} batalhas. São uns ${db} dias da sua vida olhando pra uma ponte.`,`${db} dias inteiros dentro da arena, somando tudo. Dava pra ter aprendido violão.`],c.b+'b'),`${db} dias`);
   const tl=AN.find(x=>x.id==='tilt'),mad=AN.find(x=>x.id==='madrugada'),mar=AN.find(x=>x.id==='maratona');add(tl&&tl.yes.n>=8&&tl.diff<0&&tl.sure>=.7,tl&&`Depois de perder, você ganha só ${pc(tl.yes.r)} da próxima. Depois de ganhar, ${pc(tl.no.r)}. Vai beber uma água.`,tl&&pc(tl.yes.r));add(mar&&mar.yes.n>=8&&mar.diff<0&&mar.sure>=.7,mar&&`Da sexta partida seguida em diante: ${vdt(mar.yes.w,mar.yes.l)}. O dedo continua, a cabeça foi dormir.`,mar&&vdt(mar.yes.w,mar.yes.l));
   const nt=a.filter(b=>b.t&&new Date(b.ts).getHours()<6),nr=rec(nt);add(nt.length>=6&&mad&&mad.diff<0&&mad.sure>=.7,`De madrugada você faz ${vdt(nr.w,nr.l)}. Perdeu a partida e o sono.`,vdt(nr.w,nr.l));
   add(nt.length>=5&&nr.l<nr.w,`${nt.length} partidas de madrugada. O despertador vai cobrar.`,`${nt.length}`,0,1);
@@ -48,7 +48,7 @@ function vexames(a,c,RV=[],AN=analyze(a)){const V=[],add=(ok,t,big,card,bom)=>{i
   add(c.des>=9&&c.des<12,`Seu recorde em desafio é ${c.des} vitórias. O máximo é 12. Sempre falta um pouquinho, né?`,`${c.des}/12`);
   add(c.des===0,'Zero vitórias em desafio na vida. Zero. Nem por engano.','0');
   add(c.cla&&c.doa!=null&&c.doa<1000&&c.anos,`${k(c.doa||0)} cartas doadas na vida. O ${c.cla} te mantém por educação.`,k(c.doa||0));
-  add(c.emo>=60,`${c.emo} emotes na coleção. Nenhum deles defende torre.`,`${c.emo}`,0,1);
+  add(c.emo>=60,um([`${c.emo} emotes na coleção. Nenhum deles defende torre.`,`${c.emo} emotes. Pelo menos na provocação você tá preparado.`],c.b+'e'),`${c.emo}`,0,1);
   const ult=a.filter(b=>num(b.tr)&&num(b.dt)).at(-1),ag=ult&&ult.tr+ult.dt;add(ag&&c.rec-ag>=200,`Recorde de ${k(c.rec||0)} troféus. Hoje tem ${k(ag||0)}. Envelheceu mal.`,`−${k((c.rec||0)-(ag||0))}`);
   const lar=G.filter(b=>num(b.olk)&&b.olk>LARGOU).length;add(lar>=2,`${lar} das suas vitórias foram com o rival largado. Doce de criança também conta.`,`${lar}`,0,1);
   add(e.win[0].length>=3,`${e.win[0].length} vitórias com a torre pedindo socorro. Você chama de controle, eu chamo de susto.`,`${e.win[0].length}`,0,1);
@@ -56,7 +56,7 @@ function vexames(a,c,RV=[],AN=analyze(a)){const V=[],add=(ok,t,big,card,bom)=>{i
   add(r.n>=15&&r.r>=.47&&r.r<.57,`${pc(r.r)} de vitória em ${r.n} partidas. Uma moeda faz quase isso e não gasta bateria.`,pc(r.r),0,1);
   add(r.n>=15&&r.r>=.62,`${pc(r.r)} de vitória em ${r.n} partidas. Ou você joga muito, ou o jogo tá com pena.`,pc(r.r),0,1);
   const us=new Set(a.flatMap(b=>b.md)).size;add(c.col>=100&&a.length>=20&&us<=c.col*.4,`${c.col} cartas na coleção. Nas últimas ${a.length} partidas você usou ${us}. O resto é decoração.`,`${us}/${c.col}`);
-  add(c.mx>=25&&r.r<.55&&a.length>=20,`${c.mx} cartas no nível máximo e ${pc(r.r)} de vitória. O problema não era o nível.`,`${c.mx}`);
+  const nl=mean(a.filter(b=>num(b.nv)&&num(b.onv)).map(b=>b.nv-b.onv));add(c.mx>=25&&r.r<.55&&a.length>=20&&nl>=-.05,`${c.mx} cartas no nível máximo e ${pc(r.r)} de vitória. O problema não era o nível.`,`${c.mx}`);
   add(c.cn>=10&&c.cd>c.cn*.7,`${c.cd}º de ${c.cn} em doações no ${c.cla} esta semana. O clã é de quem?`,`${c.cd}º`);
   const fz=(seasonStart(seasonStart(Date.now())+36*864e5)-Date.now())/864e5;add(c.lga<c.lgp&&fz>0&&fz<=7,`Faltam ${Math.ceil(fz)} dias de temporada. Na passada você fechou na liga ${c.lgp}. Agora tá na ${c.lga}. Boa sorte.`,`liga ${c.lga}`);
   const pr=parar(a,2),pp=rec(pr);add(pp.n>=6&&pp.l-pp.w>=2,`Depois de duas derrotas seguidas, você insistiu: ${vdt(pp.w,pp.l)}. O botão de fechar é de graça.`,vdt(pp.w,pp.l));

@@ -1,0 +1,17 @@
+name: Testes
+on:
+  push:
+    paths: [src/**, scripts/**, server/src/**, tests/**]
+permissions:
+  contents: read
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/test_collect.py
+      - run: node tests/test_rivais.mjs
+      - run: node tests/test_zoeira.mjs
+      - name: A página publicada bate com o código
+        run: python3 scripts/build.py && git diff --exit-code index.html
