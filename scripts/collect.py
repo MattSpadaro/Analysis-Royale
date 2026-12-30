@@ -230,5 +230,19 @@ def cards():
                     print("Arte não veio:", c[0], e)
 
 
+def campos():
+    """Mostra o formato atual da API, sem dados de ninguém além da própria conta. Serve para notar campo novo."""
+    tag = accounts()[0]
+    b = next(b for b in log(tag) if len(b["team"]) == 1)
+    p = get("/players/%23" + tag)
+    print("partida:", {k: v for k, v in b.items() if k not in ("team", "opponent")})
+    print("time:", {k: v for k, v in b["team"][0].items() if k != "cards"})
+    print("carta:", b["team"][0]["cards"][0])
+    print("jogador:", {k: (v if not isinstance(v, list) else [len(v), v[:1]]) for k, v in p.items()})
+    if p.get("clan"):
+        c = get("/clans/" + urllib.parse.quote(p["clan"]["tag"]))
+        print("clã:", sorted(c), sorted(c["memberList"][0]))
+
+
 if __name__ == "__main__":
-    {"mine": mine, "tops": tops, "cards": cards}[sys.argv[1]]()
+    {"mine": mine, "tops": tops, "cards": cards, "campos": campos}[sys.argv[1]]()
