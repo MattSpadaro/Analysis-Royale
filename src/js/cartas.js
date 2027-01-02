@@ -126,7 +126,7 @@ function torreRival() {
     <div class="sf">
       <h2>A torre dele</h2>
       <p class="sub">
-        Seu placar contra cada tropa de torre.${
+        Seu placar contra cada tropa de torre.${v > 1 ? ` Cada quadrado vale ${v} partidas.` : ''}${
           n < atuais.length
             ? ` Esse dado começou a ser guardado em 29/12 e vale para ${n} de ${atuais.length} partidas.`
             : ''
@@ -209,6 +209,9 @@ const quadro = (t, d, L, own, emo = '') =>
       </div>`
     : '';
 
+const semCarta = (t, d) =>
+  `<div class="sf vazia"><img class="lar gde" src="arte/p/larry.webp" alt=""><h2>${t}</h2><p class="sub">${d}</p></div>`;
+
 function suasCartas(hit) {
   const m = {};
   for (const b of atuais) for (const i of b.md) (m[i] ??= []).push(b);
@@ -225,7 +228,7 @@ function suasCartas(hit) {
     ) +
       quadro('No prejuízo', 'Com estas você mais perdeu do que ganhou.', L.filter(c => s(c) < 0), 1) +
       quadro('No zero a zero', 'Ganhou e perdeu igual.', L.filter(c => !s(c)), 1) ||
-    '<p class="sub" style="padding:24px 0">Você não usou essa carta neste filtro.</p>';
+    semCarta('Essa o Larry não achou', 'Você não usou essa carta neste filtro.');
 }
 
 function cartas() {
@@ -268,7 +271,7 @@ function cartas() {
         </div>`
       : '';
   $('cd').innerHTML = !all.length
-    ? '<p class="sub" style="padding:24px 0">Você ainda não enfrentou essa carta neste filtro.</p>'
+    ? semCarta('Essa o Larry não achou', 'Ninguém te enfrentou com ela neste filtro.')
     : bloco(
         'Te atrapalham',
         `Você ganha menos quando o rival tem uma destas. Seu normal é ${normal}.`,

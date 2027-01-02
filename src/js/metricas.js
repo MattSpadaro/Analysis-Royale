@@ -20,6 +20,9 @@ const mean = a => {
 };
 
 const score = (n, w) => ({ n, w, l: n - w, r: n ? w / n : null });
+// a ranqueada conta pontos, o caminho conta troféus
+const unidade = b => (b.m === 'Ranqueada' ? 'pontos' : 'troféus');
+
 const balanco = a => score(a.length, wins(a));
 const chaveDeck = d => [...d].sort((a, b) => a - b).join('-');
 const avgCost = d => mean(d.map(i => CARDS[i]?.[1]));

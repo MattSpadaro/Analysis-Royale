@@ -193,14 +193,16 @@ function vexames(a, c, RV = [], AN = analyze(a), nivel = nivelDe(c)) {
   }
   const tres = D.filter(b => b.oc === 3).length;
   add(tres >= 2, `Levou três coroas ${tres} vezes. Nem o Rei ficou pra ver.`);
-  const rb = e.rob.at(-1);
+  const rb = e.rob.filter(robbed).at(-1);
+  const fio = e.rob.map(b => Math.min(...sobrou(b))).sort((x, y) => x - y)[0];
+  add(fio < 600, `A torre dele ficou com ${milhar(fio || 0)} de vida, e você perdeu. Dorme com essa.`);
   const R = rb && robbed(rb);
   add(R, R && `Tirou ${milhar(R[0])} de vida, tomou só ${milhar(R[1])} e perdeu mesmo assim. Isso não é azar, é dom.`);
   const menor = max(
     D.filter(b => ehNumero(b.tr) && ehNumero(b.otr) && b.tr - b.otr >= 100),
     b => b.tr - b.otr,
   );
-  add(menor, menor && `Perdeu pra um cara com ${milhar(menor.tr - menor.otr)} troféus a menos. Ele deve ter printado.`);
+  add(menor, menor && `Perdeu pra um cara com ${milhar(menor.tr - menor.otr)} ${unidade(menor)} a menos. Ele deve ter printado.`);
   const niv = D.filter(b => ehNumero(b.nv) && ehNumero(b.onv) && b.nv - b.onv >= 0.5);
   add(
     niv.length,
@@ -319,7 +321,7 @@ function vexames(a, c, RV = [], AN = analyze(a), nivel = nivelDe(c)) {
       c.b + 'e',
     ),
   );
-  const ult = a.filter(b => ehNumero(b.tr) && ehNumero(b.dt)).at(-1);
+  const ult = a.filter(b => b.m === 'Troféus' && ehNumero(b.tr) && ehNumero(b.dt)).at(-1);
   const ag = ult && ult.tr + ult.dt;
   add(
     ag && c.rec - ag >= 200,

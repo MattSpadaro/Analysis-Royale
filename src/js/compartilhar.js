@@ -190,7 +190,7 @@ async function card(x, i, px, py, w, v = 0) {
   const U =
     SPRITE.m[i] == null
       ? [v && `data/arte/${i}-${v}.png`, `data/arte/${i}-0.png`]
-      : [v && ARTE_PROPRIA[i]?.[v], v && n + (v === 2 ? '-hero' : '-ev1') + '.webp', n + '.webp'];
+      : [v && n + (v === 2 ? '-hero' : '-ev1') + '.webp', n + '.webp'];
   for (const u of U) {
     const a = u && (await imagem(u));
     if (a) {
@@ -400,7 +400,7 @@ async function drawAssalto(L) {
     k.drawImage(im, (LARGURA - im.width * q) / 2, 40 + (600 - im.height * q) / 2, im.width * q, im.height * q);
   }
   const b = L[0];
-  cartaz(k, frasedoQuase(b), 58, 650, LARGURA - 116, 250, { max: 104, base: 1 });
+  cartaz(k, frasedoQuase(b), 58, 622, LARGURA - 116, 220, { max: 92, base: 1 });
   torresNaImagem(k, b.otw, b.otp, 60, 880, 'torres dele');
   torresNaImagem(k, b.tw, b.tp, LARGURA / 2 + 30, 880, 'as minhas');
   text(k, `E eu perdi de ${+b.oc} a ${+b.c}.`, 60, 1216, 34, textoApagado());

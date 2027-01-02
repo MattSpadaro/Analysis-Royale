@@ -59,6 +59,7 @@ function janela() {
     antes: k => temporadas.cartas[k][n - 2] || 0,
     agora: k => temporadas.cartas[k][n - 1] || 0,
     minimo: 2.5,
+    mes: mesDe(temporadas.meses[n - 1]),
     texto: `Uso nos 1.000 melhores do mundo, do fim da temporada de ${mesDe(temporadas.meses[n - 2])} para o da de ${mesDe(temporadas.meses[n - 1])}.`,
   };
 }
@@ -100,7 +101,7 @@ function subindo() {
         <span class="cc">${art(i, v)}</span>
         <span class="cx1">
           <b>${esc(nomeVersao(i, v))}</b>
-          <span class="m">${x.n ? `Você contra: ${placar(x.w, x.l)}` : 'Ainda não te enfrentou'}</span>
+          <span class="m">${x.n ? `${!v && !ehTorre(i) && x.n < (contraCarta()[i]?.n || 0) ? 'Você contra a normal' : 'Você contra'}: ${placar(x.w, x.l)}` : 'Ainda não te enfrentou'}</span>
         </span>
         <span class="cx2">
           <span class="num">${Math.round(x.z)}<small>%</small></span>
@@ -113,7 +114,7 @@ function subindo() {
       <h2>
         ${
           pior
-            ? `${esc(nomeVersao(...partesDe(pior.k)))} está em alta. E já te ganha de ${pior.l} a ${pior.w}`
+            ? `${esc(nomeVersao(...partesDe(pior.k)))} ${J.mes ? 'subiu em ' + J.mes : 'está em alta'}. E já te ganha de ${pior.l} a ${pior.w}`
             : 'O que está subindo no topo'
         }
       </h2>

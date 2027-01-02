@@ -80,8 +80,8 @@ function casosDe(lado) {
 
 const veredito = x =>
   x.diff > 0
-    ? ['', 'Parece que é seu', 'Quase certeza que é seu', 'É seu, com prova'][prova(x)]
-    : ['', 'Ainda é suspeita', 'Quase condenado', 'Culpado, com prova'][prova(x)];
+    ? ['', 'Parece que é seu', 'Forte sinal a seu favor', 'É seu, com prova'][prova(x)]
+    : ['', 'Ainda é suspeita', 'Forte suspeita', 'Culpado, com prova'][prova(x)];
 
 const saldo = r => (r.w > r.l ? '+' : r.w < r.l ? '−' : '') + Math.abs(r.w - r.l);
 
@@ -144,8 +144,9 @@ function larry(lado) {
         </span>
       </summary>
       ${[
-        [lado === 'contra' ? 'Pendem contra você' : 'Pendem a seu favor', L.filter(x => leitura(x).lado !== 'nada')],
-        ['Já pode tirar da lista', L.filter(x => leitura(x).lado === 'nada')],
+        [lado === 'contra' ? 'Pendem contra você' : 'Pendem a seu favor', L.filter(x => x.yes.n >= 5 && leitura(x).lado !== 'nada')],
+        ['Até hoje, não mudam nada', L.filter(x => x.yes.n >= 5 && leitura(x).lado === 'nada')],
+        ['Aconteceu pouco', L.filter(x => x.yes.n < 5)],
       ]
         .filter(g => g[1].length)
         .map(([t, G]) => `<h3>${t}</h3>${G.map(suspeita).join('')}`)
@@ -181,11 +182,11 @@ function desculpas() {
                 <h2>${t}</h2>
                 ${k || ruim ? '' : emote('arqueira-beijo')}
               </div>
-              ${L.slice(0, 5)
+              ${L.slice(0, L.length === 6 ? 6 : 5)
                 .map(x => faixa(x, lado, C.indexOf(x)))
                 .join('')}
               ${
-                L.length > 5
+                L.length > 6
                   ? html`
                     <details class="mais">
                       ${verMais(`Ver mais ${L.length - 5}`, L.slice(5).filter(x => x.ehCarta).map(x => x.id))}
@@ -245,7 +246,7 @@ const paginaDoCaso = (x, lado, i) => {
         ${x.ehCarta ? '' : `<div class="oqe"><p>${OQUE_E[x.id] || ''}</p>${quais(x)}</div>`}
         <p class="pl">${placar(x.yes.w, x.yes.l)}<span>${porcento(x.yes.r)} aqui, ${porcento(x.no.r)} no resto</span></p>
         ${quad(x.yes, vale(x.yes))}
-        <p class="ch">Chance de ser verdade, e não ${lado === 'contra' ? 'azar' : 'sorte'}: <b>${x.real ? 'confirmado' : Math.min(9, Math.round(x.sure * 10)) + ' em 10'}</b></p>
+        <p class="ch">Chance de ser pra esse lado mesmo: <b>${x.real ? 'confirmado' : Math.min(9, Math.round(x.sure * 10)) + ' em 10'}</b></p>
         <div class="bts">
           <button class="shr" data-de="${lado}:${i}">Compartilhar</button>
           <button class="sec" data-x="${analises.indexOf(x)}">Ver a prova</button>
@@ -299,6 +300,8 @@ function abreCaso(lado, i) {
           p.scrollTo({ left: (f.i + (k ? 1 : -1)) * p.clientWidth, behavior: calmo.matches ? 'auto' : 'smooth' }),
         ),
       );
+      // rolando a página, a seta sai de cima do texto
+      p.addEventListener('scroll', e => e.target !== p && setas.forEach(b => b.classList.toggle('longe', e.target.scrollTop > 40)), { capture: true, passive: true });
       p.scrollLeft = f.i * p.clientWidth;
       poe();
       // deslizar para o lado passa para a próxima; nada passa sozinho
@@ -307,6 +310,7 @@ function abreCaso(lado, i) {
         () => {
           const k = Math.round(p.scrollLeft / p.clientWidth);
           if (k !== f.i && C[k]) {
+            setas.forEach(b => b.classList.toggle('longe', p.children[k].scrollTop > 40));
             f.i = k;
             poe();
           }

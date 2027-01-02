@@ -6,7 +6,7 @@ uso: python3 scripts/artes.py                 só as artes da Clash Royale Wiki 
 O cr-api-assets pede cópia própria em vez de link direto. Carta sem personagem lá usa a arte da wiki.
 Tudo é da Supercell, usado pela política de conteúdo de fãs.
 """
-import io, json, pathlib, sys, urllib.parse, urllib.request
+import io, json, pathlib, re, sys, urllib.parse, urllib.request
 from PIL import Image, ImageSequence
 
 SAIDA = pathlib.Path(__file__).parent.parent / "arte"
@@ -28,6 +28,10 @@ EMOTES = {"barbaro-nariz": "yBiAHinocup4FQEqKL", "amigo-do-rei": "WlWVs7GTXwDTOT
 
 def baixa(url):
     return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read()
+
+
+def slug(nome):
+    return re.sub(r"[^a-z0-9]+", "-", nome.lower().replace(".", ""))
 
 
 def da_wiki(nome):
@@ -63,6 +67,12 @@ if __name__ == "__main__":
         grava(da_wiki(arq), SAIDA / f"p/{n}.webp", 560)
     for n, arq in CARTAS.items():
         grava(da_wiki(arq), SAIDA / f"c/{n}.webp", 320, 88)
+    # evoluções e heróis: a arte oficial, pequena
+    for nome, _, *urls in json.loads((SAIDA.parent / "data/cards.json").read_text("utf8")).values():
+        for v, fim in ((1, "-ev1"), (2, "-hero")):
+            destino = SAIDA / f"c/{slug(nome)}{fim}.webp"
+            if urls[v] and not destino.exists():
+                grava(Image.open(io.BytesIO(baixa(urls[v]))), destino, 220, 88)
     for i in range(4, 11):
         grava(da_wiki(f"League{i}.png"), SAIDA / f"l/{i}.webp", 400, 88)
     for n, gif in EMOTES.items():

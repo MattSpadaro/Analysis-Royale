@@ -48,7 +48,7 @@ const linhaPartida = b => html`
               <span style="opacity:.55">${torres(b.otw, 0, b.otp)}</span>
             </span>`
           : b.dt
-            ? `<b class="${b.dt > 0 ? 'w' : 'l'}">${b.dt > 0 ? '+' : '−'}${Math.abs(b.dt)}</b><span class="m">troféus</span>`
+            ? `<b class="${b.dt > 0 ? 'w' : 'l'}">${b.dt > 0 ? '+' : '−'}${Math.abs(b.dt)}</b><span class="m">${unidade(b)}</span>`
             : ''
       }
     </span>
@@ -135,19 +135,20 @@ function detail(b) {
     </div>`;
   open({
     tipo: 'partida',
-    title: (b.win ? 'Vitória' : 'Derrota') + (b.t ? ', ' + quandoFoi(b.t) : ''),
+    title: b.win ? 'Vitória' : 'Derrota',
     html: () => html`
+      ${b.t ? `<p class="m" style="margin:0 0 14px">${quandoFoi(b.t).replace(/^./, c => c.toUpperCase())}</p>` : ''}
       <div class="face">
         <div>
           ${flag(CONTA.tag, perfil?.esc, perfil?.anos)}
           <b>${esc(CONTA.nome)}</b>
-          <p class="m">${esc(perfil?.cla || '')}${b.tr ? `<br>${milhar(b.tr)} troféus` : ''}</p>
+          <p class="m">${esc(perfil?.cla || '')}${b.tr ? `<br>${milhar(b.tr)} ${unidade(b)}` : ''}</p>
         </div>
         <span class="num ${b.win ? 'w' : 'l'}">${+b.c}–${+b.oc}</span>
         <div>
           ${flag(b.ot || b.o, b.ob)}
           <b>${esc(b.o)}</b>
-          <p class="m">${esc(b.og || '')}${b.otr ? `<br>${milhar(b.otr)} troféus` : ''}</p>
+          <p class="m">${esc(b.og || '')}${b.otr ? `<br>${milhar(b.otr)} ${unidade(b)}` : ''}</p>
         </div>
       </div>
       <p style="text-align:center;margin-bottom:10px">${esc(zoaPartida(b))}</p>
@@ -177,7 +178,7 @@ function detail(b) {
         b.dt
           ? html`
             <p style="text-align:center;margin-top:12px">
-              <b class="${b.dt > 0 ? 'w' : 'l'}">${b.dt > 0 ? '+' : '−'}${Math.abs(b.dt)}</b> <span class="m">troféus</span>
+              <b class="${b.dt > 0 ? 'w' : 'l'}">${b.dt > 0 ? '+' : '−'}${Math.abs(b.dt)}</b> <span class="m">${unidade(b)}</span>
             </p>`
           : ''
       }

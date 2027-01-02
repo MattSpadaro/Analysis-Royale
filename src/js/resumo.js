@@ -47,7 +47,7 @@ function fatos() {
   const F = [
     [
       `<span class="pc">${art(C.id)}</span>`,
-      `${esc(nomeCarta(C.id))} é a carta que mais te persegue: ${C.n} de ${n} partidas. ${placar(C.w, C.l)}`,
+      `${esc(nomeCarta(C.id))} ${C.l > C.w ? 'é a carta que mais te persegue' : 'é a carta que mais aparece, e apanha'}: ${C.n} de ${n} partidas. ${placar(C.w, C.l)}`,
       to('Contra ' + nomeCarta(C.id), C.list),
     ],
     [
@@ -87,7 +87,11 @@ function fatos() {
 const menor = b => Math.min(...sobrou(b));
 const porDor = L =>
   // duas torres quase no chão doem mais que uma
-  [...L].sort((a, b) => dorDe(b) - dorDe(a));
+  // abaixo de 200 de vida nada dói mais: essas vêm antes, da menor para a maior
+  [...L].sort((a, b) => {
+    const [x, y] = [menor(a), menor(b)];
+    return x < 200 || y < 200 ? x - y : dorDe(b) - dorDe(a);
+  });
 const dorDe = b => {
   const t = towers(b.otw, b.otp).slice(1).filter(x => x > 0);
   return (1 - Math.min(...t)) * 2 + (t.length > 1 ? (1 - Math.max(...t)) * 1.5 : 0.6) + (robbed(b) ? 0.3 : 0);

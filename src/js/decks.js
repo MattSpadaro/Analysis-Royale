@@ -97,6 +97,12 @@ function decksRivais() {
     </div>`;
 }
 
+// troféus costuma ser mais fácil que a ranqueada: se a versão jogou nos dois, mostra separado
+const porModo = L => {
+  const M = ['Ranqueada', 'Troféus'].map(m => [m, balanco(L.filter(b => b.m === m))]).filter(x => x[1].n);
+  return M.length > 1 ? `<span class="m" style="display:block">${M.map(([m, r]) => `${m}: ${r.w}V ${r.l}D`).join('<br>')}</span>` : '';
+};
+
 function decks() {
   if (visaoDecks === 'rivais') {
     $('dd').innerHTML = decksRivais();
@@ -162,7 +168,7 @@ function decks() {
                                     .join('')
                                 : '<b>A mais usada</b>'
                             }
-                            <span>${placar(x.w, x.l)}</span>
+                            <span>${placar(x.w, x.l)}${porModo(x.list)}</span>
                           </span>
                           <span class="num">${porcentoGrande(x.r)}</span>
                         </button>`;

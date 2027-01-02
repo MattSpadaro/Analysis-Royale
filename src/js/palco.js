@@ -70,7 +70,7 @@ function fitName() {
   const W = e.parentNode.clientWidth - 32;
   if (W < 60) return;
   const n = [...CONTA.nome].length;
-  const st = Math.max(50, Math.min(150, 150 - (n - 4) * 13));
+  const st = Math.max(62, Math.min(150, 150 - (n - 4) * 13));
   e.style.fontStretch = st + '%';
   e.style.fontSize = '100px';
   const r = document.createRange();

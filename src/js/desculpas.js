@@ -2,12 +2,14 @@
 
 // o veredito de hoje em poucas palavras; nunca fica em cima do muro
 const VEREDITO = {
-  nada: ['', 'Não muda nada', 'Não muda nada', 'Não te afeta'],
-  contra: ['', 'Pende contra você', 'Te atrapalha', 'Te atrapalha, confirmado'],
-  favor: ['', 'Pende a seu favor', 'Te ajuda', 'Te ajuda, confirmado'],
+  nada: ['', 'Até hoje, não muda nada', 'Até hoje, não muda nada', 'Não te afeta'],
+  contra: ['', 'Pende contra você', 'Até hoje, te atrapalha', 'Te atrapalha, confirmado'],
+  favor: ['', 'Pende a seu favor', 'Até hoje, te ajuda', 'Te ajuda, confirmado'],
 };
 const sentenca = x => {
   const v = leitura(x);
+  if (x.yes.n < 5) return `Só ${plural(x.yes.n, 'partida', 'partidas')}. O Larry riu.`;
+  if (v.lado === 'contra' && !x.real && x.yes.w > x.yes.l) return 'Você ganha, mas menos que o seu normal';
   return VEREDITO[v.lado][v.forca];
 };
 
@@ -27,7 +29,7 @@ const palpite = x => {
   const d = Math.round(Math.abs(x.diff) * 100);
   return leitura(x).lado === 'nada'
     ? `Comparando só partida parecida, a diferença é de ${plural(d, 'ponto', 'pontos')}. Procura outro culpado.`
-    : `Comparando só partida parecida, você ganha ${plural(d, 'ponto', 'pontos')} a ${x.diff < 0 ? 'menos' : 'mais'}. Chance de não ser sorte: ${Math.max(5, Math.min(9, Math.round(x.sure * 10)))} em 10.`;
+    : `Comparando só partida parecida, você ganha ${plural(d, 'ponto', 'pontos')} a ${x.diff < 0 ? 'menos' : 'mais'}. Chance de ser pra esse lado mesmo: ${Math.max(5, Math.min(9, Math.round(x.sure * 10)))} em 10.`;
 };
 
 // a frase que resume o gráfico sem precisar de legenda

@@ -4,8 +4,11 @@
 const slugCarta = en => en.toLowerCase().replace(/\./g, '').replace(/[^a-z0-9]+/g, '-');
 
 const ARTES = {};
-// evolução que o jogo ainda não entrega pela API: [comum, evolução, herói]
-const ARTE_PROPRIA = { 26000072: [null, 'arte/c/archer-queen-ev1.webp', null] };
+// evolução e herói na nossa pasta: 9 KB cada, contra uns 200 KB do endereço oficial. Nem toda a API entrega.
+const formaLocal = (en, v) => {
+  const f = slugCarta(en) + ['', '-ev1', '-hero'][v];
+  return v && FORMAS.has(f) ? `arte/c/${f}.webp` : null;
+};
 const RARIDADE = {}; // 0 comum, 1 rara, 2 épica, 3 lendária, 4 campeão
 
 const art = (i, v) => {

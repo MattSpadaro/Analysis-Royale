@@ -2,7 +2,6 @@
 
 let partidasTops = null;
 let visaoTops = 'alta';
-let topsJaTrocou = 0;
 
 // quem dá para escolher: profissionais, quem usa o app e quem você colar
 let profissionais = [];
@@ -227,12 +226,6 @@ function tops() {
   const few = A.n;
   const np = A.jogadores;
   if (few < (um1 ? 5 : 20)) {
-    if (visaoTops === 'deck' && !topsJaTrocou) {
-      topsJaTrocou = 1;
-      visaoTops = 'mundo';
-      marcaBotao($('tm'), $('tm').querySelector('[data-t=mundo]'));
-      return tops();
-    }
     A = { n: 0 };
   }
   $('tn').textContent =

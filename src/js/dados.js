@@ -54,7 +54,7 @@ async function baixarFicha(tag, antes) {
     if (!parte.blocos.length) break;
   } while (blocos.length < parte.fechados);
   const { tag: t, nome, at, furos } = parte;
-  const ficha = { tag: t, nome, at, furos, perfil: parte.perfil || antes?.perfil, blocos, aberto: parte.aberto };
+  const ficha = { tag: t, nome, at, furos, perfil: parte.perfil || antes?.perfil, blocos, aberto: parte.aberto, atrasado: parte.atrasado };
   usouFicha(tag);
   gravacao = guardar(chaveDaFicha(tag), ficha);
   gravacao.then(limparFichas);

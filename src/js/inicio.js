@@ -142,7 +142,7 @@ const addCards = c => {
     CARDS[i] ??= [n, e, n];
     const r = ['common', 'rare', 'epic', 'legendary', 'champion'].indexOf(String(u[3]).toLowerCase());
     if (r >= 0) RARIDADE[i] = r;
-    ARTES[i] = u.slice(0, 3).map((x, v) => (/^https:\/\/api-assets\.clashroyale\.com\/[\w\/.\-]+$/.test(x) ? x : ARTE_PROPRIA[i]?.[v] || null));
+    ARTES[i] = u.slice(0, 3).map((x, v) => formaLocal(n, v) || (/^https:\/\/api-assets\.clashroyale\.com\/[\w\/.\-]+$/.test(x) ? x : null));
   }
 };
 
@@ -215,7 +215,29 @@ const hello = m => {
     ficha = f;
     if (mudou) await put('api', { ...f, battles: await partidasDaFicha(f) });
   };
-  const fresh = async () => usar(await baixarFicha(T, ficha));
+  // sem servidor o app continua com a cópia guardada, mas diz de quando ela é
+  const avisa = parado => {
+    $('avs').hidden = !parado;
+    $('avs').querySelector('span').textContent = ficha?.at
+      ? `Sem atualizar desde ${quandoFoi(ficha.at.replace(/[-:]/g, ''))}.`
+      : 'O servidor não respondeu. Só estão aqui as partidas antigas.';
+  };
+  const fresh = async () => {
+    try {
+      const f = await baixarFicha(T, ficha);
+      await usar(f);
+      avisa(!!f.atrasado);
+    } catch (e) {
+      if (carregou || ficha) avisa(true);
+      else semServidor = true;
+      throw e;
+    }
+  };
+  let semServidor = false;
+  $('avs').querySelector('button').addEventListener('click', () => {
+    $('avs').querySelector('span').textContent = 'Tentando de novo.';
+    fresh().catch(() => {});
+  });
   const old = API && (await fichaGuardada(T));
   if (old) await usar(old);
   let err = null;
@@ -232,6 +254,7 @@ const hello = m => {
     );
   });
   await Promise.all([site, servidor]);
+  if (semServidor && carregou) avisa(true);
   const any = Object.values(part).some(d => d.battles.length);
   if (!any) {
     if (err) {

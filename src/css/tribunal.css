@@ -828,3 +828,95 @@ h1.snt {
   }
 
 }
+
+/* aviso de servidor parado */
+#avs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 -16px;
+  padding: 4px 16px;
+  background: var(--off);
+  font-size: 15px;
+}
+
+#avs[hidden] {
+  display: none;
+}
+
+#avs button {
+  flex: none;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.seta {
+  transition: opacity 0.15s;
+}
+
+.seta.longe {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.faixa .fxt {
+  position: relative;
+  z-index: 1;
+}
+
+.faixa.favor {
+  grid-template-columns: 136px minmax(0, 1fr);
+}
+
+.faixa.favor .fgr {
+  width: 136px;
+  margin-left: -10px;
+}
+
+.faixa.favor .fgr.carta {
+  width: 104px;
+  margin-left: 10px;
+}
+
+.lgi {
+  width: min(232px, 58vw);
+  height: 236px;
+}
+
+.lgt {
+  z-index: 1;
+}
+
+.lgn {
+  min-height: 176px;
+}
+
+#mds {
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  column-gap: 12px;
+}
+
+.fns button {
+  padding-top: 138px;
+  align-content: start;
+}
+
+.tb {
+  gap: 16px;
+}
+
+.tb > button {
+  min-width: 44px;
+}
+
+.tb::after {
+  content: "";
+  flex: 0 0 1px;
+}
+
+#cd .vazia {
+  padding-top: 20px;
+}
