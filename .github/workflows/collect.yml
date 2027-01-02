@@ -1,7 +1,8 @@
 name: Coletar tops, cartas e balanceamentos
 on:
   schedule:
-    - cron: "41 8 * * *"
+    - cron: "41 8 * * *"            # tudo
+    - cron: "41 2,14,20 * * *"      # só partidas dos tops: o jogo só informa as últimas 30 de cada um
   workflow_dispatch:
   push:
     branches: [main]
@@ -12,15 +13,34 @@ concurrency: collect
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       CR_TOKEN: ${{ secrets.CR_TOKEN }}
+      CR_ARQUIVO: novas
+      COMPLETA: ${{ github.event.schedule != '41 2,14,20 * * *' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: python3 scripts/collect.py tops
-      - run: python3 scripts/collect.py cards
-      - continue-on-error: true
+      # cada partida nova fica guardada inteira numa release por mês, antes de qualquer contagem ser salva
+      - name: Arquivar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls novas/*.gz 2>/dev/null || exit 0
+          mes="tops-$(date -u +%Y-%m)"
+          gh release view "$mes" >/dev/null 2>&1 || gh release create "$mes" --latest=false --title "Partidas dos tops, $(date -u +%m/%Y)" --notes "Guardadas pelo robô. Uma partida por linha, em JSON."
+          gh release upload "$mes" novas/*.gz
+      - if: env.COMPLETA == 'true'
+        run: python3 scripts/collect.py cards
+      - if: env.COMPLETA == 'true'
+        continue-on-error: true
         run: python3 scripts/balanceamento.py
+      - if: env.COMPLETA == 'true'
+        continue-on-error: true
+        run: python3 scripts/temporadas.py
+      # o arquivo grande da página só muda uma vez por dia, para o repositório não inchar
+      - if: env.COMPLETA != 'true'
+        run: git checkout -- data/tops.json
       - name: Salvar
         run: |
           git config user.name "github-actions[bot]"

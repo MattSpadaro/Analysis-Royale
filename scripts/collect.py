@@ -2,12 +2,14 @@
 
 Variáveis: CR_TOKEN (segredo), CR_BASE (opcional), CR_TOPS (quantos tops).
 """
-import json, os, pathlib, sys, time, urllib.error, urllib.parse, urllib.request
-from datetime import datetime, timezone
+import gzip, json, os, pathlib, sys, time, urllib.error, urllib.parse, urllib.request
+from datetime import datetime, timedelta, timezone
 
 BASE = os.environ.get("CR_BASE", "https://proxy.royaleapi.dev/v1")
 DATA = pathlib.Path(os.environ.get("CR_DATA", pathlib.Path(__file__).parent.parent / "data"))
-MAX_TOPS = 3000
+MAX_TOPS = 3000     # partidas que a página baixa para comparar; o resto fica no arquivo e no meta
+CONTADO_ATE = "20270101T165344.385Z"  # até aqui o meta veio do histórico do git; jogador sem registro em vistos.json conta a partir daqui
+NA_PAGINA = 50      # só os primeiros de cada ranking entram na comparação direta
 MODES = {"pathOfLegend": "Ranqueada", "PvP": "Troféus", "competitiveDuel": "Duelo", "clanMate": "Amistosa", "friendly": "Amistosa"}
 GROUPS = {"mundo": "global", "br": "57000038"}
 
@@ -127,7 +129,7 @@ def log(tag):
 
 
 def players(limit):
-    """tag -> (nome, grupos). Um ranking que falhar não derruba os outros."""
+    """tag -> (nome, grupos, posição). Um ranking que falhar não derruba os outros."""
     found = {}
     for group, loc in GROUPS.items():
         try:
@@ -135,18 +137,62 @@ def players(limit):
         except SystemExit as e:
             print(f"Ranking {group} indisponível: {e}")
             continue
-        for p in items:
-            found.setdefault(p["tag"], (p["name"], []))[1].append(group)
+        for pos, p in enumerate(items, 1):
+            name, groups, best = found.get(p["tag"], (p["name"], [], pos))
+            found[p["tag"]] = (name, groups + [group], min(best, pos))
     f = DATA / "jogadores.json"
     for p in json.loads(f.read_text("utf8")) if f.exists() else []:
-        found.setdefault("#" + p["tag"].strip().lstrip("#").upper(), (p["nome"], []))[1].append("meus")
+        tag = "#" + p["tag"].strip().lstrip("#").upper()
+        name, groups, _ = found.get(tag, (p["nome"], [], 0))
+        found[tag] = (name, groups + ["meus"], 0)
     return found
 
 
+def chave(b):
+    return b["t"][:15], b["p"], b["o"]
+
+
+def semana(t):
+    """Segunda-feira da semana da partida, em AAAA-MM-DD."""
+    d = datetime.strptime(t[:8], "%Y%m%d")
+    return (d - timedelta(days=d.weekday())).strftime("%Y-%m-%d")
+
+
+def somar(meta, battles):
+    """Soma partidas novas no meta: por semana e grupo, cada carta guarda [usos, vitórias] do top e do rival dele.
+    Carta comum é o id; evolução e herói são "id-1" e "id-2"."""
+    for b in battles:
+        win = b["c"] > b["oc"]
+        for g in b["g"]:
+            w = meta["semanas"].setdefault(semana(b["t"]), {}).setdefault(g, {"n": 0, "v": 0, "cartas": {}})
+            w["n"] += 1
+            w["v"] += win
+            for deck, evo, tower, k in ((b["md"], b.get("me", {}), b.get("tp"), 0), (b["od"], b.get("oe", {}), b.get("otp"), 2)):
+                for i in [*deck, *([tower] if tower else [])]:
+                    c = w["cartas"].setdefault(f"{i}-{evo[str(i)]}" if evo.get(str(i)) else str(i), [0, 0, 0, 0])
+                    c[k] += 1
+                    c[k + 1] += win if k == 0 else not win
+    return meta
+
+
+def arquivar(battles):
+    """Partidas novas vão inteiras para um arquivo do dia, que o robô guarda numa release. Nada é apagado."""
+    if not battles:
+        return
+    pasta = pathlib.Path(os.environ.get("CR_ARQUIVO", "arquivo"))
+    pasta.mkdir(parents=True, exist_ok=True)
+    agora = datetime.now(timezone.utc).strftime("%Y-%m-%d-%H%M%S")
+    with gzip.open(pasta / f"tops-{agora}.jsonl.gz", "wt", encoding="utf8") as f:
+        f.writelines(json.dumps(b, ensure_ascii=False, separators=(",", ":")) + "\n" for b in sorted(battles, key=lambda b: b["t"]))
+
+
 def tops():
-    who = players(int(os.environ.get("CR_TOPS", "50")))
-    new = []
-    for tag, (name, groups) in who.items():
+    """Ranking do mundo e do Brasil. A página recebe as partidas mais recentes dos primeiros; o meta soma todas."""
+    who = players(int(os.environ.get("CR_TOPS", "200")))
+    f = DATA / "vistos.json"  # tag -> horário da última partida já contada
+    vistos = json.loads(f.read_text("utf8")) if f.exists() else {}
+    todas, novas = [], []
+    for tag, (name, groups, pos) in who.items():
         try:
             battles = log(tag)
         except SystemExit as e:
@@ -155,13 +201,25 @@ def tops():
         for b in battles:
             x = compact(b) if b.get("type") == "pathOfLegend" else None
             if x:
-                new.append({**{k: v for k, v in x.items() if k not in ("ot", "og", "ob", "otr", "tw", "otw")}, "p": name, "g": groups})
+                x = {**{k: v for k, v in x.items() if k not in ("ot", "og", "ob", "otr", "tw", "otw")}, "p": name, "g": groups}
+                if pos <= NA_PAGINA:
+                    todas.append(x)
+                if x["t"] > vistos.get(tag, CONTADO_ATE):
+                    novas.append(x)
+        if battles:
+            vistos[tag] = max(vistos.get(tag, CONTADO_ATE), max(b["battleTime"] for b in battles))
         time.sleep(0.15)
-    if not new:
+    if not todas:
         raise SystemExit("Nenhuma partida de top coletada")
-    battles, n = merge(load("tops.json")["battles"], new, lambda b: (b["t"], b["p"], b["o"]), MAX_TOPS)
+    arquivar(novas)
+    m = DATA / "meta.json"
+    meta = somar(json.loads(m.read_text("utf8")) if m.exists() else {"semanas": {}}, novas)
+    meta["at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    m.write_text(json.dumps(meta, separators=(",", ":"), sort_keys=True), "utf8")
+    f.write_text(json.dumps(vistos, separators=(",", ":"), sort_keys=True), "utf8")
+    battles, n = merge(load("tops.json")["battles"], todas, lambda b: (b["t"], b["p"], b["o"]), MAX_TOPS)
     save("tops.json", battles)
-    print(f"Tops: {n} novas de {len(who)} jogadores, {len(battles)} guardadas")
+    print(f"Tops: {len(novas)} novas de {len(who)} jogadores; {len(battles)} na página, {sum(g['n'] for w in meta['semanas'].values() for g in w.values())} no meta")
 
 
 def alive(url):
