@@ -14,9 +14,9 @@ INDEX = RAIZ / "index.html"
 ESBUILD = RAIZ / "node_modules/.bin/esbuild"
 
 # A ordem importa: tudo vira um arquivo só, e quem aparece antes já existe quando o próximo roda.
-JS = ["base", "arte", "estado", "uso", "dados", "metricas", "zoeira", "compartilhar", "folhas", "desculpas", "graficos", "habitos",
-      "palco", "resumo", "partidas", "rivais", "balanceamento", "cartas", "decks", "jogo", "tops", "meta", "navegacao", "filtros", "contas", "inicio"]
-CSS = ["base", "navegacao", "entrada", "palco", "cartas", "resumo", "partidas", "decks", "jogo", "tops", "meta", "folhas", "compartilhar"]
+JS = ["base", "arte", "estado", "uso", "dados", "metricas", "topo", "nivel", "zoeira", "compartilhar", "folhas", "desculpas", "tribunal", "graficos", "habitos",
+      "palco", "resumo", "partidas", "rivais", "balanceamento", "cartas", "decks", "tops", "meta", "navegacao", "filtros", "contas", "inicio"]
+CSS = ["base", "navegacao", "entrada", "palco", "cartas", "resumo", "partidas", "decks", "tribunal", "tops", "meta", "folhas", "compartilhar"]
 # Conteúdo que entra no código como constante.
 EMBUTIDOS = {"CARDS": "cards.json", "SPRITE": "sprite.json", "ESCUDOS": "badges.json", "BALANCEAMENTO": "patches.json"}
 
@@ -70,7 +70,7 @@ def sem_recuo(texto):
 def montar_js(api):
     partes = ['import { unpack } from "./pack.js";']
     partes += [f"const {nome} = {json.dumps(json.loads(ler(arq)), ensure_ascii=False)};" for nome, arq in EMBUTIDOS.items()]
-    partes += [f"const API = {json.dumps(api)};", f"const API_USO = {json.dumps(endereco('uso'))};", f"const VERSAO = {json.dumps(versao())};"] + [ler(f"js/{n}.js") for n in JS]
+    partes += [f"const API = {json.dumps(api)};", f"const API_USO = {json.dumps(endereco('uso'))};", f"const FIGURAS = new Set({json.dumps(sorted(f.stem for f in (RAIZ / 'arte/p').glob('*.webp')))});", f"const VERSAO = {json.dumps(versao())};"] + [ler(f"js/{n}.js") for n in JS]
     # Uma função em volta de tudo: nenhum nome vaza para window, e o modo estrito acusa variável sem declaração.
     codigo = esbuild("\n".join(partes), "--bundle", "--format=iife", "--loader=js", "--target=es2022")
     assert "</script" not in codigo.lower()
@@ -85,7 +85,7 @@ def politica(api, js):
         "script-src": f"'sha256-{hash_js}'",
         "style-src": "'unsafe-inline' https://fonts.googleapis.com",
         "font-src": "https://fonts.gstatic.com",
-        "img-src": "'self' data: blob: https://api-assets.clashroyale.com https://royaleapi.github.io",
+        "img-src": "'self' data: blob: https://api-assets.clashroyale.com",
         "connect-src": f"'self' https://fonts.googleapis.com https://fonts.gstatic.com {api} {endereco('uso')}".strip(),
         "worker-src": "'self'",
         "object-src": "'none'",

@@ -1,9 +1,9 @@
 // Período, modo, deck e busca.
 
 const PERIODOS = [
-  ['s', 'Sessão'],
-  ['t', 'Temporada'],
   ['', 'Tudo'],
+  ['t', 'Temporada'],
+  ['s', 'Sessão'],
 ];
 
 const MODOS = [
@@ -14,6 +14,7 @@ const MODOS = [
 
 function scope() {
   const f = [
+    filtroLiga && 'liga ' + filtroLiga,
     filtroDeck && (nomesDecks[filtroDeck] || ''),
     filtroPeriodo === 's' ? 'última sessão' : filtroPeriodo === 't' ? 'temporada' : '',
     filtroModo && filtroModo.toLowerCase(),
@@ -59,7 +60,7 @@ $('flt').addEventListener('click', () =>
           .map(D => row(D.key, esc(nomesDecks[D.key]), m[D.key] || score(0, 0), D.ids))
           .join('')}
         <div class="pe">
-          <button class="lim" data-lim${filtroDeck || filtroPeriodo || filtroModo ? '' : ' hidden'}>Limpar</button>
+          <button class="lim" data-lim${filtroDeck || filtroPeriodo || filtroModo || filtroLiga ? '' : ' hidden'}>Limpar</button>
           <button class="shr" data-ver${n ? '' : ' disabled'}>${
             n ? `Ver ${plural(n, 'partida', 'partidas')}` : 'Nada com esses filtros'
           }</button>
@@ -81,7 +82,10 @@ $('shc').addEventListener('click', e => {
   if (a) filtroPeriodo = a.dataset.per;
   else if (b) filtroModo = b.dataset.fm;
   else if (c) filtroDeck = c.dataset.deck;
-  else if (l) filtroPeriodo = filtroModo = filtroDeck = '';
+  else if (l) {
+    filtroPeriodo = filtroModo = filtroDeck = '';
+    filtroLiga = 0;
+  }
   else return;
   uso.soma('filtro:' + (a ? 'período' : b ? 'modo' : c ? 'deck' : 'limpou'));
   limiteLista = 30;
@@ -107,8 +111,9 @@ $('qs').addEventListener('click', () => {
 $('qx').addEventListener('click', () => busca(false));
 
 for (const [id, f] of [
-  ['jg', b => (visaoJogo = b.dataset.j)],
+  ['dt', b => (visaoDesculpas = b.dataset.d)],
   ['ord', b => (visaoCartas = b.dataset.o)],
+  ['dkt', b => (visaoDecks = b.dataset.k)],
   [
     'tm',
     b => {

@@ -1,4 +1,4 @@
-// A aba Contra: decks e cartas dos rivais. As suas cartas ficam em Meu jogo.
+// A aba Cartas: as do rival e as suas. Os decks ficam em decks.js.
 
 const cards = () =>
   (memoCartas ??= (() => {
@@ -90,27 +90,21 @@ function openArq(i) {
     },
   });
   if (i)
-    getTops().then(() => {
+    getTopo().then(() => {
       const e = $(id);
-      if (!e || !partidasTops) return;
-      const T = partidasTops.filter(b => b.arq === i);
-      if (T.length < 30) {
+      if (!e || !numerosDoTopo) return;
+      const T = numerosDoTopo.decks[i];
+      if (!T) {
         e.innerHTML = q('Os tops enfrentaram pouco esse deck.');
         return;
       }
-      const K = company(T, i, 12).filter(x => x.sure >= 0.8);
-      const w = K.filter(x => x.diff < 0).slice(0, 3);
-      const g = K.filter(x => x.diff > 0).slice(0, 3);
-      const R = balanco(T);
-      const av = rate(partidasTops);
+      const linhas = L => L.map(x => junto({ id: x.id, yes: score(...x.sim), no: score(...x.nao) }, 1)).join('');
       e.innerHTML =
         q(
-          `Em ${T.length} partidas contra esse deck, eles ganham ${porcentoForte(R.r)}. O normal deles é ${porcentoForte(av)}.`,
+          `Em ${milhar(T.n)} partidas contra esse deck, eles ganham ${porcentoForte(T.w / T.n)}. O normal deles é ${porcentoForte(numerosDoTopo.normal)}.`,
         ) +
-        (w.length
-          ? `<p class="frs"><b>Pra eles, complica quando vem com:</b></p>${w.map(x => junto(x, 1)).join('')}`
-          : '') +
-        (g.length ? `<p class="frs"><b>E alivia quando vem com:</b></p>${g.map(x => junto(x, 1)).join('')}` : '');
+        (T.pior.length ? `<p class="frs"><b>Pra eles, complica quando vem com:</b></p>${linhas(T.pior)}` : '') +
+        (T.melhor.length ? `<p class="frs"><b>E alivia quando vem com:</b></p>${linhas(T.melhor)}` : '');
     });
 }
 
@@ -156,115 +150,100 @@ function torreRival() {
     </div>`;
 }
 
-function suasCartas() {
+// ---- ordem, como na coleção do jogo: um botão gira o critério, o outro vira a seta ----
+const ORDENS = [
+  ['vistas', 'Mais vistas', c => c.n],
+  ['vitoria', 'Taxa de vitória', c => c.r],
+  ['saldo', 'Saldo', c => c.w - c.l],
+  ['elixir', 'Elixir', c => CARDS[c.id]?.[1] ?? -1],
+  ['raridade', 'Raridade', c => RARIDADE[c.id] ?? -1],
+];
+
+const ordem = { contra: [0, -1], suas: [2, -1] };
+
+const ordena = L => {
+  const [k, s] = ordem[visaoCartas];
+  const f = ORDENS[k][2];
+  return [...L].sort((a, b) => (f(a) - f(b)) * s || b.n - a.n);
+};
+
+function botoesDeOrdem() {
+  const [k, s] = ordem[visaoCartas];
+  $('odk').textContent = ORDENS[k][1];
+  $('odk').setAttribute('aria-label', `Ordem: ${ORDENS[k][1]}. Toque para trocar`);
+  $('odd').classList.toggle('sobe', s > 0);
+  $('odd').setAttribute('aria-label', s > 0 ? 'Do menor para o maior' : 'Do maior para o menor');
+}
+
+$('odk').addEventListener('click', () => {
+  const o = ordem[visaoCartas];
+  o[0] = (o[0] + 1) % ORDENS.length;
+  uso.soma('ordem:' + ORDENS[o[0]][0]);
+  cartas();
+});
+
+$('odd').addEventListener('click', () => {
+  ordem[visaoCartas][1] *= -1;
+  cartas();
+});
+
+// o que aparece embaixo da carta muda com a ordem: o placar fica sempre
+const destaque = c =>
+  ({ vistas: c.n + 'x', saldo: saldo(c) })[ORDENS[ordem[visaoCartas][0]][0]] ?? porcento(c.r);
+
+const miniatura = (c, own) => html`
+  <button class="cc mn" data-card="${c.id}"${own ? ' data-own="1"' : ''} aria-label="${esc(nomeCarta(c.id))}: ${c.w} vitórias, ${c.l} derrotas">
+    ${art(c.id, c.v)}
+    <b class="num">${CARDS[c.id]?.[1] ?? '–'}</b>
+    ${own ? seloForma({ [c.id]: c.v }, c.id) : ''}
+    <span class="num dst">${own && ORDENS[ordem[visaoCartas][0]][0] !== 'vitoria' ? saldo(c) : destaque(c)}</span>
+    ${placar(c.w, c.l)}
+  </button>`;
+
+const quadro = (t, d, L, own, emo = '') =>
+  L.length
+    ? html`
+      <div class="sf" data-u="${t.toLowerCase()}">
+        <div class="tte"><div><h2>${t}</h2><p class="sub">${d}</p></div>${emo && emote(emo)}</div>
+        <div class="gr gc">${ordena(L).map(c => miniatura(c, own)).join('')}</div>
+      </div>`
+    : '';
+
+function suasCartas(hit) {
   const m = {};
   for (const b of atuais) for (const i of b.md) (m[i] ??= []).push(b);
   const L = Object.entries(m)
     .map(([i, a]) => ({ id: +i, ...balanco(a), v: a.at(-1).me?.[i] }))
-    .sort((a, b) => b.n - a.n);
-  $('jp-cartas').innerHTML = html`
-      <div class="sf">
-        <h2>Suas cartas</h2>
-        <p class="sub">O placar de cada carta que você usou. Ela joga junto com o deck inteiro, então o mérito e a culpa são dos oito.</p>
-        <div class="gr gc">
-          ${L.map(
-            c => html`
-              <button class="cc" data-card="${c.id}" data-own="1" aria-label="${esc(nomeCarta(c.id))}, ver partidas">
-                ${art(c.id, c.v)}
-                <b class="num">${CARDS[c.id]?.[1] ?? '–'}</b>
-                ${seloForma({ [c.id]: c.v }, c.id)}
-                <span class="nc">${esc(nomeCarta(c.id))}</span>
-                <span class="un">${placar(c.w, c.l)}</span>
-              </button>`,
-          ).join('')}
-        </div>
-      </div>`;
-}
-
-function contra() {
-  if (visaoCartas === 'gente') return repetidos();
-  cartas();
+    .filter(c => hit(c.id));
+  const s = c => Math.sign(c.w - c.l);
+  $('cd').innerHTML =
+    quadro(
+      'No lucro',
+      'O número grande é o saldo: vitórias menos derrotas. A carta joga junto com o deck inteiro, então o mérito é dos oito.',
+      L.filter(c => s(c) > 0),
+      1,
+      'goblin-palmas',
+    ) +
+      quadro('No prejuízo', 'Com estas você mais perdeu do que ganhou.', L.filter(c => s(c) < 0), 1, 'tronco-chora') +
+      quadro('No zero a zero', 'Ganhou e perdeu igual.', L.filter(c => !s(c)), 1) ||
+    '<p class="sub" style="padding:24px 0">Você não usou essa carta neste filtro.</p>';
 }
 
 function cartas() {
   const q = semAcento($('q').value.trim());
   const hit = i => semAcento(nomeCarta(i) + ' ' + (CARDS[i]?.[0] || '')).includes(q);
-  if (visaoCartas === 'deck') {
-    const A = arqs().filter(a => (a.id ? hit(a.id) : !q));
-    const v = vale(...A);
-    const N = rate(atuais);
-    $('cd').innerHTML =
-      html`
-        <div class="sf">
-          <h2>Decks rivais</h2>
-          <p class="sub">
-            Separados pela carta principal, não importa a versão. Toque pra ver com quais cartas junto ele te complica. Seu normal é ${porcentoForte(N)}.
-          </p>
-          ${
-            A.filter(a => a.n >= 3 || q)
-              .map(a => {
-                const w = a.n >= 4 ? company(a.list, a.id, 2).filter(x => x.diff <= -0.2 && x.sure >= 0.65)[0] : null;
-                return html`
-                  <button class="cx" data-arq="${a.id}">
-                    <span class="cc">${a.id ? art(a.id) : '<span class="ct tx">?</span>'}</span>
-                    <span class="cx1">
-                      <b>${a.id ? esc(nomeCarta(a.id)) : 'Sem carta principal'}</b>
-                      <span class="m">${plural(a.n, 'partida', 'partidas')}</span>
-                    </span>
-                    <span class="cx2">
-                      <span class="num">${porcentoGrande(a.r)}</span>
-                      <span>${placar(a.w, a.l)}</span>
-                    </span>
-                    ${quad(a, v)}
-                    ${
-                      w
-                        ? html`
-                          <span class="pio">
-                            <span class="cc">${art(w.id)}</span>
-                            <span>Com ${esc(nomeCarta(w.id))} junto: ${placar(w.yes.w, w.yes.l)}</span>
-                          </span>`
-                        : ''
-                    }
-                  </button>`;
-              })
-              .join('') || '<p class="sub">Nenhum deck com essa carta principal.</p>'
-          }
-        </div>` +
-      (q
-        ? ''
-        : (R =>
-            R.length
-              ? html`
-                <div class="sf">
-                  <h2>Apareceram pouco</h2>
-                  <p class="sub">Uma ou duas partidas não dizem nada ainda. Ficam guardadas.</p>
-                  <div class="gr gc">
-                    ${R.map(
-                      a => html`
-                        <button class="cc" data-arq="${a.id}">
-                          ${a.id ? art(a.id) : '<span class="ct tx">?</span>'}
-                          <span class="nc">${a.id ? esc(nomeCarta(a.id)) : 'Sem carta principal'}</span>
-                          <span class="un">${placar(a.w, a.l)}</span>
-                        </button>`,
-                    ).join('')}
-                  </div>
-                </div>`
-              : '')(A.filter(a => a.n < 3)) + torreRival());
-    return;
-  }
+  botoesDeOrdem();
+  if (visaoCartas === 'suas') return suasCartas(hit);
   const all = byCard(atuais).filter(c => hit(c.id));
   const X = Object.fromEntries(cards().map(x => [x.id, x]));
-  const ok = c => {
+  const lado = c => {
     const x = X[c.id];
-    return x && c.n >= 4 && x.sure >= 0.7 && x.yes.n ? x : null;
+    return x && c.n >= 4 && x.sure >= 0.7 && x.yes.n ? Math.sign(x.diff) : 0;
   };
-  const S = all.map(c => ({ c, x: ok(c) }));
-  const pick = s => S.filter(o => o.x && o.x.diff * s > 0).sort((a, b) => b.x.sure - a.x.sure || b.c.n - a.c.n);
-  const bad = pick(-1);
-  const good = pick(1);
-  const rest = S.filter(o => !o.x).sort((a, b) => b.c.n - a.c.n);
+  const normal = porcentoForte(rate(atuais));
+  const resto = all.filter(c => !lado(c));
   const v = vale(...all);
-  const row = ({ c, x }) => html`
+  const row = c => html`
     <button class="cx" data-card="${c.id}">
       <span class="cc">
         ${art(c.id)}
@@ -273,54 +252,45 @@ function cartas() {
       <span class="cx1">
         <b>${esc(nomeCarta(c.id))}</b>
         <span class="m">Apareceu em ${c.n} de ${atuais.length}</span>
-        ${selo(c.id)}
       </span>
       <span class="cx2">
         <span class="num">${porcentoGrande(c.r)}</span>
         <span>${placar(c.w, c.l)}</span>
       </span>
       ${quad(c, v)}
+      ${selo(c.id)}
     </button>`;
-  const bloco = (t, d, L, z) =>
-    L.length
-      ? `<div class="sf"><h2>${t}</h2><p class="sub">${d}</p>${L.map(row).join('')}</div>`
-      : q
-        ? ''
-        : `<div class="sf"><h2>${t}</h2><p class="sub">${z}</p></div>`;
+  const bloco = (t, d, L, emo) =>
+    L.length || !q
+      ? html`
+        <div class="sf" data-u="${t.toLowerCase()}">
+          <div class="tte"><div><h2>${t}</h2><p class="sub">${L.length ? d : 'Nenhuma se destaca ainda.'}</p></div>${emote(L.length ? emo : 'larry-ideia')}</div>
+          ${ordena(L).map(row).join('')}
+        </div>`
+      : '';
   $('cd').innerHTML = !all.length
     ? '<p class="sub" style="padding:24px 0">Você ainda não enfrentou essa carta neste filtro.</p>'
     : bloco(
         'Te atrapalham',
-        `Você ganha menos quando o rival tem uma destas. Seu normal é ${porcentoForte(rate(atuais))}.`,
-        bad,
-        'Nenhuma se destaca ainda.',
+        `Você ganha menos quando o rival tem uma destas. Seu normal é ${normal}.`,
+        all.filter(c => lado(c) < 0),
+        'barbaro-desconfia',
       ) +
       bloco(
         'Você amassa',
-        `Você ganha mais quando o rival tem uma destas. Seu normal é ${porcentoForte(rate(atuais))}.`,
-        good,
-        'Nenhuma se destaca ainda.',
+        `Você ganha mais quando o rival tem uma destas. Seu normal é ${normal}.`,
+        all.filter(c => lado(c) > 0),
+        'cavaleiro-festa',
       ) +
-      (rest.length
+      (resto.length
         ? html`
-          <div class="sf">
-            <h2>Sem lado definido</h2>
-            <p class="sub">Apareceram pouco, ou o resultado é parecido com o seu normal.</p>
-            <div class="gr gc">
-              ${rest
-                .map(
-                  ({ c }) => html`
-                    <button class="cc" data-card="${c.id}">
-                      ${art(c.id)}
-                      <b class="num">${CARDS[c.id]?.[1] ?? '–'}</b>
-                      <span class="nc">${esc(nomeCarta(c.id))}</span>
-                      <span class="un">${placar(c.w, c.l)}</span>
-                    </button>`,
-                )
-                .join('')}
-            </div>
-          </div>`
-        : '');
+          <details class="mais ind" data-u="sem lado definido"${q ? ' open' : ''}>
+            <summary>${plural(resto.length, 'carta sem lado definido', 'cartas sem lado definido')}</summary>
+            <p class="sub" style="margin:0 0 14px">Apareceram pouco, ou o resultado é parecido com o seu normal.</p>
+            <div class="gr gc">${ordena(resto).map(c => miniatura(c)).join('')}</div>
+          </details>`
+        : '') +
+      (q ? '' : torreRival());
 }
 
 $('q').addEventListener('input', cartas);

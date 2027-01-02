@@ -161,7 +161,7 @@ async function banner(x, px, py, w, seed, badge, anos = 0) {
   x.fillStyle = '#f5f0e6';
   x.fillRect(0, 0, 100, 5);
   if (n) {
-    const i = await imagem(`https://royaleapi.github.io/cr-api-assets/badges/${n}.png`);
+    const i = await imagem(`arte/b/${n}.webp`);
     if (i) {
       const s = Math.min(58 / i.width, 58 / i.height);
       x.drawImage(i, 50 - (i.width * s) / 2, 65 - (i.height * s) / 2, i.width * s, i.height * s);
@@ -186,16 +186,11 @@ const foot = x => {
 // arte grande quando existe; se não, o recorte da folha de cartas do site
 async function card(x, i, px, py, w, v = 0) {
   const h = w * 1.2;
-  const n =
-    'https://royaleapi.github.io/cr-api-assets/cards-150/' +
-    (CARDS[i]?.[0] || '')
-      .toLowerCase()
-      .replace(/\./g, '')
-      .replace(/[^a-z0-9]+/g, '-');
+  const n = 'arte/c/' + slugCarta(CARDS[i]?.[0] || '');
   const U =
     SPRITE.m[i] == null
       ? [v && `data/arte/${i}-${v}.png`, `data/arte/${i}-0.png`]
-      : [v && n + (v === 2 ? '-hero' : '-ev1') + '.png', n + '.png'];
+      : [v && n + (v === 2 ? '-hero' : '-ev1') + '.webp', n + '.webp'];
   for (const u of U) {
     const a = u && (await imagem(u));
     if (a) {
@@ -337,6 +332,37 @@ async function drawMatch(b) {
   await deckTo(x, b.md, 60, 920, w, g, b.me);
   await deckTo(x, b.od, LARGURA - 60 - 4 * w - 3 * g, 920, w, g, b.oe);
   foot(x);
+  return c;
+}
+
+// o cartaz de uma desculpa: o mesmo da página, do tamanho de um story
+async function drawCaso(x, lado) {
+  const [c, k] = board(0.41);
+  const f = arquivoDaFigura(x);
+  const im = f && (await imagem(f));
+  if (im) {
+    const q = Math.min(820 / im.width, 620 / im.height);
+    k.drawImage(im, (LARGURA - im.width * q) / 2, 40 + (620 - im.height * q) / 2, im.width * q, im.height * q);
+  } else if (x.ehCarta) await card(k, x.id, LARGURA / 2 - 220, 70, 440);
+  cartaz(k, zoaPadrao(x, lado === 'contra'), 58, 690, LARGURA - 116, 290, { max: 118, base: 1 });
+  placarNaImagem(k, x.yes.w, x.yes.l, 60, 1085, 84);
+  text(k, `${porcento(x.yes.r)} aqui, ${porcento(x.no.r)} no resto`, LARGURA - 60, 1082, 34, {
+    ...textoApagado(),
+    align: 'right',
+  });
+  const v = Math.ceil(x.yes.n / 48);
+  const Q = [
+    ...Array(Math.round(x.yes.w / v)).fill('--win'),
+    ...Array(Math.round(x.yes.l / v)).fill('--los'),
+  ];
+  if (x.yes.l > x.yes.w) Q.reverse();
+  const s = (LARGURA - 120 - 23 * 7) / 24;
+  Q.forEach((cor, i) => {
+    k.fillStyle = cvar(cor);
+    k.fillRect(60 + (i % 24) * (s + 7), 1118 + Math.floor(i / 24) * (s + 7), s, s);
+  });
+  text(k, 'de ' + CONTA.nome, LARGURA - 60, ALTURA - 128, 30, { ...textoApagado(), align: 'right', max: 500 });
+  foot(k);
   return c;
 }
 
@@ -490,20 +516,21 @@ function mostrar(desenhos) {
         '700 40px Archivo',
       ].map(f => document.fonts.load(f, '0–9%VDãé').catch(() => {})),
     );
-    for (const [i, x] of L.entries()) {
-      if (!viva) return;
-      try {
-        const c = await x.d();
-        const b = await new Promise(r => c.toBlob(r, 'image/png'));
-        if (!viva) return;
-        x.f = new File([b], slug, { type: 'image/png' });
-        x.u = URL.createObjectURL(b);
-        $('fot')?.querySelector(`[data-i="${i}"]`)?.insertAdjacentHTML('afterbegin', foto(x));
-      } catch {
-        x.erro = 1;
-      }
-      botoes();
-    }
+    await Promise.all(
+      L.map(async (x, i) => {
+        try {
+          const c = await x.d();
+          const b = await new Promise(r => c.toBlob(r, 'image/png'));
+          if (!viva) return;
+          x.f = new File([b], slug, { type: 'image/png' });
+          x.u = URL.createObjectURL(b);
+          $('fot')?.querySelector(`[data-i="${i}"]`)?.insertAdjacentHTML('afterbegin', foto(x));
+        } catch {
+          x.erro = 1;
+        }
+        botoes();
+      }),
+    );
   })();
 }
 
@@ -590,11 +617,21 @@ function plano(x, erro) {
   });
 }
 
+// Com a tela parada, já busca a letra e as artes que as imagens usam: no toque em Compartilhar só falta desenhar.
+const preparaImagens = () => {
+  condensada();
+  const d = byDeck(atuais)[0];
+  const arqs = [...new Set(casosDe('contra').slice(0, 3).map(arquivoDaFigura))].filter(Boolean);
+  arqs.forEach(imagem);
+  if (d) for (const i of d.ids) if (SPRITE.m[i] != null) imagem(`arte/c/${slugCarta(CARDS[i][0])}.webp`);
+};
+
 const opcoes = () => {
   const v = listaVexames[vexameAtual];
   const d = byDeck(atuais)[0];
   const r = balanco(atuais);
   const T = temporada();
+  const x = casosDe('contra')[0];
   return [
     { n: v.rv ? 'Reencontro' : 'Vexame', t: v.t, d: () => drawVexame(v) },
     {
@@ -602,6 +639,7 @@ const opcoes = () => {
       t: `${porcento(r.r)} de vitória em ${plural(r.n, 'partida', 'partidas')}: ${r.w}V ${r.l}D.`,
       d: drawPlacar,
     },
+    ...(x ? [{ n: 'Desculpa', t: zoaPadrao(x, 1), d: () => drawCaso(x, 'contra') }] : []),
     { n: 'Deck mais usado', t: `${nomesDecks[d.key] || 'Meu deck'}: ${d.w}V ${d.l}D.`, d: () => drawDeck(d) },
     ...(T
       ? [{ n: 'Temporada', t: `Minha temporada de ${T.mes}: ${T.r.w}V ${T.r.l}D.`, d: () => drawTemporada(T) }]

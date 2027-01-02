@@ -27,16 +27,7 @@ const decimal = x => (x == null ? '–' : x.toFixed(1).replace('.', ','));
 const milhar = x => Number(x).toLocaleString('pt-BR');
 const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 
-const nomeDeck = ids => {
-  const h = mainCard(ids);
-  return h
-    ? nomeCarta(h)
-    : [...ids]
-        .sort((a, b) => (CARDS[b]?.[1] || 0) - (CARDS[a]?.[1] || 0))
-        .slice(0, 2)
-        .map(nomeCarta)
-        .join(' e ');
-};
+const nomeDeck = ids => capaDeck(ids).map(nomeCarta).join(' e ');
 
 const semAcento = t =>
   t
@@ -56,13 +47,18 @@ const registro = bloco => {
   return (titulo, partidas) => bloco + ':' + (lista.push([titulo, partidas]) - 1);
 };
 
+// o lado que tem mais vem primeiro: dá para ver quem está ganhando sem contar
+const quadrados = (x, v = 1) => {
+  const L = ['<i></i>'.repeat(Math.round(x.w / v)), '<i class="l"></i>'.repeat(Math.round(x.l / v))];
+  return (x.l > x.w ? L.reverse() : L).join('');
+};
+
 // uma partida, um quadrado; com muitas, cada quadrado vale várias
 const vale = (...x) => Math.ceil(Math.max(...x.map(y => y.n)) / 90) || 1;
 
 const quad = (x, v = 1) => html`
   <span class="qd" role="img" aria-label="${x.w} vitórias e ${x.l} derrotas">
-    ${'<i></i>'.repeat(Math.round(x.w / v))}
-    ${'<i class="l"></i>'.repeat(Math.round(x.l / v))}
+    ${quadrados(x, v)}
   </span>`;
 
 const linha = (t, x, v) => html`

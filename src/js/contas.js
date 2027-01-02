@@ -19,6 +19,7 @@ const contasDoAparelho = () => {
 };
 
 const ehProfissional = t => profissionais.some(p => p.tag === t);
+const nivelAtual = () => nivelDe(perfil || {}, ehProfissional(CONTA.tag));
 
 // abrir o perfil de um profissional não troca a conta que o ícone do app abre
 const remember = () => {

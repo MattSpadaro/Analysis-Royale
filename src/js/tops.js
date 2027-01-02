@@ -165,7 +165,7 @@ function versus() {
 // por que ganhar mais que os tops não é ser melhor que eles
 function calma(A) {
   const u = balanco(atuais);
-  const t = balanco(A);
+  const t = score(A.n, A.w);
   const [p, q] = range(u.w, u.n);
   const x = vida(perfil);
   const R = balanco(atuais.filter(b => b.m === 'Ranqueada'));
@@ -201,10 +201,10 @@ function calma(A) {
 }
 
 function tops() {
-  if (!partidasTops) {
+  if (visaoTops === 'deck' ? !partidasTops : visaoTops !== 'meus' && !numerosDoTopo) {
     for (const i of ['t1', 't2', 't3', 't4', 't5']) $(i).hidden = true;
-    $('tn').textContent = 'Abrindo partidas dos tops';
-    getTops();
+    $('tn').textContent = 'Abrindo os números dos tops';
+    visaoTops === 'deck' ? getTops() : getTopo();
     return;
   }
   const um1 = visaoTops === 'meus';
@@ -218,13 +218,14 @@ function tops() {
   const D = byDeck(atuais)[0];
   const key = mainCard(D.ids);
   const share = b => b.md.filter(i => D.ids.includes(i)).length;
-  const A = um1
-    ? jogadorEscolhido.a
+  let A = um1
+    ? resumeLado(jogadorEscolhido.a)
     : visaoTops === 'deck'
-      ? partidasTops.filter(b => share(b) >= 4 && (!key || b.md.includes(key)))
-      : partidasTops.filter(b => (b.g || []).includes(visaoTops));
-  const few = A.length;
-  const np = new Set(A.map(b => b.p)).size;
+      ? resumeLado(partidasTops.filter(b => share(b) >= 4 && (!key || b.md.includes(key))))
+      : numerosDoTopo[visaoTops];
+  const V = resumeLado(atuais);
+  const few = A.n;
+  const np = A.jogadores;
   if (few < (um1 ? 5 : 20)) {
     if (visaoTops === 'deck' && !topsJaTrocou) {
       topsJaTrocou = 1;
@@ -232,50 +233,30 @@ function tops() {
       marcaBotao($('tm'), $('tm').querySelector('[data-t=mundo]'));
       return tops();
     }
-    A.length = 0;
+    A = { n: 0 };
   }
   $('tn').textContent =
-    um1 && A.length
+    um1 && A.n
       ? ''
-      : A.length
-        ? `${milhar(A.length)} partidas de ${plural(np, 'jogador', 'jogadores')}${visaoTops === 'deck' ? ` com deck parecido com ${nomesDecks[D.key]}: ${key ? nomeCarta(key) + ' e ' : ''}4 ou mais cartas iguais` : ''}.`
+      : A.n
+        ? `${milhar(A.n)} partidas de ${plural(np, 'jogador', 'jogadores')}${visaoTops === 'deck' ? ` com deck parecido com ${nomesDecks[D.key]}: ${key ? nomeCarta(key) + ' e ' : ''}4 ou mais cartas iguais` : ''}.`
         : um1
           ? `Só ${plural(few, 'partida guardada', 'partidas guardadas')} de ${eles} na ranqueada ou nos troféus. O robô continua juntando.`
           : visaoTops === 'deck'
             ? `Só ${plural(few, 'partida', 'partidas')} de tops com deck parecido com ${nomesDecks[D.key]}. É pouco para comparar; o número cresce a cada dia. Veja Mundo ou Brasil.`
             : 'Ainda sem partidas coletadas deste grupo.';
-  for (const i of ['t1', 't2', 't3', 't4', 't5']) $(i).hidden = !A.length;
-  if (!A.length) return;
-  const W = a => a.filter(b => b.win);
-  const L = a => a.filter(b => !b.win);
+  for (const i of ['t1', 't2', 't3', 't4', 't5']) $(i).hidden = !A.n;
+  if (!A.n) return;
   const M = [
-    ['aproveitamento, cada um contra o seu nível', rate, porcentoGrande],
-    ['elixir vazado', a => mean(a.filter(played).map(b => b.lk)), decimal],
-    [
-      'vazado ao vencer',
-      a =>
-        mean(
-          W(a)
-            .filter(played)
-            .map(b => b.lk),
-        ),
-      decimal,
-    ],
-    [
-      'vazado ao perder',
-      a =>
-        mean(
-          L(a)
-            .filter(played)
-            .map(b => b.lk),
-        ),
-      decimal,
-    ],
-    ['coroas feitas', a => mean(a.map(b => b.c)), decimal],
-    ['coroas sofridas', a => mean(a.map(b => b.oc)), decimal],
-    ['nível das cartas', a => mean(a.map(b => b.nv)), decimal],
-    ['custo do deck', a => mean(a.map(b => avgCost(b.md))), decimal],
-  ];
+    ['aproveitamento, cada um contra o seu nível', porcentoGrande],
+    ['elixir vazado', decimal],
+    ['vazado ao vencer', decimal],
+    ['vazado ao perder', decimal],
+    ['coroas feitas', decimal],
+    ['coroas sofridas', decimal],
+    ['nível das cartas', decimal],
+    ['custo do deck', decimal],
+  ].map(([t, g], i) => [t, g, V.medidas[i], A.medidas[i]]);
   $('t1').innerHTML =
     (um1 ? versus() : calma(A)) +
     html`
@@ -285,28 +266,21 @@ function tops() {
         <span></span>
         <span class="m" style="text-align:end">${esc(eles)}</span>
       </div>` +
-    M.filter(([, f]) => f(atuais) != null && f(A) != null)
+    M.filter(([, , eu, ele]) => eu != null && ele != null)
       .map(
-        ([t, f, g]) => html`
+        ([t, g, eu, ele]) => html`
           <div class="du">
-            <b class="num">${g(f(atuais))}</b>
+            <b class="num">${g(eu)}</b>
             <span class="m">${t}</span>
-            <b class="num">${g(f(A))}</b>
+            <b class="num">${g(ele)}</b>
           </div>`,
       )
       .join('');
   // o que cada lado enfrenta: parte das partidas em que o rival usa aquela carta principal
-  const pt = a => {
-    const m = {};
-    for (const b of a) if (b.arq) m[b.arq] = (m[b.arq] || 0) + 1;
-    return m;
-  };
-  const ma = pt(A);
-  const mc = pt(atuais);
-  const top = Object.entries(ma)
+  const top = Object.entries(A.arqs)
     .sort((x, y) => y[1] - x[1])
     .slice(0, 8)
-    .map(([i, n]) => ({ i: +i, a: n / A.length, c: (mc[i] || 0) / atuais.length }));
+    .map(([i, n]) => ({ i: +i, a: n / A.n, c: (V.arqs[i] || 0) / V.n }));
   const mx = Math.max(...top.flatMap(x => [x.a, x.c]));
   $('t5').hidden = atuais.length < 10;
   $('t5').innerHTML = html`
@@ -336,29 +310,22 @@ function tops() {
       )
       .join('')}`;
   // Comparar aproveitamento cru é injusto: cada um joga contra o seu nível. Aqui cada lado é comparado com o próprio normal.
-  const dif = (L, T) => {
-    const x = balanco(L);
-    const n = T.length - x.n;
-    return n ? x.r - (wins(T) - x.w) / n : null;
-  };
+  const dif = (n, w, N, W) => (N > n ? w / n - (W - w) / (N - n) : null);
   const mn = um1 ? 5 : 20;
   const pts = v => {
     const r = Math.round(v * 100);
     return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r);
   };
   const F = FEATS.filter(q => q.fase !== 'voce')
-    .map(({ nome: t, f }) => {
-      const U = atuais.filter(b => f(b) != null);
-      const O = A.filter(b => f(b) != null);
-      const x = U.filter(b => f(b));
-      const y = O.filter(b => f(b));
+    .map(({ id, nome: t }) => {
+      const x = V.fatores[id];
+      const y = A.fatores[id];
       return {
         t,
-        x,
-        y,
-        d: dif(x, U),
-        e: dif(y, O),
-        ok: x.length >= 6 && U.length - x.length >= 4 && y.length >= mn && O.length - y.length >= mn,
+        x: score(x[0], x[1]),
+        d: dif(...x),
+        e: dif(...y),
+        ok: x[0] >= 6 && x[2] - x[0] >= 4 && y[0] >= mn && y[2] - y[0] >= mn,
       };
     })
     .filter(z => z.ok)
@@ -370,7 +337,7 @@ function tops() {
       <p class="sub">Quantos pontos de aproveitamento cada situação tira ou dá, comparando cada um com o próprio normal. No meio, não muda nada.</p>` +
     F.map(({ t, x, d, e }) => {
       const X = v => Math.max(2, Math.min(98, 50 + v * 100));
-      const r = balanco(x);
+      const r = x;
       return html`
         <div class="dmb">
           <div>
@@ -393,18 +360,15 @@ function tops() {
           atuais.length < 100 ? ' Com poucas partidas suas, diferença pequena é sorte.' : ''
         }
         ${
-          um1 && A.length < 100
-            ? ` De ${esc(eles)} só há ${plural(A.length, 'partida guardada', 'partidas guardadas')} por enquanto, então o lado dele ainda balança muito.`
+          um1 && A.n < 100
+            ? ` De ${esc(eles)} só há ${plural(A.n, 'partida guardada', 'partidas guardadas')} por enquanto, então o lado dele ainda balança muito.`
             : ''
         }
       </p>`;
-  const mine = Object.fromEntries(byCard(atuais).map(c => [c.id, c]));
-  const C = byCard(A)
-    .filter(c => c.n >= (um1 ? 4 : 10) && c.n < A.length && mine[c.id]?.n >= 4 && mine[c.id].n < atuais.length)
-    .map(c => {
-      const m = mine[c.id];
-      return { c, m, d: dif(m.list, atuais), e: dif(c.list, A) };
-    })
+  const C = Object.entries(A.cartas)
+    .map(([id, [n, w]]) => ({ id: +id, c: score(n, w), m: score(...(V.cartas[id] || [0, 0])) }))
+    .filter(({ c, m }) => c.n >= (um1 ? 4 : 10) && c.n < A.n && m.n >= 4 && m.n < V.n)
+    .map(z => ({ ...z, d: dif(z.m.n, z.m.w, V.n, V.w), e: dif(z.c.n, z.c.w, A.n, A.w) }))
     .map(z => ({ ...z, z: (z.d - z.e) * Math.sqrt(z.m.n) }))
     .sort((x, y) => x.z - y.z)
     .slice(0, 12);
@@ -420,10 +384,10 @@ function tops() {
         </thead>
         <tbody>
           ${C.map(
-            ({ c, m, d, e }) => html`
+            ({ id, c, m, d, e }) => html`
               <tr>
                 <td>
-                  <span class="nmc">${art(c.id)}${esc(nomeCarta(c.id))}</span>
+                  <span class="nmc">${art(id)}${esc(nomeCarta(id))}</span>
                 </td>
                 <td>
                   <span class="num">${pts(d)}</span>
@@ -442,9 +406,7 @@ function tops() {
       <p class="m" style="margin-top:10px">Pontos acima ou abaixo do normal de cada um quando a carta aparece.</p>`
     : '';
   $('t3').hidden = !C.length;
-  const u = {};
-  A.forEach(b => new Set(b.md).forEach(i => (u[i] = (u[i] || 0) + 1)));
-  const N = Object.entries(u)
+  const N = Object.entries(A.usa)
     .filter(([i]) => !D.ids.includes(+i))
     .sort((x, y) => y[1] - x[1])
     .slice(0, 8);
@@ -457,7 +419,7 @@ function tops() {
         ([i, n]) => html`
           <div class="cc">
             ${art(+i)}
-            <p style="text-align:center;font-weight:700;margin-top:4px">${porcento(n / A.length)}</p>
+            <p style="text-align:center;font-weight:700;margin-top:4px">${porcento(n / A.n)}</p>
           </div>`,
       ).join('')}
     </div>`;

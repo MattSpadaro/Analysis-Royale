@@ -14,14 +14,21 @@ const linhaRival = x => html`
   </button>`;
 
 function repetidos() {
-  $('cd').innerHTML = html`
-    <div class="sf" data-u="repetidos">
-      <h2>Figurinha repetida</h2>
-      <p class="sub">
-        ${rivais.length ? 'Quem você já enfrentou mais de uma vez, em qualquer modo.' : 'Ninguém te encontrou duas vezes ainda. Ou estão evitando.'}
-      </p>
-      ${rivais.map(linhaRival).join('')}
-    </div>`;
+  $('rep').hidden = !rivais.length;
+  $('rep').innerHTML = html`
+    <div class="tte">
+      <div>
+        <h2>Figurinha repetida</h2>
+        <p class="sub">Quem você já enfrentou mais de uma vez, em qualquer modo.</p>
+      </div>
+      ${emote('amigo-do-rei')}
+    </div>
+    ${rivais.slice(0, 5).map(linhaRival).join('')}
+    ${
+      rivais.length > 5
+        ? `<details class="mais"><summary>Mais ${plural(rivais.length - 5, 'rival repetido', 'rivais repetidos')}</summary>${rivais.slice(5).map(linhaRival).join('')}</details>`
+        : ''
+    }`;
 }
 
 const openRival = x =>

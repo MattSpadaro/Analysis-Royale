@@ -9,9 +9,12 @@ let atuais = [];
 let nomesDecks = {};
 let filtroPeriodo = '';
 let filtroResultado = '';
-let visaoCartas = 'deck';
+let visaoCartas = 'contra'; // contra você ou as suas
+let visaoDecks = 'seus';
+let visaoDesculpas = 'contra';
+let filtroLiga = 0;
+let periodoResumo = 't'; // só o placar, o gráfico e as ligas do Resumo
 let limiteLista = 30;
-let visaoJogo = 'decks';
 let carregou = false;
 
 // carreira do jogador, como o servidor mandou
@@ -25,7 +28,7 @@ let rivais = [];
 
 let contasServidor = null;
 
-// os fatores testados neste filtro, usados pelo Resumo e por Meu jogo
+// os fatores testados neste filtro, usados pelo Resumo e pelas Desculpas
 let memoAnalises = null;
 
 // todas as cartas do rival neste filtro, com a mesma comparação justa das desculpas

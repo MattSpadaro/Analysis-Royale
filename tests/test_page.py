@@ -25,26 +25,47 @@ with sync_playwright() as p:
             for n in ("s", "t", ""):
                 g.click("#flt"); g.click(f'#shc [data-fm="{m}"]'); g.click(f'#shc [data-per="{n}"]'); g.wait_for_timeout(210); g.click("#shx"); g.wait_for_selector("#dlg", state="hidden"); g.wait_for_timeout(210)
                 if w == 390: print(m or "Geral", n or "tudo", g.inner_text("#wr") if g.is_visible("#main") else "vazio", g.inner_text("#rc").strip())
-                for h in ("contra", "jogo", "meta", "resumo"):
+                for h in ("desculpas", "cartas", "meta", "decks", "resumo"):
                     g.evaluate(f"location.hash='{h}'"); g.wait_for_timeout(30)
                     assert g.evaluate("document.documentElement.scrollWidth") <= w, (m, n, h, w)
         g.click("#flt"); g.click('#shc [data-fm=""]'); g.wait_for_timeout(210); g.click("#shx"); g.wait_for_timeout(300)
         # cada parte de cada aba desenha alguma coisa e cabe na tela
-        for h, grupo in (("contra", "#ord"), ("jogo", "#jg"), ("meta", "#tm")):
+        for h, grupo in (("desculpas", "#dt"), ("cartas", "#ord"), ("meta", "#tm"), ("decks", "#dkt")):
             g.click(f'nav a[href="#{h}"]'); g.wait_for_timeout(700)
             for i in range(g.locator(grupo + " button").count()):
                 g.click(f"{grupo} button >> nth={i}"); g.wait_for_timeout(120)
                 assert len(g.inner_text(f"#v-{h}").strip()) > 60 and g.evaluate("document.documentElement.scrollWidth") <= w, (h, i, w)
         # endereço antigo leva para a aba nova, e o histórico abre em dois toques com filtro
-        for antiga, nova in (("cartas", "contra"), ("decks", "jogo"), ("partidas", "jogo"), ("tops", "meta")):
+        for antiga, nova in (("contra", "cartas"), ("jogo", "decks"), ("partidas", "resumo"), ("tops", "meta")):
             g.evaluate(f"location.hash='{antiga}'"); g.wait_for_timeout(60); assert g.is_visible(f"#v-{nova}"), antiga
-        g.click('nav a[href="#jogo"]'); g.click("[data-hist]:visible"); g.wait_for_timeout(250); g.click("#shc [data-res=l]"); g.wait_for_timeout(100)
+        # desculpa: abre só a tocada, o lado que tem mais quadrados vem primeiro, e nada passa sozinho
+        g.click('nav a[href="#desculpas"]'); g.click("#dt [data-d=contra]"); g.wait_for_timeout(300)
+        for q in g.evaluate("[...document.querySelectorAll('#ds .qd')].map(q => [...q.children].map(i => i.className === 'l'))"):
+            assert sum(a != b for a, b in zip(q, q[1:])) <= 1 and (not q or q.count(q[0]) * 2 >= len(q)), q
+        if g.locator("#ds .faixa:visible").count():
+            b = g.locator("#ds .faixa:visible").first; nome = b.locator("b").first.inner_text(); n = int(b.get_attribute("data-dp").split(":")[1]) + 1; b.click(); g.wait_for_timeout(1500)
+            assert f", {n} de " in g.inner_text("#sht"), g.inner_text("#sht"); g.evaluate("document.querySelector('.pgs').scrollLeft = 0"); g.wait_for_timeout(700); assert ", 1 de " in g.inner_text("#sht")
+            g.click(".pg [data-x] >> nth=0"); g.wait_for_timeout(200); g.click("#shb"); g.wait_for_timeout(300); assert ", 1 de " in g.inner_text("#sht"); g.click("#shx"); g.wait_for_timeout(300)
+        # cartas: cinco ordens, e a seta inverte
+        g.click('nav a[href="#cartas"]'); g.click("#ord [data-o=suas]"); ordens = set()
+        for _ in range(5): ordens.add(g.inner_text("#odk")); g.click("#odk")
+        assert len(ordens) == 5, ordens
+        pri = lambda: g.get_attribute("#cd .mn >> nth=0", "data-card")
+        antes = pri(); g.click("#odd"); assert pri() != antes; g.click("#odd"); assert pri() == antes
+        # resumo: sete ligas sempre, período muda o placar, liga filtra o app inteiro e solta no segundo toque
+        g.click('nav a[href="#resumo"]'); g.wait_for_timeout(300); g.click("#prs [data-pr='']"); tudo = g.inner_text("#rc"); g.click("#prs [data-pr='50']"); cinq = [int(x.split()[0]) for x in g.inner_text("#rc").split("\n") if x.strip()]; assert sum(cinq) <= 50, cinq
+        if g.is_visible("#lig"):
+            assert g.locator("#lig [data-lg]").count() == 7
+            if g.locator("#lig [data-lg]:enabled").count():
+                g.click("#lig [data-lg]:enabled >> nth=0"); assert "iga" in g.inner_text("#upd"), g.inner_text("#upd"); g.click("#lig [aria-pressed=true]"); assert "iga" not in g.inner_text("#upd")
+        quebradas = g.evaluate("[...document.images].filter(i => i.complete && !i.naturalWidth && i.src.includes('/arte/')).map(i => i.src)"); assert not quebradas, quebradas
+        g.click("[data-hist]:visible"); g.wait_for_timeout(250); g.click("#shc [data-res=l]"); g.wait_for_timeout(100)
         assert g.locator("#shc .mt").count() == g.locator("#shc .mt .sc.l").count() > 0; g.click("#shc [data-res='']"); g.click("#shx"); g.wait_for_timeout(300)
         if OUT and w == 390:
-            for h in ("resumo", "contra", "jogo", "meta"):
-                g.evaluate(f"location.hash='{h}'"); g.wait_for_timeout(150); g.screenshot(path=str(OUT / f"{h}.png"), full_page=h != "contra")
+            for h in ("resumo", "desculpas", "cartas", "decks", "meta"):
+                g.evaluate(f"location.hash='{h}'"); g.wait_for_timeout(150); g.screenshot(path=str(OUT / f"{h}.png"), full_page=True)
             for t in ("mundo", "br", "deck"): g.click(f'#tm [data-t="{t}"]'); print(t, g.inner_text("#tn"))
-            g.click('nav a[href="#jogo"]'); g.click("[data-hist]:visible"); g.wait_for_timeout(300); g.click("#shc .mt >> nth=5"); g.wait_for_timeout(300); g.screenshot(path=str(OUT / "folha.png")); g.click("#shx"); g.wait_for_timeout(300)
+            g.click('nav a[href="#resumo"]'); g.click("[data-hist]:visible"); g.wait_for_timeout(300); g.click("#shc .mt >> nth=5"); g.wait_for_timeout(300); g.screenshot(path=str(OUT / "folha.png")); g.click("#shx"); g.wait_for_timeout(300)
             g.click("#acc"); g.wait_for_timeout(300); g.screenshot(path=str(OUT / "contas.png")); g.click("#shx"); g.wait_for_timeout(300)
             g.click("#acc"); g.wait_for_timeout(250); g.click("#how"); g.wait_for_timeout(300); g.screenshot(path=str(OUT / "como.png"))
     g.goto(U + "?p=2PP"); g.wait_for_selector("#hi:visible"); assert "Sem conexão" in g.inner_text("#hi [role=alert]")

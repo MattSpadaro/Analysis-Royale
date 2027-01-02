@@ -1,7 +1,7 @@
 // Abre sem internet com a última versão vista. Com internet, a página vem da rede e nunca prende numa versão velha.
 // Se a rede passar de 3 segundos, abre a cópia guardada e a nova fica pronta para a próxima vez.
 // Os dados das partidas não passam por aqui: a página cuida deles no cache "dados".
-const CACHE = 'app-2';
+const CACHE = 'app-3';
 const ESPERA = 3000;
 const FONTES = ['fonts.gstatic.com', 'fonts.googleapis.com'];
 
@@ -29,7 +29,8 @@ async function responde(evento, pedido, url, fonte) {
   // a página é a mesma para qualquer ?p=TAG
   const chave = pedido.mode === 'navigate' ? new Request(url.origin + url.pathname) : pedido;
   const copia = await cache.match(chave);
-  if (fonte && copia) return copia;
+  // letra e arte não mudam: a cópia serve
+  if ((fonte || url.pathname.includes('/arte/')) && copia) return copia;
 
   const rede = fetch(pedido).then(resposta => {
     if (resposta.ok) evento.waitUntil(cache.put(chave, resposta.clone()));

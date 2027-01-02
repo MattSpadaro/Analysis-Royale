@@ -43,6 +43,7 @@ function paint(top = 0) {
     document.documentElement.classList.add('lk');
     d.showModal();
   }
+  d.classList.toggle('cheia', !!s.cheia);
   $('sht').textContent = s.title;
   $('shc').innerHTML = s.html();
   $('shb').hidden = stack.length < 2;
@@ -123,7 +124,7 @@ const larga = m => {
     e => {
       const t = e.touches[0];
       a =
-        c.scrollTop <= 0 && e.touches.length === 1 && !e.target.closest('.fot,input')
+        c.scrollTop <= 0 && !(e.target.closest('.pg')?.scrollTop > 0) && e.touches.length === 1 && !e.target.closest('.fot,input')
           ? { x: t.clientX, y: t.clientY, m: 0 }
           : null;
     },

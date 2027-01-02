@@ -21,11 +21,11 @@ with sync_playwright() as p:
     pacotes = lambda g: [json.loads(t) for _, t in g.evaluate("enviados")]
 
     g = nova("1"); abre(g); g.mouse.wheel(0, 900); g.wait_for_timeout(1500)
-    g.click('nav a[href="#contra"]'); g.wait_for_timeout(1300); g.click('nav a[href="#jogo"]'); g.click("#jg [data-j=elixir]"); g.click("[data-hist]:visible"); g.wait_for_timeout(300); g.click("#shx"); g.wait_for_timeout(400)
+    g.click('nav a[href="#cartas"]'); g.wait_for_timeout(1300); g.click('nav a[href="#desculpas"]'); g.click("#dt [data-d=habitos]"); g.click("#flt"); g.wait_for_timeout(300); g.click("#shx"); g.wait_for_timeout(400)
     g.evaluate("sai(true)"); um = pacotes(g); assert len(um) == 1, um; v = um[0]; e = v["e"]
     assert g.evaluate("enviados[0][0]") == json.loads((ROOT / "data/config.json").read_text())["uso"] + "/"
-    for k in ("aba:resumo", "aba:contra", "aba:jogo", "parte:jogo elixir", "folha:historico", "troca:tocando"): assert e.get(k) == (2 if k == "troca:tocando" else 1), (k, e)
-    assert e["tempo:resumo"] >= 1 and e["tempo:contra"] >= 1 and 2 <= v["d"] <= 30 and v["m"] > 0, v
+    for k in ("aba:resumo", "aba:cartas", "aba:desculpas", "parte:desculpas seu jeito", "folha:filtro", "troca:tocando"): assert e.get(k) == (2 if k == "troca:tocando" else 1), (k, e)
+    assert e["tempo:resumo"] >= 1 and e["tempo:cartas"] >= 1 and 2 <= v["d"] <= 30 and v["m"] > 0, v
     assert any(k.startswith("visto:") for k in e) and any(k.startswith("toque:") for k in e), e
     texto = json.dumps(v, ensure_ascii=False); assert "YP9" not in texto and "Drimmic" not in texto, texto
     assert re.fullmatch("[0-9a-f]{16}", v["a"]) and v["c"] == "sua" and v["v"] in g.inner_text("footer")
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     g.evaluate("sai(false)"); g.click('nav a[href="#meta"]'); g.wait_for_timeout(1100); g.evaluate("sai(true)"); g.evaluate("sai(true)")
     dois = pacotes(g); assert len(dois) == 2 and dois[1]["i"] == v["i"] and dois[1]["d"] > v["d"] and dois[1]["e"]["aba:meta"] == 1, dois
     # recarregou: mesma visita; voltou depois de 31 minutos: outra visita, mesmo aparelho
-    abre(g); g.evaluate("sai(true)"); tres = pacotes(g)[-1]; assert tres["i"] == v["i"] and tres["e"]["aba:contra"] == 1
+    abre(g); g.evaluate("sai(true)"); tres = pacotes(g)[-1]; assert tres["i"] == v["i"] and tres["e"]["aba:cartas"] == 1
     g.evaluate("(() => { const h = Date.now; Date.now = () => h() + 31 * 6e4 })()"); g.evaluate("sai(false)"); g.click('nav a[href="#resumo"]'); g.wait_for_timeout(1100); g.evaluate("sai(true)")
     q = pacotes(g)[-1]; assert q["i"] != v["i"] and q["a"] == v["a"] and q["d"] < 60, q
     # erro vai limpo, sem endereço e sem tag
@@ -42,7 +42,7 @@ with sync_playwright() as p:
     # profissional abre como qualquer conta, é contado como tal e não vira a conta do ícone
     g.goto(U + "?p=R90PRV0PY"); g.wait_for_timeout(600); assert "R90PRV0PY" not in (g.evaluate("localStorage.contas") or "")
     # desligou: apaga o código do aparelho e não manda mais nada
-    abre(g); g.evaluate("document.querySelector('#cmo').click()"); g.click("#usb"); g.evaluate("enviados.length = 0"); g.click("#shx"); g.wait_for_timeout(300); g.click('nav a[href="#jogo"]'); g.wait_for_timeout(1100); g.evaluate("sai(true)")
+    abre(g); g.evaluate("document.querySelector('#cmo').click()"); g.click("#usb"); g.evaluate("enviados.length = 0"); g.click("#shx"); g.wait_for_timeout(300); g.click('nav a[href="#decks"]'); g.wait_for_timeout(1100); g.evaluate("sai(true)")
     assert g.evaluate("enviados.length") == 0 and g.evaluate("localStorage.aparelho") is None
     abre(g); g.evaluate("sai(true)"); assert g.evaluate("enviados.length") == 0, "a escolha vale na próxima visita"
     # robô de teste não entra na conta sozinho

@@ -32,6 +32,11 @@ function load(docs) {
   textoUltima = z ? `Última partida ${quandoFoi(z.t)}.` : '';
   draw();
   uso.abriu(CONTA.tag);
+  (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => {
+    if (atuais.length) preparaImagens();
+    getTopo();
+    getMeta();
+  });
 }
 
 let larguraDesenhada = 0;
@@ -47,7 +52,8 @@ const observaLargura = new ResizeObserver(() =>
   }),
 );
 
-observaLargura.observe($('main'));
+// só a largura interessa: um bloco de altura zero não avisa quando a página cresce
+observaLargura.observe($('larg'));
 
 const fail = () => {
   if (!carregou) {
@@ -99,12 +105,26 @@ const guardadoEDepoisRede = async (u, use) => {
 
 let pedidoTops = null;
 
+// o resumo pronto do robô; a lista de partidas (getTops) só é baixada para o recorte "seu deck"
+let pedidoTopo = null;
+let numerosDoTopo = null;
+
+const getTopo = () =>
+  (pedidoTopo ??= buscaJson('data/topo.json').then(
+    d => {
+      numerosDoTopo = d;
+      if (!$('v-meta').hidden) draw();
+    },
+    () => {
+      pedidoTopo = null;
+      $('tn').textContent = 'Os números dos tops não abriram. Toque em outra aba e volte.';
+    },
+  ));
+
 const getTops = () =>
   (pedidoTops ??= buscaJson('data/tops.json').then(
     d => {
-      partidasTops = d.battles
-        .filter(b => Array.isArray(b.md) && Array.isArray(b.od))
-        .map(b => ({ ...b, win: b.c > b.oc, deck: chaveDeck(b.md), ac: avgCost(b.od), arq: mainCard(b.od) }));
+      partidasTops = enriquece(d.battles);
       if (!$('v-meta').hidden) draw();
     },
     () => {
@@ -120,7 +140,9 @@ const addPatch = p => {
 const addCards = c => {
   for (const [i, [n, e, ...u]] of Object.entries(c)) {
     CARDS[i] ??= [n, e, n];
-    ARTES[i] = u.map(x => (/^https:\/\/api-assets\.clashroyale\.com\/[\w\/.\-]+$/.test(x) ? x : null));
+    const r = ['common', 'rare', 'epic', 'legendary', 'champion'].indexOf(String(u[3]).toLowerCase());
+    if (r >= 0) RARIDADE[i] = r;
+    ARTES[i] = u.slice(0, 3).map(x => (/^https:\/\/api-assets\.clashroyale\.com\/[\w\/.\-]+$/.test(x) ? x : null));
   }
 };
 

@@ -29,6 +29,6 @@ with sync_playwright() as p:
     for n in ("primeira abertura", "segunda abertura"):
         g.goto(U + "?p=2PP", wait_until="commit"); g.wait_for_selector("#wr:visible", timeout=120000); print(n, g.evaluate("window.aberta"), "ms")
         g.wait_for_selector("#ntop:visible", timeout=120000); g.wait_for_timeout(2500)
-    for h in ("contra", "jogo", "meta", "resumo"):
+    for h in ("desculpas", "cartas", "meta", "decks", "resumo"):
         print(h, g.evaluate("""h=>new Promise(r=>{const t=performance.now();location.hash=h;addEventListener('hashchange',()=>{document.body.offsetHeight;setTimeout(()=>r(Math.round(performance.now()-t)+' ms'))},{once:true})})""", h))
     g.unroute_all(behavior="ignoreErrors"); print("pedidos ao servidor:", [u.split("/j/")[-1] for u in api])

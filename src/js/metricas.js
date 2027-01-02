@@ -33,6 +33,12 @@ const MAIN = [
 
 const mainCard = d => MAIN.find(i => d.includes(i)) || 0;
 
+// as cartas que dão nome e rosto ao deck: a principal ou, sem ela, as duas mais caras
+const capaDeck = ids => {
+  const h = mainCard(ids);
+  return h ? [h] : [...ids].sort((a, b) => (CARDS[b]?.[1] || 0) - (CARDS[a]?.[1] || 0)).slice(0, 2);
+};
+
 // mesmo deck com até 2 cartas trocadas e a mesma principal é a mesma família
 function families(a) {
   const m = new Map();

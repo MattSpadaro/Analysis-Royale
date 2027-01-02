@@ -1,0 +1,440 @@
+/* A aba Desculpas: o cartaz da vez, as faixas de cada grupo e a página de uma só. */
+
+.jp {
+  display: grid;
+  gap: 56px;
+  padding-top: 28px;
+}
+
+.jp[hidden] {
+  display: none;
+}
+
+#v-desculpas,
+#v-cartas,
+#v-decks {
+  gap: 0;
+}
+
+#ds {
+  display: grid;
+  gap: 48px;
+}
+
+#ds[hidden] {
+  display: none;
+}
+
+/* título com emote do lado */
+.tte {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.emo {
+  width: 72px;
+  height: 72px;
+  flex: none;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.fgr {
+  display: block;
+  object-fit: contain;
+}
+
+.feixe {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 430px;
+  background: linear-gradient(180deg, #57212a, #000 96%);
+  clip-path: polygon(38% 0, 62% 0, 118% 100%, -18% 100%);
+}
+
+.favor .feixe {
+  background: linear-gradient(180deg, #1d3867, #000 96%);
+}
+
+/* cartaz da vez */
+.ctz {
+  position: relative;
+  display: block;
+  width: calc(100% + 32px);
+  margin: 0 -16px;
+  padding: 268px 16px 0;
+  overflow: hidden;
+}
+
+.ctz .fgr {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 300px;
+  height: 240px;
+  transform: translateX(-50%);
+}
+
+.ctt,
+.pgt {
+  position: relative;
+  display: block;
+}
+
+.ver {
+  display: inline-block;
+  background: var(--ink);
+  color: #000;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 20px;
+  padding: 4px 10px;
+}
+
+.ctz strong,
+.pg h1 {
+  display: block;
+  margin: 12px 0 14px;
+  font: 900 40px/1 var(--dsp);
+  font-stretch: 75%;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.pl {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.pl > span:last-child {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--mut);
+}
+
+.ctz .qd,
+.pg .qd {
+  margin-top: 12px;
+}
+
+/* faixa: quem te derruba entra pela direita, no vermelho; quem te ajuda entra pela esquerda, no azul */
+.faixa {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  align-items: end;
+  width: 100%;
+  min-height: 156px;
+  margin-top: 10px;
+  overflow: hidden;
+  background: linear-gradient(100deg, #14110f 38%, #571d22);
+}
+
+.faixa.favor {
+  grid-template-columns: 128px minmax(0, 1fr);
+  background: linear-gradient(-100deg, #0f1115 38%, #1b3a70);
+}
+
+.faixa .fgr {
+  grid-row: 1;
+  grid-column: 2;
+  width: 148px;
+  height: 148px;
+  margin-left: -14px;
+  object-position: bottom;
+}
+
+.faixa.favor .fgr {
+  grid-column: 1;
+  margin-left: -6px;
+}
+
+.faixa .fgr.carta {
+  width: 104px;
+  height: 132px;
+  margin: 0 0 10px 10px;
+}
+
+.fxt {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: center;
+  display: grid;
+  gap: 5px;
+  padding: 14px 0 14px 14px;
+}
+
+.faixa.favor .fxt {
+  grid-column: 2;
+  padding: 14px 14px 14px 10px;
+}
+
+.fxt > b {
+  font: 900 24px/1 var(--dsp);
+  font-stretch: 78%;
+}
+
+.fxz {
+  font-size: 15px;
+  line-height: 19px;
+}
+
+.fxn {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 17px;
+}
+
+.fxn em {
+  font: 800 22px/1 var(--dsp);
+  font-stretch: 78%;
+}
+
+.faixa .prv {
+  margin: 0;
+}
+
+.faixa:active {
+  filter: brightness(1.2);
+}
+
+/* pasta do Larry */
+.lry summary {
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+  color: var(--ink);
+}
+
+.lry summary .m {
+  display: block;
+}
+
+.lry summary::after {
+  margin-left: auto;
+  flex: none;
+}
+
+.vazia {
+  justify-items: start;
+  padding-top: 40px;
+}
+
+.vazia .emo {
+  width: 132px;
+  height: 132px;
+}
+
+/* página de uma desculpa só */
+dialog.cheia {
+  height: 100dvh;
+  max-height: 100dvh;
+  background: #000;
+}
+
+dialog.cheia .sb {
+  flex: 1;
+  padding: 0;
+  overflow: hidden;
+}
+
+.pgs {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.pgs::-webkit-scrollbar {
+  display: none;
+}
+
+.pg {
+  position: relative;
+  flex: 0 0 100%;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  padding: 0 20px calc(28px + env(safe-area-inset-bottom, 0px));
+}
+
+.pg .fgr {
+  position: relative;
+  width: 100%;
+  height: min(300px, 36dvh);
+  margin: 8px 0 14px;
+}
+
+.pgk {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--mut);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.pg h1 {
+  font-size: 42px;
+}
+
+.pg h3 {
+  margin: 28px 0 10px;
+}
+
+.ch {
+  margin-top: 14px;
+  color: var(--mut);
+  font-size: 15px;
+}
+
+.ch b {
+  color: var(--ink);
+}
+
+.bts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.pg .bts button {
+  width: 100%;
+  margin: 0;
+}
+
+.pg .quais .ct {
+  width: 38px;
+}
+
+.cmp {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cmp button {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+  font-size: 15px;
+}
+
+.nums {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 12px;
+  margin: 28px 0 14px;
+}
+
+.nums .num {
+  display: block;
+  font-size: 34px;
+  margin-bottom: 4px;
+}
+
+.dica {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ln);
+}
+
+/* ligas no Resumo */
+.lgs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.lgs button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  padding: 10px 4px 12px;
+  background: var(--pn);
+  font-size: 14px;
+  text-align: center;
+}
+
+.lgs img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.lgs em {
+  font: 800 26px/1 var(--dsp);
+  font-stretch: 78%;
+}
+
+.lgs button:disabled {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+
+.lgs button:disabled img {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+.lgs button:disabled b {
+  color: var(--mut);
+}
+
+.lgs .m {
+  font-size: 13px;
+  line-height: 16px;
+}
+
+.lgs [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.lgs i {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--ink);
+  color: #000;
+  font: 700 12px/18px Archivo, sans-serif;
+  padding: 0 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emo {
+    display: none;
+  }
+
+}
+
+@media (min-width: 820px) {
+  .ctz {
+    width: 100%;
+    margin: 0;
+  }
+  .ctz .feixe {
+    clip-path: polygon(44% 0, 56% 0, 80% 100%, 20% 100%);
+  }
+  .lgs {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  dialog.cheia {
+    height: 92dvh;
+  }
+
+}

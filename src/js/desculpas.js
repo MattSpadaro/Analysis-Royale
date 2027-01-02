@@ -24,11 +24,6 @@ const medidor = (x, t) => {
     </span>`;
 };
 
-const etiqueta = x => {
-  const [c, t] = chip(x);
-  return `<span class="vd ${c}">${t}</span>`;
-};
-
 const palpite = x =>
   x.real || x.state === 'nada'
     ? zoaFator(x)
@@ -120,20 +115,6 @@ const trilha = x => {
 
 let analises = [];
 
-const caso = (x, i) => html`
-  <button class="dc" data-x="${i}">
-    <span class="q">
-      <span>${x.nome}</span>
-      ${etiqueta(x)}
-    </span>
-    <span class="frs">${frase(x)}</span>
-    ${quais(x)}
-    ${dupla(x)}
-    <p class="pal">${esc(palpite(x))} </p>
-    ${trilha(x)}
-    <span class="ent">Entender esse gráfico</span>
-  </button>`;
-
 // versão curta, para os que não têm sinal forte
 const curto = (x, i) => html`
   <button class="lnk" data-x="${i}">
@@ -146,109 +127,8 @@ const curto = (x, i) => html`
     <span class="num">${porcentoGrande(x.yes.r)}</span>
   </button>`;
 
-// os fatores deste filtro: contados uma vez, lidos pelo Resumo e por Meu jogo
+// os fatores deste filtro: contados uma vez, lidos pelo Resumo e pelas Desculpas
 const analisar = () => (analises = memoAnalises ??= analyze(atuais));
-
-const linhaPadrao = (x, bad) => {
-  const up = t => t[0].toUpperCase() + t.slice(1);
-  const c =
-    x.ehCarta || !x.card
-      ? []
-      : byCard(x.list)
-          .filter(c => x.card(c.id))
-          .sort((a, b) => b.n - a.n)
-          .slice(0, 4);
-  const im = x.ehCarta ? x.id : c[0]?.id;
-  return html`
-    <article class="pt">
-      <button class="pr${im ? '' : ' na'}" data-x="${analises.indexOf(x)}">
-        ${im ? `<span class="cc">${art(im)}</span>` : ''}
-        <span>
-          <b>${esc(zoaPadrao(x, bad))}</b>
-          <span class="m">${up(x.txt)}, ${placar(x.yes.w, x.yes.l)}</span>
-          ${medidor(x)}
-        </span>
-        <span class="num">${porcentoGrande(x.yes.r)}</span>
-      </button>
-      ${
-        c.length > 1
-          ? `<span class="quais">${c
-              .slice(1)
-              .map(c => art(c.id))
-              .join('')}</span>`
-          : ''
-      }
-    </article>`;
-};
-
-// Resumo: só o que mais derruba
-function fraquezas() {
-  const P = patterns(analisar());
-  $('dg').hidden = false;
-  $('dg').innerHTML =
-    html`
-      <h2>O que mais te derruba</h2>
-      <p class="sub">Os quadradinhos dizem quanta prova existe: palpite, pista, indício forte, confirmado.</p>` +
-    (P.bad.slice(0, 3).map(x => linhaPadrao(x, 1)).join('') ||
-      html`
-        <p class="sub">
-          ${
-            atuais.length < 15
-              ? `${plural(atuais.length, 'partida', 'partidas')} ainda é pouco pra te difamar com responsabilidade. Volta com umas 15.`
-              : wins(atuais) === atuais.length
-                ? 'Nada. Você não perdeu nenhuma. Tô procurando defeito até agora.'
-                : wins(atuais) === 0
-                  ? 'Tudo. Você perdeu todas, então a culpa tá bem distribuída.'
-                  : 'Nada se destaca. Você perde de forma democrática.'
-          }
-        </p>`) +
-    '<button class="btn" data-vai="desculpas" data-u="ver todas as desculpas">Ver todas as desculpas testadas</button>';
-}
-
-// Meu jogo: todas, com e sem prova
-function desculpas() {
-  const P = patterns(analisar());
-  $('gd').hidden = !P.good.length;
-  $('gd').innerHTML = '<h2>Onde você se cria</h2>' + P.good.map(x => linhaPadrao(x, 0)).join('');
-  const peso = x => (x.real ? 10 : 0) + (x.state === 'nada' ? -1 : 0) + x.sure;
-  const F = [
-    ['rival', 'O deck do outro', ''],
-    ['voce', 'A sua cabeça', ''],
-    ['durante', 'Com a bola rolando', 'Isso acontece no meio da partida. É sintoma, não prova de culpa.'],
-  ];
-  const ver = x => !x.ehCarta && x.yes.n >= 3 && x.no.n >= 3;
-  const top = new Set(
-    analises
-      .filter(ver)
-      .sort((a, b) => peso(b) - peso(a))
-      .slice(0, 1),
-  );
-  $('gp').innerHTML =
-    [...top].map(x => caso(x, analises.indexOf(x))).join('') +
-      F.map(([k, t, d]) => {
-        const L = analises.filter(x => x.fase === k && ver(x) && !top.has(x)).sort((a, b) => peso(b) - peso(a));
-        return L.length
-          ? `<h3 class="fase">${t}</h3>${d ? `<p class="sub" style="margin:0 0 6px">${d}</p>` : ''}` +
-              (M =>
-                M[0].map(x => curto(x, analises.indexOf(x))).join('') +
-                (M[1].length
-                  ? html`
-                    <details class="mais">
-                      <summary>
-                        ${M[0].length ? 'Mais ' : ''}
-                        ${plural(M[1].length, 'desculpa sem prova ainda', 'desculpas sem prova ainda')}
-                      </summary>
-                      ${M[1].map(x => curto(x, analises.indexOf(x))).join('')}
-                    </details>`
-                  : ''))([
-                L.filter(x => x.state === 'nada' || prova(x)),
-                L.filter(x => x.state !== 'nada' && !prova(x)),
-              ])
-          : '';
-      }).join('') || '<p class="sub">Joga mais um pouco. Nem desculpa você tem ainda.</p>';
-}
-
-let analisesTops = null;
 
 // a mesma carta normal, evoluída e em herói joga diferente
 const versoes = x => {
@@ -334,12 +214,12 @@ function julgamento(x) {
     },
   });
   if (x.fase !== 'voce')
-    getTops().then(() => {
+    getTopo().then(() => {
       const e = $(id);
-      if (!e || !partidasTops) return;
-      analisesTops ??= analyze(partidasTops);
-      const y = analisesTops.find(y => y.id === x.id);
-      if (!y || y.yes.n < 20 || y.no.n < 20) {
+      if (!e || !numerosDoTopo) return;
+      const P = numerosDoTopo.provas[x.id];
+      const y = P && { ...x, ...P, yes: score(...P.sim), no: score(...P.nao) };
+      if (!y) {
         e.innerHTML = q('Poucas partidas de tops com isso pra comparar.');
         return;
       }

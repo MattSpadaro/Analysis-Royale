@@ -70,7 +70,7 @@ const flag = (seed, badge, anos = 0) => {
         </g>
         <path d="M0 0H100V5H0Z" fill="#f5f0e6"/>
       </svg>
-      ${n ? `<img src="https://royaleapi.github.io/cr-api-assets/badges/${n}.png" alt="" loading="lazy">` : ''}
+      ${n ? `<img src="arte/b/${n}.webp" alt="" loading="lazy">` : ''}
     </span>`;
 };
 
@@ -78,14 +78,26 @@ const flag = (seed, badge, anos = 0) => {
 const sorteia = (L, seed) => L[hash(seed) % L.length];
 
 // Vexames: cada um só entra se for verdade nos dados de quem está na tela. Do pior para o mais leve.
-// t: frase; big: número da imagem; card: carta da imagem; bom: não é derrota, então não sai em vermelho
-function vexames(a, c, RV = [], AN = analyze(a)) {
+// Quem é do topo é zoado pelo excesso; "fraco" só vale abaixo do normal da própria pessoa.
+function vexames(a, c, RV = [], AN = analyze(a), nivel = nivelDe(c)) {
   const V = [];
   const add = (ok, t, card) => {
     if (ok) V.push({ t, card });
   };
+  const elite = nivel === 'elite';
+  const normal = vidaToda(c);
   const r = balanco(a);
   const s = streaks(a);
+  for (const [, t] of frasesDeCarreira(c, nivel)) V.push({ t });
+  add(s.best >= 7, `${s.best} vitórias seguidas. Nessa hora ninguém reclamou de emparelhamento, né?`);
+  const fregues = AN.filter(x => x.ehCarta && x.diff > 0 && x.yes.n >= 6 && x.yes.r >= 0.7 && prova(x)).sort(
+    (x, y) => y.sure - x.sure,
+  )[0];
+  add(
+    fregues,
+    fregues && `${nomeCarta(fregues.id)}: ${fregues.yes.w} vitórias em ${fregues.yes.n}. O mínimo era mandar flores.`,
+    fregues?.id,
+  );
   const D = a.filter(b => !b.win);
   const G = a.filter(b => b.win);
   const e = endings(a);
@@ -228,9 +240,9 @@ function vexames(a, c, RV = [], AN = analyze(a)) {
     26000004,
   );
   const dd = c.d && Math.round((c.d * 3) / 1440);
-  add(dd >= 2, `${milhar(c.d || 0)} derrotas na vida. A uns 3 minutos cada, são ${dd} dias inteiros só perdendo.`);
+  add(!elite && dd >= 2, `${milhar(c.d || 0)} derrotas na vida. A uns 3 minutos cada, são ${dd} dias inteiros só perdendo.`);
   add(
-    c.ms?.length >= 3,
+    nivel !== 'forte' && !elite && c.ms?.length >= 3,
     sorteia(
       [
         `${c.ms?.length} cartas com maestria no máximo. Agora só falta o jogador.`,
@@ -240,14 +252,14 @@ function vexames(a, c, RV = [], AN = analyze(a)) {
     ),
   );
   add(
-    c.anos >= 5,
+    !elite && nivel !== 'forte' && c.anos >= 5,
     sorteia(
       [`${c.anos} anos de jogo. Tem criança que nasceu depois e já te ganha.`, `${c.anos} anos treinando pra isso.`],
       c.b + 'a',
     ),
   );
   add(
-    c.anos <= 2 && c.d > 1000,
+    !elite && c.anos <= 2 && c.d > 1000,
     `${plural(c.anos || 0, 'ano', 'anos')} de conta e ${milhar(c.d || 0)} derrotas. São ${Math.round(c.d / c.dias)} por dia. Todo dia.`,
   );
   const db = c.b && Math.round((c.b * 3) / 1440);
@@ -287,7 +299,7 @@ function vexames(a, c, RV = [], AN = analyze(a)) {
     a.length >= 15 && F[0].n / a.length >= 0.7,
     `${porcento(F[0]?.n / a.length)} das partidas com o mesmo deck. Coragem de trocar também é habilidade.`,
   );
-  add(F.length >= 5, `${F.length} decks diferentes. E o problema continua sendo o mesmo em todos.`);
+  add(!elite && F.length >= 5, `${F.length} decks diferentes. E o problema continua sendo o mesmo em todos.`);
   add(
     c.des >= 9 && c.des < 12,
     `Seu recorde em desafio é ${c.des} vitórias. O máximo é 12. Sempre falta um pouquinho, né?`,
@@ -319,14 +331,24 @@ function vexames(a, c, RV = [], AN = analyze(a)) {
     e.win[0].length >= 3,
     `${e.win[0].length} vitórias com a torre pedindo socorro. Você chama de controle, eu chamo de susto.`,
   );
-  add(r.n >= 15 && r.r < 0.47, `${porcento(r.r)} de vitória em ${r.n} partidas. Tem gente que te chama de sobremesa.`);
+  // pesado só quando está abaixo do que a própria pessoa costuma fazer
   add(
-    r.n >= 15 && r.r >= 0.47 && r.r < 0.57,
+    r.n >= 15 && normal != null && r.r < normal - 0.06,
+    `Na vida você ganha ${porcento(normal)}. Nestas ${r.n}, ${porcento(r.r)}. Emprestou o celular pra quem?`,
+  );
+  add(
+    !elite && r.n >= 15 && r.r < 0.47 && (normal == null || r.r < normal - 0.03),
+    `${porcento(r.r)} de vitória em ${r.n} partidas. Tem gente que te chama de sobremesa.`,
+  );
+  add(
+    !elite && r.n >= 15 && r.r >= 0.47 && r.r < 0.57,
     `${porcento(r.r)} de vitória em ${r.n} partidas. Uma moeda faz quase isso e não gasta bateria.`,
   );
   add(
     r.n >= 15 && r.r >= 0.62,
-    `${porcento(r.r)} de vitória em ${r.n} partidas. Ou você joga muito, ou o jogo tá com pena.`,
+    elite
+      ? `${porcento(r.r)} de vitória em ${r.n} partidas. Deixa um pouco pros outros.`
+      : `${porcento(r.r)} de vitória em ${r.n} partidas. Ou você joga muito, ou o jogo tá com pena.`,
   );
   const us = new Set(a.flatMap(b => b.md)).size;
   add(
@@ -335,7 +357,7 @@ function vexames(a, c, RV = [], AN = analyze(a)) {
   );
   const nl = mean(a.filter(b => ehNumero(b.nv) && ehNumero(b.onv)).map(b => b.nv - b.onv));
   add(
-    c.mx >= 25 && r.r < 0.55 && a.length >= 20 && nl >= -0.05,
+    !elite && c.mx >= 25 && r.r < 0.55 && a.length >= 20 && nl >= -0.05,
     `${c.mx} cartas no nível máximo e ${porcento(r.r)} de vitória. O problema não era o nível.`,
   );
   add(c.cn >= 10 && c.cd > c.cn * 0.7, `${c.cd}º de ${c.cn} em doações no ${c.cla} esta semana. O clã é de quem?`);
@@ -355,9 +377,43 @@ function vexames(a, c, RV = [], AN = analyze(a)) {
   return V;
 }
 
+const NOME_DO_CASO = {
+  barato2: 'Dois feitiços de 2',
+  barato: 'Feitiço de 2',
+  caro: 'Feitiço caro',
+  lento: 'Deck pesado',
+  rapido: 'Deck rápido',
+  tanque: 'Tanque grande',
+  construcao: 'Construção',
+  nivel: 'Nível maior que o seu',
+  espelho: 'O seu próprio deck',
+  torre: 'Torre diferente',
+  tilt: 'Logo depois de perder',
+  trocou: 'Trocar de deck',
+  pressa: 'Voltar correndo',
+  maratona: 'Da 6ª partida em diante',
+  madrugada: 'De madrugada',
+};
+
+const nomeDoCaso = x => (x.ehCarta ? nomeCarta(x.id) : NOME_DO_CASO[x.id] || x.nome);
+
+const ehHabito = x => x.fase === 'voce';
+
+// de quem são os decks que levam este feitiço
+const donosDe = x => {
+  const m = {};
+  for (const b of x.list) if (b.arq && b.arq !== x.id) (m[b.arq] ??= []).push(b);
+  return Object.entries(m)
+    .map(([i, L]) => ({ id: +i, ...balanco(L) }))
+    .filter(d => d.n >= 2);
+};
+
+const quemTePega = x => donosDe(x).filter(d => d.l > d.w).sort((a, b) => b.l - b.w - (a.l - a.w) || b.n - a.n)[0];
+
 function zoaPadrao(x, bad) {
-  const C = x.ehCarta ? x.nome.replace(/^Contra /, '') : '';
+  const C = x.ehCarta ? nomeCarta(x.id) : '';
   const { w, l, n } = x.yes;
+  // com prova, os tipos de deck e os hábitos têm frase própria
   const B = {
     barato: 'Um feitiço de 2 de elixir. Dois. É isso que tá te tirando do sério.',
     barato2: 'Dois feitiços de 2 de elixir no deck dele e você já vai pra casa.',
@@ -392,64 +448,63 @@ function zoaPadrao(x, bad) {
     pressa: 'Perde e volta na hora, com sangue no olho. E funciona.',
     torre: 'Torre diferentona do outro lado. Caiu igual.',
   };
-  // com pouca prova, a frase admite que pode ser sorte
   const pv = prova(x);
-  if (pv < 2 && (bad ? x.yes.r > 0 && x.yes.r < 0.5 : x.yes.r < 1 && x.yes.r >= 0.5)) {
-    const q = x.ehCarta ? C : x.nome;
-    if (bad)
-      return sorteia(
-        pv
-          ? [
-              `${q}: ${plural(l, 'derrota', 'derrotas')} em ${n}. Pode ser azar, mas tá ficando feio.`,
-              `${q} começou a incomodar: ${l} de ${n}.`,
-              `Tem cheiro de trauma: ${l} de ${n}.`,
-            ]
-          : [
-              `${plural(l, 'derrota', 'derrotas')} em ${n}. Ainda dá pra chamar de azar.`,
-              `${l} de ${n}. Cedo pra te acusar, mas tô de olho.`,
-            ],
-        x.id + n,
-      );
-    return sorteia(
-      pv
-        ? [
-            `${q}: ${w} de ${n}. Pode ser sorte, mas eu não reclamaria.`,
-            `Aqui você anda respirando melhor: ${w} de ${n}.`,
-          ]
-        : [`${w} de ${n}. Pode ser só sorte. Aproveita.`],
-      x.id + n,
-    );
-  }
-  // a frase forte só sai quando o número sustenta: ganhar 57% não é apanhar
-  if (bad && x.yes.r >= 0.5)
-    return sorteia(
-      [
-        `Aqui você ganha sofrendo: ${porcento(x.yes.r)}, contra ${porcento(x.no.r)} no resto.`,
-        `Ganha, mas suando. ${porcento(x.yes.r)} aqui, ${porcento(x.no.r)} no resto.`,
-        `Dá pra ganhar, só não dá pra se gabar: ${porcento(x.yes.r)}, contra ${porcento(x.no.r)} no resto.`,
-      ],
-      x.id + 'b',
-    );
+  const perdeu = `${plural(l, 'derrota', 'derrotas')} em ${n}`;
+  const ganhou = `${plural(w, 'vitória', 'vitórias')} em ${n}`;
+  const q = x.ehCarta ? C : nomeDoCaso(x);
+  const mau = bad && l > w;
+  // nome no plural pede verbo no plural: "Bárbaros entram"
+  const s = (um, varios) => (/^\S+s( |$)/.test(C) ? varios : um);
+  // no mural, cada uma pega a próxima frase da lista, para não repetir
+  const diz = L => (x.vez == null ? sorteia(L, x.id + n) : L[x.vez % L.length]);
   if (!bad && x.yes.r < 0.5) return `É o melhor que você tem, e nem assim passa da metade: ${porcento(x.yes.r)}.`;
-  if (!x.ehCarta) return (bad ? B : G)[x.id] || x.nome;
-  return bad
-    ? sorteia(
-        [
-          `${C}: ${plural(w, 'vitória', 'vitórias')} em ${n}. Isso já é trauma.`,
-          `${C} entra na arena e você sai.`,
-          `${C} manda lembranças. E a conta: ${plural(l, 'derrota', 'derrotas')}.`,
-          `Quem tem medo de ${C}? ${l} de ${n} vezes, você.`,
-        ],
-        C + n,
-      )
-    : sorteia(
-        [
-          `${C} do outro lado? Coitado.`,
-          `${C}: ${plural(w, 'vitória', 'vitórias')} em ${n}. Devia ser proibido te enfrentar com isso.`,
-          `Alguém ainda usa ${C} contra você. Coragem.`,
-        ],
-        C + n,
-      );
+  // a frase forte só sai quando o número sustenta: ganhar 57% não é apanhar
+  if (bad && !mau)
+    return diz([
+      `Ganha, mas suando: ${porcento(x.yes.r)} aqui, ${porcento(x.no.r)} no resto.`,
+      `Aqui cai de ${porcento(x.no.r)} pra ${porcento(x.yes.r)}. Ninguém viu, mas a gente viu.`,
+      `Dá pra ganhar, só não dá pra se gabar: ${porcento(x.yes.r)}, contra ${porcento(x.no.r)} no resto.`,
+      `Você ganha, mas sai de lá precisando de um abraço: ${porcento(x.yes.r)}, e no resto ${porcento(x.no.r)}.`,
+    ]);
+  // feitiço não ganha partida sozinho: a frase vai atrás de quem joga com ele
+  if (mau && x.ehCarta && isSpell(x.id) && pv < 3) {
+    const d = quemTePega(x);
+    const quem = d && nomeCarta(d.id);
+    return d
+      ? diz([
+          `${C} é só cúmplice. O problema atende por ${quem}: ${d.l} a ${d.w} pra ele.`,
+          `Não é ${C}. É ${quem} com ${C}: você perde de ${d.l} a ${d.w}.`,
+        ])
+      : `Ninguém tem medo de ${C}. Mas quem joga com isso já te ganhou ${l} de ${n}.`;
+  }
+  if (bad) {
+    if (!pv) return diz([`${perdeu}. Ainda dá pra chamar de azar.`, `${perdeu}. Cedo pra te acusar, mas tô de olho.`]);
+    if (x.ehCarta)
+      return diz([
+        `${C} ${s('entra', 'entram')} na arena e você já procura a saída. ${perdeu}.`,
+        `${C}: ${perdeu}. Coincidência tem limite.`,
+        `Tem gente com medo de barata. Você tem medo de ${C}. ${perdeu}.`,
+        `${C} ${s('te viu e sorriu', 'te viram e sorriram')}. ${perdeu}.`,
+        `${C} nem ${s('bate', 'batem')} na porta. Já ${s('tem', 'têm')} a chave. ${perdeu}.`,
+      ]);
+    if (pv >= 2 && B[x.id]) return B[x.id];
+    return ehHabito(x)
+      ? diz([`${q}, é você contra você, e você perde. ${perdeu}.`, `${q}: ${perdeu}. O rival nem precisou se esforçar.`])
+      : diz([`${q} do outro lado e o plano some. ${perdeu}.`, `${q}: ${perdeu}. Tem cheiro de trauma.`]);
+  }
+  if (!pv) return `${ganhou}. Pode ser só sorte. Aproveita.`;
+  if (x.ehCarta)
+    return diz([
+      `${C}? Pode mandar mais. ${ganhou}.`,
+      `${C}: ${ganhou}. Devia ser proibido te enfrentar com isso.`,
+      `Alguém ainda usa ${C} contra você. Coragem. ${ganhou}.`,
+      `${C} do outro lado e você já respira melhor. ${ganhou}.`,
+      `${ganhou} contra ${C}. O mínimo era mandar flores.`,
+    ]);
+  if (pv >= 2 && G[x.id]) return G[x.id];
+  return ehHabito(x)
+    ? `${q}, você rende: ${ganhou}. Ninguém entende, mas funciona.`
+    : diz([`${q} do outro lado e você agradece. ${ganhou}.`, `${q}: ${ganhou}. Obrigado pela visita.`]);
 }
 
 const zoaFator = x =>

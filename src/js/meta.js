@@ -92,7 +92,7 @@ function subindo() {
     .filter(x => x.z - x.a >= J.minimo && x.z >= 4)
     .map(x => ({ ...x, ...balanco(contraVersao(x.k)) }))
     .sort((x, y) => y.z - y.a - (x.z - x.a));
-  const pior = L.filter(x => x.n >= 4 && x.l > x.w).sort((x, y) => y.l - y.w - (x.l - x.w))[0];
+  const pior = L.filter(x => x.n >= 4 && x.l > x.w).sort((x, y) => isSpell(partesDe(x.k)[0]) - isSpell(partesDe(y.k)[0]) || y.l - y.w - (x.l - x.w))[0];
   const linhaAlta = x => {
     const [i, v] = partesDe(x.k);
     return html`

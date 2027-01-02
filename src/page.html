@@ -59,6 +59,7 @@
     <div id="hil"></div>
   </section>
   <main class="wrap" id="main" hidden>
+    <div id="larg"></div>
     <section class="view" id="v-resumo">
       <div id="stage">
         <div class="luz"></div>
@@ -77,48 +78,48 @@
           <span class="num" id="wr"></span>
           <p><b id="rc"></b><br><span class="m" id="tr"></span></p>
         </div>
+        <div class="sw" id="prs" role="group" aria-label="Período">
+          <button data-pr="t" aria-pressed="true">Temporada</button>
+          <button data-pr="50" aria-pressed="false">Últimas 50</button>
+          <button data-pr="s" aria-pressed="false">Sessão</button>
+          <button data-pr="" aria-pressed="false">Tudo</button>
+        </div>
         <svg id="form" height="170" role="img" aria-label="Saldo acumulado de vitórias menos derrotas"></svg>
       </div>
+      <div class="sf" id="lig" hidden></div>
       <div class="sf" id="vis" hidden></div>
       <div class="sf" id="ls1" hidden></div>
       <div class="sf" id="dg" hidden></div>
       <div class="sf" id="fato"></div>
+      <div class="sf" id="fim">
+        <h2 id="to-h"></h2>
+        <p class="sub" id="to-s"></p>
+        <div id="to"></div>
+        <h3 class="fase">Placares</h3>
+        <p class="sub" style="margin:0">
+          A linha é quantas coroas você fez, a coluna é quantas ele fez. Cor mais forte é placar mais repetido.
+        </p>
+        <div id="plc"></div>
+      </div>
+      <div class="sf" id="ev" hidden>
+        <div class="hd"><h2 id="ev-h"></h2></div>
+        <svg id="evo" height="150" role="img" aria-label="Aproveitamento a cada 10 partidas"></svg>
+        <p class="m" id="evn" style="margin-top:8px"></p>
+      </div>
+      <div class="sf" id="tf" hidden>
+        <div class="hd"><h2 id="tf-h"></h2><span id="tf-d"></span></div>
+        <svg id="tro" height="130" role="img" aria-label="Seus troféus partida a partida"></svg>
+      </div>
+      <div class="sf" id="rep" hidden></div>
     </section>
-    <section class="view" id="v-contra" hidden>
-      <div class="tb" id="ord" role="group" aria-label="O que ver">
-        <button data-o="deck" aria-pressed="true">Decks</button>
-        <button data-o="rival" aria-pressed="false">Cartas</button>
-        <button data-o="gente" aria-pressed="false">Repetidos</button>
+    <section class="view" id="v-desculpas" hidden>
+      <div class="tb" id="dt" role="group" aria-label="O que ver">
+        <button data-d="contra" aria-pressed="true">Te derruba</button>
+        <button data-d="favor" aria-pressed="false">Onde você se cria</button>
+        <button data-d="habitos" aria-pressed="false">Seu jeito</button>
       </div>
-      <div class="tb" id="qb" hidden>
-        <input id="q" type="search" placeholder="Nome da carta" aria-label="Nome da carta">
-        <button id="qx">Fechar</button>
-      </div>
-      <div id="cd"></div>
-    </section>
-    <section class="view" id="v-jogo" hidden>
-      <div class="tb" id="jg" role="group" aria-label="O que ver do seu jogo">
-        <button data-j="decks" aria-pressed="true">Decks</button>
-        <button data-j="cartas" aria-pressed="false">Cartas</button>
-        <button data-j="desculpas" aria-pressed="false">Desculpas</button>
-        <button data-j="horas" aria-pressed="false">Horários</button>
-        <button data-j="elixir" aria-pressed="false">Elixir</button>
-        <button data-j="finais" aria-pressed="false">Finais</button>
-      </div>
-      <button class="lnk" data-hist></button>
-      <div class="jp" id="jp-decks"></div>
-      <div class="jp" id="jp-cartas" hidden></div>
-      <div class="jp" id="jp-desculpas" hidden>
-        <div class="sf" id="desc">
-          <h2>Desculpas, testadas</h2>
-          <p class="sub">
-            Cada quadrado é uma partida sua: <b class="w">azul</b> ganhou, <b class="l">vermelho</b> perdeu. Se um grupo ganha bem menos que o outro, a desculpa começa a colar.
-          </p>
-          <div id="gp"></div>
-        </div>
-        <div class="sf" id="gd" hidden></div>
-      </div>
-      <div class="jp" id="jp-horas" hidden>
+      <div id="ds"></div>
+      <div class="jp" id="hab" hidden>
         <div class="sf" id="hr" hidden>
           <h2 id="hr-h"></h2>
           <div class="sw" style="margin-top:12px" id="hrt" role="group" aria-label="Separar por">
@@ -130,17 +131,6 @@
           <p class="sub" id="hrn"></p>
         </div>
         <div class="sf" id="pr" hidden></div>
-        <div class="sf" id="ev" hidden>
-          <div class="hd"><h2 id="ev-h"></h2></div>
-          <svg id="evo" height="150" role="img" aria-label="Aproveitamento a cada 10 partidas"></svg>
-          <p class="m" id="evn" style="margin-top:8px"></p>
-        </div>
-        <div class="sf" id="tf" hidden>
-          <div class="hd"><h2 id="tf-h"></h2><span id="tf-d"></span></div>
-          <svg id="tro" height="130" role="img" aria-label="Seus troféus partida a partida"></svg>
-        </div>
-      </div>
-      <div class="jp" id="jp-elixir" hidden>
         <div class="sf" id="lkb">
           <h2>Elixir jogado fora</h2>
           <p class="sub">
@@ -151,18 +141,21 @@
           <div id="lkg"></div>
         </div>
       </div>
-      <div class="jp" id="jp-finais" hidden>
-        <div class="sf" id="fim">
-          <h2 id="to-h"></h2>
-          <p class="sub" id="to-s"></p>
-          <div id="to"></div>
-          <h3 class="fase">Placares</h3>
-          <p class="sub" style="margin:0">
-            A linha é quantas coroas você fez, a coluna é quantas ele fez. Cor mais forte é placar mais repetido.
-          </p>
-          <div id="plc"></div>
-        </div>
+    </section>
+    <section class="view" id="v-cartas" hidden>
+      <div class="tb" id="ord" role="group" aria-label="Quais cartas">
+        <button data-o="contra" aria-pressed="true">Contra você</button>
+        <button data-o="suas" aria-pressed="false">As suas</button>
       </div>
+      <div class="tb" id="qb" hidden>
+        <input id="q" type="search" placeholder="Nome da carta" aria-label="Nome da carta">
+        <button id="qx">Fechar</button>
+      </div>
+      <div class="ods">
+        <button id="odk"></button>
+        <button id="odd"><svg viewBox="0 0 24 24"><path d="M12 3v17M5 13l7 7 7-7"/></svg></button>
+      </div>
+      <div id="cd"></div>
     </section>
     <section class="view" id="v-meta" hidden>
       <div class="tb" id="tm" role="group" aria-label="Partidas dos tops">
@@ -181,6 +174,13 @@
       <div class="sf fit" id="t3"></div>
       <div class="sf" id="t4"></div>
     </section>
+    <section class="view" id="v-decks" hidden>
+      <div class="tb" id="dkt" role="group" aria-label="Quais decks">
+        <button data-k="seus" aria-pressed="true">Seus</button>
+        <button data-k="rivais" aria-pressed="false">Dos rivais</button>
+      </div>
+      <div class="jp" id="dd"></div>
+    </section>
     <footer style="padding:24px 0 8px">
       <p class="m" style="line-height:1.7">
         Dados públicos da API oficial do jogo. Ela não informa onde cada carta foi jogada. Este material não é oficial e não é endossado pela Supercell; veja a <a style="color:inherit" href="https://supercell.com/en/fan-content-policy/">Política de Conteúdo de Fãs</a>. O app conta o uso, sem nome e sem tag: <button id="cmo" style="text-decoration:underline">como funciona</button>. Versão %VERSAO%.
@@ -192,17 +192,21 @@
       <svg viewBox="0 0 24 24"><path d="M3 21V12h4v9zM10 21V7h4v14zM17 21V3h4v18z"/></svg>
       <span>Resumo</span>
     </a>
-    <a href="#contra">
-      <svg viewBox="0 0 24 24"><path d="M4 3h7v18c-4-2-7-5-7-9zM13 3h7v9c0 4-3 7-7 9z"/></svg>
-      <span>Contra</span>
+    <a href="#desculpas">
+      <svg viewBox="0 0 24 24"><path d="M3 3h18v13h-9l-6 5v-5H3z"/></svg>
+      <span>Desculpas</span>
     </a>
-    <a href="#jogo">
+    <a href="#cartas">
       <svg viewBox="0 0 24 24"><path d="M3 6l9-3v15l-9 3zM14 4h7v15h-7z"/></svg>
-      <span>Meu jogo</span>
+      <span>Cartas</span>
     </a>
     <a href="#meta" id="ntop">
       <svg viewBox="0 0 24 24"><path d="M3 6l5 5 4-8 4 8 5-5v11H3zM3 19h18v2H3z"/></svg>
       <span>Meta</span>
+    </a>
+    <a href="#decks">
+      <svg viewBox="0 0 24 24"><path d="M3 3h5v8H3zM10 3h5v8h-5zM17 3h4v8h-4zM3 13h5v8H3zM10 13h5v8h-5zM17 13h4v8h-4z"/></svg>
+      <span>Decks</span>
     </a>
   </nav>
   <dialog id="dlg" aria-labelledby="sht">

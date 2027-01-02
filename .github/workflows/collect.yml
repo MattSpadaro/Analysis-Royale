@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [scripts/collect.py, scripts/balanceamento.py]
+    paths: [scripts/collect.py, scripts/balanceamento.py, scripts/topo.mjs]
 permissions:
   contents: write
 concurrency: collect
@@ -41,6 +41,8 @@ jobs:
       # o arquivo grande da página só muda uma vez por dia, para o repositório não inchar
       - if: env.COMPLETA != 'true'
         run: git checkout -- data/tops.json
+      - if: env.COMPLETA == 'true'
+        run: node scripts/topo.mjs
       - name: Salvar
         run: |
           git config user.name "github-actions[bot]"

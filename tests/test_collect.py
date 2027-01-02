@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT / "scripts")); import collect
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(s):
         SEEN.append((s.path, s.headers["Authorization"]))
-        body = {"items": [{"tag": "#AAA", "name": "topA"}, {"tag": "#BBB", "name": "topB"}]} if "pathoflegend" in s.path else {"items": [{"id": 1, "name": "X", "elixirCost": 2, "iconUrls": {"medium": "https://a/b.png"}}]} if s.path == "/cards" else LOG
+        body = {"items": [{"tag": "#AAA", "name": "topA"}, {"tag": "#BBB", "name": "topB"}]} if "pathoflegend" in s.path else {"items": [{"id": 1, "name": "X", "elixirCost": 2, "rarity": "common", "iconUrls": {"medium": "https://a/b.png"}}]} if s.path == "/cards" else LOG
         s.send_response(200); s.end_headers(); s.wfile.write(json.dumps(body).encode())
     def log_message(s, *a): pass
 class T(unittest.TestCase):
@@ -31,6 +31,6 @@ class T(unittest.TestCase):
             w = json.load(open(d+"/meta.json"))["semanas"]["2027-01-04"]
             self.assertEqual((w["mundo"]["n"], w["mundo"]["v"], w["mundo"]["cartas"]["26000000"], w["br"]["cartas"]["26000010"], w["meus"]["n"]), (2, 2, [2, 2, 0, 0], [0, 0, 2, 0], 1))
             g = [json.loads(l) for f in os.listdir(d+"/novas") for l in gzip.open(d+"/novas/"+f, "rt")]; self.assertEqual([x["t"] for x in g], ["20270105T100000.000Z"]*3)
-            run("cards"); self.assertEqual(json.load(open(d+"/cards.json")), {"1": ["X", 2, "https://a/b.png", None, None]})
+            run("cards"); self.assertEqual(json.load(open(d+"/cards.json")), {"1": ["X", 2, "https://a/b.png", None, None, "common"]})
         self.assertIn(("/players/%23CCC/battlelog", "Bearer x"), SEEN)
 if __name__ == "__main__": unittest.main()

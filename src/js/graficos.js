@@ -1,32 +1,30 @@
 // Gráficos de linha e de pontos do Resumo. Sem largura na tela, não desenham.
 
-function form() {
+// saldo de vitórias menos derrotas: sobe em azul, desce em vermelho
+function form(a) {
   const s = $('form');
   const W = s.clientWidth;
-  const H = 170;
-  const n = atuais.length;
+  const H = 180;
+  const n = a.length;
   if (!W || !n) return;
   let t = 0;
-  const v = [0, ...atuais.map(b => (t += b.win ? 1 : -1))];
+  const v = [0, ...a.map(b => (t += b.win ? 1 : -1))];
   const hi = Math.max(...v, 1);
   const lo = Math.min(...v, -1);
-  const X = i => 4 + (i * (W - 44)) / n;
-  const Y = y => 14 + ((hi - y) * (H - 46)) / (hi - lo);
-  const sg = x => (x > 0 ? '+' + x : x < 0 ? '−' + -x : '0');
-  s.innerHTML =
-    html`
-      <line x1="4" x2="${W - 40}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ln)"/>
-      <path d="M${v.map((y, i) => X(i) + ' ' + Y(y)).join('L')}" fill="none" stroke="var(--mut)" stroke-width="1.5"/>` +
-    (n > 150 ? [] : atuais)
-      .map(
-        (b, i) =>
-          `<circle cx="${X(i + 1)}" cy="${Y(v[i + 1])}" r="${n > 40 ? 2.5 : 4}" fill="var(--${b.win ? 'win' : 'los'})"/>`,
-      )
-      .join('') +
-    html`
-      <text x="${X(n) + 9}" y="${Y(v[n]) + 5}" style="fill:var(--ink);font-weight:700;font-size:16px">${sg(v[n])}</text>
-      <text x="4" y="${H - 3}">${plural(n, 'partida', 'partidas')} atrás</text>
-      <text x="${X(n)}" y="${H - 3}" text-anchor="end">última</text>`;
+  const X = i => 4 + (i * (W - 50)) / n;
+  const Y = y => 12 + ((hi - y) * (H - 40)) / (hi - lo);
+  const trecho = ganhou =>
+    a.map((b, i) => (b.win === ganhou ? `M${X(i)} ${Y(v[i])}L${X(i + 1)} ${Y(v[i + 1])}` : '')).join('');
+  s.innerHTML = html`
+    <line x1="4" x2="${W - 46}" y1="${Y(0)}" y2="${Y(0)}" stroke="#4a443a" stroke-dasharray="3 4"/>
+    <g fill="none" stroke-width="${n > 300 ? 1.6 : n > 100 ? 2.4 : 3.5}" stroke-linecap="round">
+      <path d="${trecho(false)}" stroke="var(--los)"/>
+      <path d="${trecho(true)}" stroke="var(--win)"/>
+    </g>
+    <circle cx="${X(n)}" cy="${Y(v[n])}" r="5" fill="var(--ink)"/>
+    <text x="${X(n) + 9}" y="${Y(v[n]) + 6}" style="fill:var(--ink);font-weight:700;font-size:17px">${saldo(balanco(a))}</text>
+    <text x="4" y="${H - 3}">${plural(n, 'partida', 'partidas')}</text>
+    <text x="${X(n)}" y="${H - 3}" text-anchor="end">última</text>`;
 }
 
 function evo() {

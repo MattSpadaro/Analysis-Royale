@@ -28,7 +28,7 @@ let listaVexames = [];
 let vexameAtual = -1;
 
 function vexame(step = 0) {
-  listaVexames = vexames(atuais, perfil || {}, rivais, analises)
+  listaVexames = vexames(atuais, perfil || {}, rivais, analises, nivelAtual())
     .map((v, i) => [v.rv ? -9 + i : hash(CONTA.tag + v.t.slice(0, 9)) % 997, v])
     .sort((a, b) => a[0] - b[0])
     .map(x => x[1]);

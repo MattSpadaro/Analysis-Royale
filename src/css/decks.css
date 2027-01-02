@@ -40,7 +40,7 @@
   display: grid;
   gap: 6px;
   justify-items: center;
-  align-content: end;
+  align-content: start;
   text-align: center;
   font-size: 13px;
   line-height: 1.15;

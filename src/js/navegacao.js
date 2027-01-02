@@ -1,14 +1,15 @@
 // Troca de aba por toque, por link e deslizando o dedo.
 
-const TELAS = { resumo, contra, jogo, meta };
+const TELAS = { resumo, desculpas, cartas, meta, decks };
 const ORDEM = Object.keys(TELAS);
 // endereços das abas de antes, para link guardado não cair no lugar errado
-const ANTIGAS = { cartas: 'contra', decks: 'jogo', partidas: 'jogo', tops: 'meta' };
+const ANTIGAS = { contra: 'cartas', jogo: 'decks', partidas: 'resumo', tops: 'meta' };
 const aba = () => {
   const h = location.hash.slice(1);
   return TELAS[h] ? h : ANTIGAS[h] || 'resumo';
 };
 const calmo = matchMedia('(prefers-reduced-motion:reduce)');
+let semLiga = []; // o mesmo filtro, sem a liga: o quadro das ligas precisa de todas
 let versaoDados = 0;
 let telaPintada = {};
 let rolagemDaAba = {};
@@ -34,7 +35,7 @@ function mostra(h) {
   document.body.classList.remove('wait');
   document.body.dataset.v = h;
   uso.tela(h);
-  $('qs').hidden = h !== 'contra' || visaoCartas === 'gente';
+  $('qs').hidden = h !== 'cartas';
   if ($('qs').hidden) busca(false);
   for (const x of ORDEM) $('v-' + x).hidden = x !== h;
   marca(h);
@@ -44,7 +45,8 @@ function mostra(h) {
 function draw() {
   if (!carregou) return;
   const P = byMode(todas, filtroModo);
-  atuais = byPeriod(P, filtroPeriodo).filter(b => !filtroDeck || b.fam === filtroDeck);
+  semLiga = byPeriod(P, filtroPeriodo).filter(b => !filtroDeck || b.fam === filtroDeck);
+  atuais = filtroLiga ? semLiga.filter(b => b.lg === filtroLiga && b.m === 'Ranqueada') : semLiga;
   memoContraCarta = null;
   memoCartas = null;
   memoAnalises = null;
@@ -226,4 +228,12 @@ addEventListener('hashchange', () => {
   setD(0);
   if (carregou && atuais.length) mostra(aba());
   scrollTo(0, rolagemDaAba[aba()] || 0);
+});
+
+// atalho de um bloco para outra aba, sempre pelo começo dela
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-vai]');
+  if (!b) return;
+  rolagemDaAba[b.dataset.vai] = 0;
+  vai(b.dataset.vai);
 });

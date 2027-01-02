@@ -1,6 +1,10 @@
 // Imagens das cartas, deck em grade e desenho das torres.
 
+// "P.E.K.K.A" -> "pekka", "The Log" -> "the-log": o nome dos arquivos em arte/
+const slugCarta = en => en.toLowerCase().replace(/\./g, '').replace(/[^a-z0-9]+/g, '-');
+
 const ARTES = {};
+const RARIDADE = {}; // 0 comum, 1 rara, 2 épica, 3 lendária, 4 campeão
 
 const art = (i, v) => {
   const own = v && ARTES[i]?.[v];

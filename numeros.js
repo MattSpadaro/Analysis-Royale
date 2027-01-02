@@ -20,14 +20,14 @@ const grafico = L => {
 const diaMes = d => new Date(d * 864e5).toISOString().slice(5, 10).split('-').reverse().join('/');
 
 const BLOCOS = {
-  vis: 'Desde a última visita', ls1: 'Última sessão', dg: 'O que mais te derruba', fato: 'Fato consumado', desc: 'Desculpas testadas', gd: 'Onde você se cria',
+  lig: 'Por liga', prs: 'Período do placar', odk: 'Ordem das cartas', odd: 'Virar a ordem', larry: 'Pasta do Larry', rep: 'Figurinha repetida', vis: 'Desde a última visita', ls1: 'Última sessão', dg: 'O que mais te derruba', fato: 'Fato consumado', desc: 'Desculpas testadas', gd: 'Onde você se cria',
   hr: 'Quando você joga', pr: 'Devia ter parado', ev: 'Evolução', tf: 'Troféus', lkb: 'Elixir jogado fora', fim: 'Como a cortina fecha', subindo: 'Subindo no topo',
   cardapio: 'Outro cardápio', seudeck: 'Seu deck no topo', repetidos: 'Figurinha repetida', t1: 'Você e os tops', t2: 'O que pesa mais em você', t3: 'Carta a carta com os tops',
   t4: 'O que eles usam e você não', t5: 'O que eles enfrentam', vxn: 'Próximo vexame', shz: 'Compartilhar vexame', acc: 'Trocar de conta', flt: 'Filtro', cena: 'Bandeira (carreira)',
   fenv: 'Enviar imagem', fsal: 'Salvar imagem', shx: 'Fechar folha', shb: 'Voltar na folha', qs: 'Buscar carta', how: 'Como funciona', cmo: 'Como funciona (rodapé)', shr: 'Compartilhar link',
 };
-const ABAS = { resumo: 'Resumo', contra: 'Contra', jogo: 'Meu jogo', meta: 'Meta', entrada: 'Tela de entrada' };
-const bonito = x => { const s = x.nome.slice(x.nome.indexOf(':') + 1); return (/^toque/.test(x.nome) && ABAS[s] ? ABAS[s] + ', fora de bloco' : ABAS[s]) || BLOCOS[s] || s.replace(/^(contra|jogo|meta) /, (_, a) => ABAS[a] + ': ').replace(/^./, c => c.toUpperCase()); };
+const ABAS = { resumo: 'Resumo', desculpas: 'Desculpas', cartas: 'Cartas', meta: 'Meta', decks: 'Decks', contra: 'Contra', jogo: 'Meu jogo', entrada: 'Tela de entrada' };
+const bonito = x => { const s = x.nome.slice(x.nome.indexOf(':') + 1); return (/^toque/.test(x.nome) && ABAS[s] ? ABAS[s] + ', fora de bloco' : ABAS[s]) || BLOCOS[s] || s.replace(/^(contra|jogo|meta|desculpas|cartas|decks) /, (_, a) => ABAS[a] + ': ').replace(/^./, c => c.toUpperCase()); };
 
 function pinta(d) {
   const g = d.geral, k = 1 / d.parte, E = p => d.eventos.filter(e => e.nome.startsWith(p + ':'));

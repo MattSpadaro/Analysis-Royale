@@ -1,19 +1,26 @@
-// A aba Resumo. Os finais e os placares aparecem em Meu jogo.
+// A aba Resumo.
 
 function session(st) {
   const a = lastSession(atuais);
-  $('ls1').hidden = a.length < 2 || filtroPeriodo === 's';
-  if ($('ls1').hidden) return;
+  const historico = '<button class="btn" data-hist data-u="historico do resumo" style="margin-top:14px">Ver todas as partidas</button>';
+  $('ls1').hidden = false;
+  if (a.length < 2) {
+    $('ls1').innerHTML = '<h2>Histórico</h2>' + historico;
+    return;
+  }
   const guarda = registro('sessao');
   const r = balanco(a);
   const d = new Date(horarioMs(a[0].t));
   const o = rate(atuais.slice(0, -a.length));
   $('ls1').innerHTML = html`
-    <div class="hd">
-      <h2>Última sessão</h2>
-      <span class="m">
-        ${d.toLocaleString('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-      </span>
+    <div class="tte">
+      <div>
+        <h2>Última sessão</h2>
+        <span class="m">
+          ${d.toLocaleString('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+        </span>
+      </div>
+      ${emote(!r.l ? 'barbaro-siu' : r.w > r.l ? 'goblin-palmas' : r.w < r.l ? 'goblin-chora' : 'mago-sei-la')}
     </div>
     <button class="fr" data-l="${guarda('Última sessão', a)}" aria-label="Ver as partidas da última sessão">${a.map(b => `<i class="${b.win ? '' : 'l'}"></i>`).join('')}</button>
     <p>
@@ -23,7 +30,7 @@ function session(st) {
     <p class="m" style="margin-top:6px">
       Sequência atual: <b class="${st.now > 0 ? 'w' : 'l'}">${Math.abs(st.now)}${st.now > 0 ? 'V' : 'D'}</b>. Recordes: <b class="w">${st.best}V</b> e <b class="l">${st.worst}D</b>.
     </p>
-    <button class="btn" data-hist data-u="historico do resumo" style="margin-top:14px">Ver o histórico</button>`;
+    ${historico}`;
 }
 
 // o que já aconteceu vale com qualquer quantidade de partidas
@@ -213,21 +220,100 @@ function visita() {
     </button>`;
 }
 
-function resumo() {
-  const r = balanco(atuais);
-  const s = streaks(atuais);
-  const ls = atuais.slice(-10);
+// ---- o placar do topo: tem período próprio, para o gráfico não virar um novelo ----
+const MIN_TEMPORADA = 5; // temporada que acabou de virar não mostra nada
+
+function partidasDoPlacar(a = atuais) {
+  const p = periodoResumo;
+  return p === '50' ? a.slice(-50) : byPeriod(a, p);
+}
+
+function placarDoTopo() {
+  // se o filtro de cima já escolheu o período, é ele que vale
+  $('prs').hidden = !!filtroPeriodo;
+  if (periodoResumo === 't' && !escolheuPeriodo && partidasDoPlacar().length < MIN_TEMPORADA) periodoResumo = '50';
+  const a = filtroPeriodo ? atuais : partidasDoPlacar();
+  $('prs')
+    .querySelectorAll('button')
+    .forEach(b => b.setAttribute('aria-pressed', b.dataset.pr === periodoResumo));
+  const r = balanco(a);
   $('wr').innerHTML = porcentoGrande(r.r);
-  $('rc').innerHTML = html`
-    <span class="w">${plural(r.w, 'vitória', 'vitórias')}</span>
-    <br>
-    <span class="l">${plural(r.l, 'derrota', 'derrotas')}</span>`;
-  $('tr').innerHTML = r.n > 10 ? `${porcentoForte(rate(ls))} nas últimas 10` : '';
+  $('rc').innerHTML = r.n
+    ? html`
+      <span class="w">${plural(r.w, 'vitória', 'vitórias')}</span>
+      <br>
+      <span class="l">${plural(r.l, 'derrota', 'derrotas')}</span>`
+    : 'Nenhuma partida';
+  $('tr').innerHTML = r.n > 10 ? `${porcentoForte(rate(a.slice(-10)))} nas últimas 10` : '';
+  $('form').toggleAttribute('hidden', !r.n);
+  form(a);
+  ligas();
+}
+
+let escolheuPeriodo = false;
+
+$('prs').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  periodoResumo = b.dataset.pr;
+  escolheuPeriodo = true;
+  uso.soma('periodo do resumo:' + (b.textContent || '').toLowerCase());
+  placarDoTopo();
+});
+
+// As sete ligas aparecem sempre. Sem partida, a liga fica apagada.
+function ligas() {
+  const e = $('lig');
+  const base = filtroPeriodo ? semLiga : partidasDoPlacar(semLiga);
+  const R = base.filter(b => b.m === 'Ranqueada');
+  e.hidden = !semLiga.some(b => b.m === 'Ranqueada') && !filtroLiga;
+  if (e.hidden) return;
+  const semDado = R.filter(b => !b.lg).length;
+  const atual = perfil?.lga;
+  e.innerHTML = html`
+    <h2>Por liga</h2>
+    <p class="sub">${
+      filtroLiga
+        ? `O app inteiro está só com a liga ${filtroLiga}. Toque nela de novo para soltar.`
+        : 'Só ranqueada. Toque numa liga e o app inteiro mostra só ela.'
+    }</p>
+    <div class="lgs">
+      ${[1, 2, 3, 4, 5, 6, 7]
+        .map(l => {
+          const r = balanco(R.filter(b => b.lg === l));
+          return html`
+            <button data-lg="${l}" aria-pressed="${filtroLiga === l}"${r.n || filtroLiga === l ? '' : ' disabled'} aria-label="Liga ${l}: ${r.n ? `${r.w} vitórias, ${r.l} derrotas` : 'sem partida'}">
+              <img src="arte/l/${l + 3}.webp" alt="" loading="lazy">
+              <b>Liga ${l}</b>
+              ${r.n ? `<em>${porcento(r.r)}</em>${placar(r.w, r.l)}` : '<span class="m">sem partida</span>'}
+              ${atual === l ? '<i>você</i>' : ''}
+            </button>`;
+        })
+        .join('')}
+    </div>
+    ${semDado ? `<p class="m" style="margin-top:12px">${plural(semDado, 'ranqueada antiga não diz', 'ranqueadas antigas não dizem')} em que liga foi. ${semDado === 1 ? 'Ela conta' : 'Elas contam'} no placar, mas não aqui.</p>` : ''}`;
+}
+
+$('lig').addEventListener('click', e => {
+  const b = e.target.closest('[data-lg]');
+  if (!b) return;
+  const l = +b.dataset.lg;
+  filtroLiga = filtroLiga === l ? 0 : l;
+  uso.soma('filtro:liga');
+  draw();
+});
+
+function resumo() {
+  placarDoTopo();
   visita();
-  session(s);
+  session(streaks(atuais));
   fatos();
   fraquezas();
-  form();
+  finais();
+  placares();
+  evo();
+  troph();
+  repetidos();
   palco();
 }
 

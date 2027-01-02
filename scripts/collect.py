@@ -240,7 +240,7 @@ def cards():
     """Lista oficial de cartas: nome, custo e arte. Cobre cartas lançadas depois da última versão da página."""
     d = get("/cards")
     art = lambda c: [(c.get("iconUrls") or {}).get(k) for k in ("medium", "evolutionMedium", "heroMedium")]  # comum, evolução, herói
-    out = {c["id"]: [c["name"], c.get("elixirCost"), *map(alive, art(c))] for c in d["items"] + d.get("supportItems", [])}
+    out = {c["id"]: [c["name"], c.get("elixirCost"), *map(alive, art(c)), c.get("rarity")] for c in d["items"] + d.get("supportItems", [])}
     print("Tipos de arte:", sorted({k for c in d["items"] for k in c.get("iconUrls") or {}}))
     (DATA / "cards.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf8")
     print(f"Cartas: {len(out)}")
@@ -248,7 +248,7 @@ def cards():
     have = json.loads((pathlib.Path(__file__).parent.parent / "src/sprite.json").read_text("utf8"))["m"]
     (DATA / "arte").mkdir(exist_ok=True)
     for i, c in out.items():
-        for v, url in enumerate(c[2:]):
+        for v, url in enumerate(c[2:5]):
             f = DATA / "arte" / f"{i}-{v}.png"
             if isinstance(url, str) and str(i) not in have and not f.exists():
                 try:

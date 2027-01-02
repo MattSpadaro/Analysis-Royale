@@ -43,3 +43,12 @@ A frase sobre um número real. Só pega pesado quando o resultado está abaixo d
 
 **Nível de zoeira**:
 O tom que combina com o jogador: novato, comum, forte ou elite.
+
+**Cartaz**:
+A página de uma **Desculpa** só, com o personagem grande. Abre no toque e nunca passa sozinha.
+
+**Te derruba / Onde você se cria / Seu jeito**:
+As três partes da aba Desculpas: o que pesa contra, o que pesa a favor e os hábitos medidos em gráfico.
+
+**Feitiço cúmplice**:
+Feitiço diz mais sobre quem joga do que sobre a carta. Sem prova forte, a frase aponta o deck que vem com ele.

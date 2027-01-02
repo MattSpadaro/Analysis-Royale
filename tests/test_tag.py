@@ -38,10 +38,10 @@ with sync_playwright() as p:
     pedidos.clear(); go(" #2pp "); g.wait_for_selector("#main:visible"); g.wait_for_timeout(300); assert pedidos == ["2PP"], ("colar a tag baixa uma vez só", pedidos); assert g.inner_text("#who") == "Amigo <b>x</b>" and "p=2PP" in g.url; print("amigo", g.inner_text("#wr"), g.inner_text("#rc"))
     # um botão do Resumo abre a lista dele mesmo depois de a aba Decks criar as suas
     g.click("#fato [data-l] >> nth=0"); antes = titulo(g); assert antes.startswith("Contra"), antes
-    for h in ("jogo", "resumo"): g.evaluate(f"location.hash='{h}'"); g.wait_for_timeout(100)
+    for h in ("decks", "resumo"): g.evaluate(f"location.hash='{h}'"); g.wait_for_timeout(100)
     g.click("#fato [data-l] >> nth=0"); assert titulo(g) == antes
     # as barras do gráfico de horas funcionam pelo teclado
-    g.click('nav a[href="#jogo"]'); g.click('#jg [data-j=horas]'); g.wait_for_timeout(200)
+    g.click('nav a[href="#desculpas"]'); g.click('#dt [data-d=habitos]'); g.wait_for_timeout(200)
     for tecla in ("Enter", " "):
         barra = g.locator("#hrs [role=button]").first; rotulo = barra.get_attribute("aria-label"); barra.focus(); g.keyboard.press(tecla); assert rotulo.startswith(titulo(g)), rotulo
     g.goto(U); g.wait_for_selector("#hi:visible"); g.wait_for_selector("#hil .op"); assert g.inner_text("#hil .op >> nth=0").startswith("Amigo"), "a última conta vem primeiro"; g.click("#hil .op >> nth=0"); g.wait_for_selector("#main:visible")
@@ -58,7 +58,7 @@ with sync_playwright() as p:
     def lento(r): time.sleep(1.2); api(r)
     g.goto(U); g.evaluate("caches.delete('dados').then(() => localStorage.clear())"); g.route("**/j/2PP*", lento)
     g.add_init_script("window.vistos = []; new MutationObserver(() => { const t = document.getElementById('rc')?.innerText; if (t && vistos.at(-1) !== t) vistos.push(t) }).observe(document, { subtree: true, childList: true })")
-    g.goto(U + "?p=2PP"); g.wait_for_selector("#wr:visible"); g.wait_for_timeout(500); vistos = g.evaluate("vistos.map(t => t.match(/\\d+/g).reduce((a, n) => a + +n, 0))"); assert min(vistos) >= len(mine), ("pintou só as antigas", vistos); assert max(vistos) == len(mine) + 4, vistos
+    g.goto(U + "?p=2PP"); g.wait_for_selector("#wr:visible"); g.wait_for_timeout(500); vistos = g.evaluate("vistos.map(t => t.match(/\\d+/g).reduce((a, n) => a + +n, 0))"); assert min(vistos) >= len(mine), ("pintou só as antigas", vistos); g.click("#prs [data-pr='']"); assert sum(int(x.split()[0]) for x in g.inner_text("#rc").split("\n") if x.strip()) == len(mine) + 4
     g.evaluate("caches.delete('dados')"); mode["down"] = True; g.unroute("**/j/2PP*"); g.goto(U + "?p=2PP"); g.wait_for_selector("#wr:visible"); assert g.evaluate("vistos.at(-1).match(/\\d+/g).reduce((a, n) => a + +n, 0)") == 4, "sem servidor, as antigas aparecem"; mode["down"] = False
     # o aparelho guarda 12 fichas; as contas da pessoa ficam, o formato antigo some
     g.evaluate("""async () => { localStorage.setItem('contas', JSON.stringify([{ tag: '2PP', nome: 'x' }])); localStorage.setItem('fichas', '[]'); const c = await caches.open('dados');

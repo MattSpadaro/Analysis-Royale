@@ -192,18 +192,6 @@
   flex: none;
 }
 
-#v-contra {
-  gap: 0;
-}
-
-#v-contra #cd {
-  margin-top: 28px;
-}
-
-#cd .sf {
-  margin-bottom: 56px;
-}
-
 .cx:active,
 .jt:active {
   background: #171512;
@@ -303,4 +291,115 @@
   font-size: 14px;
   white-space: nowrap;
   margin-top: 6px;
+}
+
+/* ordem das cartas: um botão troca o critério, o outro vira a seta */
+.ods {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 0 0;
+}
+
+.ods button {
+  height: 44px;
+  padding: 0 14px;
+  background: var(--off);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+#odd {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
+#odd svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  transition: transform 0.2s;
+}
+
+#odd.sobe svg {
+  transform: rotate(180deg);
+}
+
+#v-cartas #cd {
+  margin-top: 16px;
+  display: grid;
+  gap: 48px;
+}
+
+.mn {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  font-size: 14px;
+}
+
+.mn .ct {
+  width: 100%;
+}
+
+.mn em {
+  top: 0;
+  bottom: auto;
+}
+
+.mn .dst {
+  font-size: 24px;
+  margin-top: 4px;
+}
+
+.ind > .gr {
+  padding-bottom: 8px;
+}
+
+.slo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+
+.cx > .slo {
+  grid-column: 2/-1;
+}
+
+.slo b,
+.bal b {
+  color: var(--ink);
+}
+
+.sta {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+.sta.up {
+  fill: #4cc36a;
+}
+
+.sta.dn {
+  fill: var(--los);
+}
+
+.bal {
+  color: var(--mut);
+  line-height: 1.5;
+}
+
+.bal p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-weight: 700;
 }

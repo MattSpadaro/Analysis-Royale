@@ -1,4 +1,4 @@
-// Seus decks, dentro de Meu jogo.
+// A aba Decks: os seus e os dos rivais.
 
 function matriz() {
   const D = byDeck(atuais)
@@ -16,7 +16,7 @@ function matriz() {
       <div class="mz" style="--n:${D.length}">
         <span></span>
         ${D.map(d => {
-          const c = mainCard(d.ids) || d.ids[0];
+          const [c] = capaDeck(d.ids);
           return `<span class="mh">${art(c, d.list.at(-1).me?.[c])}<b>${esc(nomesDecks[d.key])}</b></span>`;
         }).join('')}
         ${R.map(
@@ -37,9 +37,73 @@ function matriz() {
     </article>`;
 }
 
+function decksRivais() {
+  const A = arqs();
+  const poucos = A.filter(a => a.n < 3);
+  const v = vale(...A);
+  const capa = a => (a.id ? art(a.id) : '<span class="ct tx">?</span>');
+  return html`
+    <div class="sf" data-u="decks rivais">
+      <h2>Decks rivais</h2>
+      <p class="sub">
+        Separados pela carta principal, não importa a versão. Toque pra ver com quais cartas junto ele te complica. Seu normal é ${porcentoForte(rate(atuais))}.
+      </p>
+      ${A.filter(a => a.n >= 3)
+        .map(a => {
+          const w = a.n >= 4 ? company(a.list, a.id, 2).filter(x => x.diff <= -0.2 && x.sure >= 0.65)[0] : null;
+          return html`
+            <button class="cx" data-arq="${a.id}">
+              <span class="cc">${capa(a)}</span>
+              <span class="cx1">
+                <b>${a.id ? esc(nomeCarta(a.id)) : 'Sem carta principal'}</b>
+                <span class="m">${plural(a.n, 'partida', 'partidas')}</span>
+              </span>
+              <span class="cx2">
+                <span class="num">${porcentoGrande(a.r)}</span>
+                <span>${placar(a.w, a.l)}</span>
+              </span>
+              ${quad(a, v)}
+              ${
+                w
+                  ? html`
+                    <span class="pio">
+                      <span class="cc">${art(w.id)}</span>
+                      <span>Com ${esc(nomeCarta(w.id))} junto: ${placar(w.yes.w, w.yes.l)}</span>
+                    </span>`
+                  : ''
+              }
+            </button>`;
+        })
+        .join('')}
+      ${
+        poucos.length
+          ? html`
+            <details class="mais ind">
+              <summary>${plural(poucos.length, 'deck que apareceu pouco', 'decks que apareceram pouco')}</summary>
+              <div class="gr gc">
+                ${poucos
+                  .map(
+                    a => html`
+                      <button class="cc mn" data-arq="${a.id}" aria-label="${a.id ? esc(nomeCarta(a.id)) : 'Sem carta principal'}">
+                        ${capa(a)}
+                        ${placar(a.w, a.l)}
+                      </button>`,
+                  )
+                  .join('')}
+              </div>
+            </details>`
+          : ''
+      }
+    </div>`;
+}
+
 function decks() {
+  if (visaoDecks === 'rivais') {
+    $('dd').innerHTML = decksRivais();
+    return;
+  }
   const guarda = registro('decks');
-  $('jp-decks').innerHTML =
+  $('dd').innerHTML =
     matriz() +
     byDeck(atuais)
       .map(d => {
