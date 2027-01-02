@@ -282,4 +282,6 @@ function meta() {
   for (const i of ['t1', 't2', 't3', 't4', 't5']) $(i).hidden = true;
   $('t0').innerHTML = '';
   emAlta();
+  // adianta a lista que só "Seu deck" usa: no toque ela já está aqui
+  setTimeout(getTops, 1500);
 }

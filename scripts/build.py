@@ -70,7 +70,7 @@ def sem_recuo(texto):
 def montar_js(api):
     partes = ['import { unpack } from "./pack.js";']
     partes += [f"const {nome} = {json.dumps(json.loads(ler(arq)), ensure_ascii=False)};" for nome, arq in EMBUTIDOS.items()]
-    partes += [f"const API = {json.dumps(api)};", f"const API_USO = {json.dumps(endereco('uso'))};", f"const FIGURAS = new Set({json.dumps(sorted(f.stem for f in (RAIZ / 'arte/p').glob('*.webp')))});", f"const FORMAS = new Set({json.dumps(sorted(f.stem for f in (RAIZ / 'arte/c').glob('*.webp') if f.stem.endswith(('-ev1', '-hero'))))});", f"const VERSAO = {json.dumps(versao())};"] + [ler(f"js/{n}.js") for n in JS]
+    partes += [f"const API = {json.dumps(api)};", f"const API_USO = {json.dumps(endereco('uso'))};", f"const FIGURAS = new Set({json.dumps(sorted(f.stem for f in (RAIZ / 'arte/p').glob('*.webp')))});", f"const FORMAS = new Set({json.dumps(sorted(f.stem for f in (RAIZ / 'arte/c').glob('*.webp') ))});", f"const VERSAO = {json.dumps(versao())};"] + [ler(f"js/{n}.js") for n in JS]
     # Uma função em volta de tudo: nenhum nome vaza para window, e o modo estrito acusa variável sem declaração.
     codigo = esbuild("\n".join(partes), "--bundle", "--format=iife", "--loader=js", "--target=es2022")
     assert "</script" not in codigo.lower()

@@ -147,6 +147,14 @@ const versoes = x => {
       .join('')}`;
 };
 
+// as derrotas do caso que foram por pouco, com as torres
+const doeram = x => {
+  const L = porDor(x.list.filter(quase)).slice(0, 2);
+  return L.length
+    ? `<h3 class="fase">${L.length > 1 ? 'As que mais doeram' : 'A que mais doeu'}</h3>${L.map(b => `<button class="roubo" data-m="${b.i}"><b class="rbf">${frasedoQuase(b)}</b>${cena(b)}</button>`).join('')}`
+    : '';
+};
+
 function julgamento(x) {
   const L = x.list.filter(b => x.ok.has(layer(b)));
   const N = x.rest.filter(b => x.ok.has(layer(b)) && !L.includes(b));
@@ -165,18 +173,25 @@ function julgamento(x) {
     title: nomeDoCaso(x),
     html() {
       return html`
-        ${x.ehCarta ? `<div style="width:84px;margin:0 auto 14px">${art(x.id)}</div>` : ''}
-        <h1 class="snt ${leitura(x).lado}">${sentenca(x)}</h1>
-        <p style="font-size:17px;line-height:1.4;margin-top:8px">${esc(palpite(x))}</p>
-        ${h('Suas partidas, uma por uma')}
-        ${q(frase(x))}
+        <div class="prt ${leitura(x).lado}">
+          <span class="feixe"></span>
+          ${figura(x)}
+          <h1 class="snt ${leitura(x).lado}">${sentenca(x)}</h1>
+        </div>
+        <div class="dbl">
+          <p><b class="num">${porcentoGrande(x.yes.r)}</b><span class="m">${esc(x.par[0])}</span>${placar(x.yes.w, x.yes.l)}</p>
+          <p><b class="num">${porcentoGrande(x.no.r)}</b><span class="m">${esc(x.par[1])}</span>${placar(x.no.w, x.no.l)}</p>
+        </div>
+        <p>${esc(palpite(x))}</p>
         ${quais(x)}
-        ${q(
-          'Cada quadrado é uma partida sua: <b class="w">azul</b> você ganhou, <b class="l">vermelho</b> perdeu. V é vitória, D é derrota.',
-        ).replace('margin:0', 'margin:12px 0 0')}
-        <div class="big">${dupla(x)}</div>
+        ${doeram(x)}
         ${versoes(x)}
         ${x.ehCarta ? patch(x.id, x.list) : ''}
+        <details class="mais">
+          <summary class="vms"><b>Como a gente sabe</b></summary>
+        ${h('Suas partidas, uma por uma')}
+        ${q(frase(x))}
+        <div class="big">${dupla(x)}</div>
         ${h('Quanto disso é sorte?')}
         <p style="margin:0 0 8px">${medidor(x)}</p>
         ${q(
@@ -201,6 +216,7 @@ function julgamento(x) {
         ${q(
           `É você contra você: só entrou partida com o mesmo deck seu (até 2 cartas trocadas ainda é o mesmo) e no mesmo modo dos dois lados. Deu ${x.used} de ${x.total} partidas, com ${plural(ds, 'deck', 'decks')}. ${ig ? `Nível das cartas do rival: ${sg(a)} em “${x.par[0].toLowerCase()}”, ${sg(z)} em “${x.par[1].toLowerCase()}”. ${Math.abs(a - z) < 0.25 ? 'Parecido, então é justo.' : 'É diferente, então parte disso pode ser nível.'}` : 'O nível das cartas só começou a ser guardado em 29/12.'} O que não dá pra medir: se o rival joga bem.`,
         )}
+        </details>
         ${h('Partidas do primeiro grupo')}
         ${rows(L, this)}`;
     },

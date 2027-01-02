@@ -36,7 +36,7 @@ const arquivoDaFigura = x => {
 
 const figura = (x, c = '') => {
   const f = arquivoDaFigura(x);
-  const carta = SPRITE.m[x.id] == null ? ARTES[x.id]?.[0] : `arte/c/${slugCarta(CARDS[x.id][0])}.webp`;
+  const carta = formaLocal(CARDS[x.id]?.[0] || '', 0) || ARTES[x.id]?.[0];
   return f
     ? `<img class="fgr ${c}" src="${f}" alt="" loading="lazy">`
     : carta

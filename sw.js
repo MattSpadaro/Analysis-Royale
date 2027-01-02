@@ -1,7 +1,7 @@
 // Abre sem internet com a última versão vista. Com internet, a página vem da rede e nunca prende numa versão velha.
 // Se a rede passar de 3 segundos, abre a cópia guardada e a nova fica pronta para a próxima vez.
 // Os dados das partidas não passam por aqui: a página cuida deles no cache "dados".
-const CACHE = 'app-4';
+const CACHE = 'app-5';
 const ESPERA = 3000;
 const FONTES = ['fonts.gstatic.com', 'fonts.googleapis.com'];
 

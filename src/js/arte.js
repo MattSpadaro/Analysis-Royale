@@ -4,10 +4,10 @@
 const slugCarta = en => en.toLowerCase().replace(/\./g, '').replace(/[^a-z0-9]+/g, '-');
 
 const ARTES = {};
-// evolução e herói na nossa pasta: 9 KB cada, contra uns 200 KB do endereço oficial. Nem toda a API entrega.
+// cópia nossa da arte: 9 KB, contra uns 200 KB do endereço oficial. A comum só é usada quando a carta não está na folha cards.webp.
 const formaLocal = (en, v) => {
   const f = slugCarta(en) + ['', '-ev1', '-hero'][v];
-  return v && FORMAS.has(f) ? `arte/c/${f}.webp` : null;
+  return FORMAS.has(f) ? `arte/c/${f}.webp` : null;
 };
 const RARIDADE = {}; // 0 comum, 1 rara, 2 épica, 3 lendária, 4 campeão
 
@@ -86,7 +86,7 @@ const torres = (tw, big, tp) => {
         v
           ? html`
             <path d="M${x} ${36 - H}h12v${H}h-12z" fill="var(--off)"/>
-            <path d="M${x} ${36 - H * Math.max(v, 0.05)}h12v${H * Math.max(v, 0.05)}h-12z" fill="${tw[i] < FIO ? '#e8b23a' : 'var(--ink)'}"/>`
+            <path d="M${x} ${36 - H * Math.max(v, 0.05)}h12v${H * Math.max(v, 0.05)}h-12z" data-vida="${Math.max(v, 0.05)}" fill="${tw[i] < FIO ? '#e8b23a' : 'var(--ink)'}"/>`
           : html`
             <path d="M${x + 0.5} ${36 - H + 0.5}h11v${H - 1}h-11z" fill="none" stroke="var(--mut)" stroke-dasharray="2 2"/>`,
       ).join('')}

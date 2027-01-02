@@ -68,13 +68,16 @@ if __name__ == "__main__":
     for n, arq in CARTAS.items():
         grava(da_wiki(arq), SAIDA / f"c/{n}.webp", 320, 88)
     # evoluções e heróis: a arte oficial, pequena
-    for nome, _, *urls in json.loads((SAIDA.parent / "data/cards.json").read_text("utf8")).values():
-        for v, fim in ((1, "-ev1"), (2, "-hero")):
+    folha = json.loads((SAIDA.parent / "src/sprite.json").read_text("utf8"))["m"]
+    for i, (nome, _, *urls) in json.loads((SAIDA.parent / "data/cards.json").read_text("utf8")).items():
+        # a comum só entra quando a carta é nova demais para a folha cards.webp
+        for v, fim in ((0, ""), (1, "-ev1"), (2, "-hero")):
             destino = SAIDA / f"c/{slug(nome)}{fim}.webp"
-            if urls[v] and not destino.exists():
+            if urls[v] and not destino.exists() and (v or i not in folha):
                 grava(Image.open(io.BytesIO(baixa(urls[v]))), destino, 220, 88)
     for i in range(4, 11):
         grava(da_wiki(f"League{i}.png"), SAIDA / f"l/{i}.webp", 400, 88)
+        grava(Image.open(SAIDA / f"l/{i}.webp"), SAIDA / f"l/p{i}.webp", 108, 84)  # a fileira de baixo
     for n, gif in EMOTES.items():
         anima(Image.open(io.BytesIO(baixa(f"https://i.giphy.com/media/{gif}/giphy.webp"))), SAIDA / f"e/{n}.webp")
     if len(sys.argv) > 1:

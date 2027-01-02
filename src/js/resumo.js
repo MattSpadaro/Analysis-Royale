@@ -32,6 +32,8 @@ function session(st) {
     ${historico}`;
 }
 
+const vivas = tw => tw.slice(1).filter(x => x > 0);
+
 // o que já aconteceu vale com qualquer quantidade de partidas
 function fatos() {
   const n = atuais.length;
@@ -155,6 +157,63 @@ $('asl').addEventListener('click', e => {
 
 const porcentoForteTexto = t => `<b style="color:var(--ink)">${t}</b>`;
 
+// ---- o outro lado: as vezes em que a torre quase no chão era a sua, e você levou ----
+const escapou = b => b.win && b.tw && b.otw && b.c - b.oc === 1 && vivas(b.tw).length > 0 && Math.min(...vivas(b.tw)) < FIO;
+
+function ladrao(n) {
+  const L = atuais.filter(escapou).sort((a, b) => Math.min(...vivas(a.tw)) - Math.min(...vivas(b.tw)));
+  if (!L.length) return '';
+  const guarda = registro('ladrao');
+  const b = L[0];
+  return html`
+    <div class="asl ldr" data-u="voce roubou">
+      <span class="feixe"></span>
+      <div class="ctt">
+        <span class="ver">${plural(L.length, 'assalto seu', 'assaltos seus')}</span>
+        <strong>${n ? (L.length > n ? 'Mas você rouba mais.' : 'E você também rouba.') : 'O ladrão é você.'}</strong>
+        <p class="sub">${n ? `Te roubaram ${n}. Você roubou ${L.length}.` : ''} Ganhou por uma coroa, com uma torre sua abaixo de 1.000 de vida.</p>
+        <button class="roubo" data-m="${b.i}">
+          <b class="rbf">Sua torre ficou com ${milhar(Math.min(...vivas(b.tw)))}. Você ganhou de ${+b.c} a ${+b.oc}.</b>
+          ${cena(b)}
+        </button>
+        ${L.length > 1 ? `<button class="btn" data-l="${guarda('Você roubou', L)}">Ver os ${L.length}</button>` : ''}
+      </div>
+    </div>`;
+}
+
+let vistoAssalto = false;
+
+function assaltos() {
+  const rob = atuais.filter(quase);
+  const e = $('asl');
+  e.innerHTML = assalto(rob) + ladrao(rob.length);
+  e.hidden = !e.innerHTML;
+  // a torre desce do cheio até onde parou, uma vez por visita
+  const alvo = e.querySelector('.roubo .cnt');
+  if (!alvo || !rob.length || vistoAssalto || calmo.matches) return;
+  new IntersectionObserver(
+    ([x], o) => {
+      if (!x.isIntersecting) return;
+      o.disconnect();
+      vistoAssalto = true;
+      despenca(alvo);
+    },
+    { threshold: 0.9 },
+  ).observe(alvo);
+}
+
+function despenca(alvo) {
+  const cheias = alvo.querySelectorAll('path[data-vida]');
+  cheias.forEach(p => {
+    const v = +p.dataset.vida;
+    if (v > 0.97) return;
+    p.style.transformOrigin = 'bottom';
+    p.style.transformBox = 'fill-box';
+    p.animate([{ transform: `scaleY(${1 / v})` }, { transform: 'scaleY(1)' }], { duration: 900, easing: 'cubic-bezier(.5,0,.9,.6)' });
+  });
+  alvo.animate([0, -5, 5, -3, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320, delay: 900 });
+}
+
 function finais() {
   const e = endings(atuais);
   const W = e.win.flat().length;
@@ -162,7 +221,6 @@ function finais() {
   $('fim').hidden = e.n < 5;
   if (e.n < 5) return;
   const guarda = registro('finais');
-  $('asl').innerHTML = assalto(e.rob);
   $('to-h').textContent = zoaFim(e, W, D);
   $('to-s').textContent = `Como suas partidas acabaram, torre por torre.${e.n < atuais.length ? ` Vale para ${e.n} de ${atuais.length}: as mais antigas não têm esse dado.` : ''}`;
   const T = [
@@ -349,7 +407,7 @@ function ligas(lado = 0) {
       ${[1, 2, 3, 4, 5, 6, 7]
         .map(
           k =>
-            `<button class="lgk${G[k].length ? '' : ' na'}" data-lv="${k}" aria-pressed="${k === l}" aria-label="Liga ${k}${G[k].length ? '' : ', sem partida'}"><img src="arte/l/${k + 3}.webp" alt=""></button>`,
+            `<button class="lgk${G[k].length ? '' : ' na'}" data-lv="${k}" aria-pressed="${k === l}" aria-label="Liga ${k}${G[k].length ? '' : ', sem partida'}"><img src="arte/l/p${k + 3}.webp" alt=""></button>`,
         )
         .join('')}
       <button data-lp="1" aria-label="Próxima liga"${l === 7 ? ' disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
@@ -445,6 +503,7 @@ function resumo() {
   session(streaks(atuais));
   fatos();
   fraquezas();
+  assaltos();
   finais();
   placares();
   evo();
