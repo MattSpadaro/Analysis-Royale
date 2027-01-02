@@ -86,7 +86,7 @@ const torres = (tw, big, tp) => {
         v
           ? html`
             <path d="M${x} ${36 - H}h12v${H}h-12z" fill="var(--off)"/>
-            <path d="M${x} ${36 - H * Math.max(v, 0.05)}h12v${H * Math.max(v, 0.05)}h-12z" data-vida="${v}" fill="${tw[i] < FIO ? '#e8b23a' : 'var(--ink)'}"/>`
+            <path d="M${x} ${36 - H * Math.max(v, 0.05)}h12v${H * Math.max(v, 0.05)}h-12z" data-vida="${Math.max(v, 0.05)}" fill="${tw[i] < FIO ? '#e8b23a' : 'var(--ink)'}"/>`
           : html`
             <path d="M${x + 0.5} ${36 - H + 0.5}h11v${H - 1}h-11z" fill="none" stroke="var(--mut)" stroke-dasharray="2 2"/>`,
       ).join('')}
