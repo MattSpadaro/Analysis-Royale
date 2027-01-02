@@ -1,4 +1,4 @@
-// A aba Decks.
+// Seus decks, dentro de Meu jogo.
 
 function matriz() {
   const D = byDeck(atuais)
@@ -39,7 +39,7 @@ function matriz() {
 
 function decks() {
   const guarda = registro('decks');
-  $('v-decks').innerHTML =
+  $('jp-decks').innerHTML =
     matriz() +
     byDeck(atuais)
       .map(d => {

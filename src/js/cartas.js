@@ -1,4 +1,4 @@
-// A aba Cartas: decks rivais, cartas rivais e as suas.
+// A aba Contra: decks e cartas dos rivais. As suas cartas ficam em Meu jogo.
 
 const cards = () =>
   (memoCartas ??= (() => {
@@ -15,6 +15,7 @@ const openCard = (i, own) => {
   }
   const a = atuais.filter(b => (own ? b.md : b.od).includes(i));
   open({
+    tipo: 'carta',
     title: (own ? 'Jogando com ' : 'Contra ') + nomeCarta(i),
     html() {
       return (
@@ -58,6 +59,7 @@ function openArq(i) {
   const q = t => `<p class="sub" style="margin:0">${t}</p>`;
   const Z = rate(atuais.filter(b => b.arq !== i));
   open({
+    tipo: 'deck rival',
     title: 'Contra ' + n,
     html() {
       return html`
@@ -154,6 +156,36 @@ function torreRival() {
     </div>`;
 }
 
+function suasCartas() {
+  const m = {};
+  for (const b of atuais) for (const i of b.md) (m[i] ??= []).push(b);
+  const L = Object.entries(m)
+    .map(([i, a]) => ({ id: +i, ...balanco(a), v: a.at(-1).me?.[i] }))
+    .sort((a, b) => b.n - a.n);
+  $('jp-cartas').innerHTML = html`
+      <div class="sf">
+        <h2>Suas cartas</h2>
+        <p class="sub">O placar de cada carta que você usou. Ela joga junto com o deck inteiro, então o mérito e a culpa são dos oito.</p>
+        <div class="gr gc">
+          ${L.map(
+            c => html`
+              <button class="cc" data-card="${c.id}" data-own="1" aria-label="${esc(nomeCarta(c.id))}, ver partidas">
+                ${art(c.id, c.v)}
+                <b class="num">${CARDS[c.id]?.[1] ?? '–'}</b>
+                ${seloForma({ [c.id]: c.v }, c.id)}
+                <span class="nc">${esc(nomeCarta(c.id))}</span>
+                <span class="un">${placar(c.w, c.l)}</span>
+              </button>`,
+          ).join('')}
+        </div>
+      </div>`;
+}
+
+function contra() {
+  if (visaoCartas === 'gente') return repetidos();
+  cartas();
+}
+
 function cartas() {
   const q = semAcento($('q').value.trim());
   const hit = i => semAcento(nomeCarta(i) + ' ' + (CARDS[i]?.[0] || '')).includes(q);
@@ -218,34 +250,6 @@ function cartas() {
                   </div>
                 </div>`
               : '')(A.filter(a => a.n < 3)) + torreRival());
-    return;
-  }
-  if (visaoCartas === 'sua') {
-    const m = {};
-    for (const b of atuais) for (const i of b.md) (m[i] ??= []).push(b);
-    const L = Object.entries(m)
-      .map(([i, a]) => ({ id: +i, ...balanco(a), v: a.at(-1).me?.[i] }))
-      .filter(c => hit(c.id))
-      .sort((a, b) => b.n - a.n);
-    $('cd').innerHTML = !L.length
-      ? '<p class="sub" style="padding:24px 0">Você não usou essa carta neste filtro.</p>'
-      : html`
-        <div class="sf">
-          <h2>Suas cartas</h2>
-          <p class="sub">O placar de cada carta que você usou. Ela joga junto com o deck inteiro, então o mérito e a culpa são dos oito.</p>
-          <div class="gr gc">
-            ${L.map(
-              c => html`
-                <button class="cc" data-card="${c.id}" data-own="1" aria-label="${esc(nomeCarta(c.id))}, ver partidas">
-                  ${art(c.id, c.v)}
-                  <b class="num">${CARDS[c.id]?.[1] ?? '–'}</b>
-                  ${seloForma({ [c.id]: c.v }, c.id)}
-                  <span class="nc">${esc(nomeCarta(c.id))}</span>
-                  <span class="un">${placar(c.w, c.l)}</span>
-                </button>`,
-            ).join('')}
-          </div>
-        </div>`;
     return;
   }
   const all = byCard(atuais).filter(c => hit(c.id));

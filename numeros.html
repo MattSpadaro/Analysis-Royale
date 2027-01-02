@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; connect-src 'self' https://uso.analysis-royale.workers.dev; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Números | Analysis Royale</title>
+<link rel="icon" href="icon.png">
+<style>
+:root { color-scheme: dark; --ink: #f4efe4; --mut: #a39c8e; --ln: #2a2722; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #000; color: var(--ink); font: 500 16px/1.45 system-ui, sans-serif; padding: 20px 16px 60px; max-width: 1080px; margin: auto; }
+h1 { font-size: 28px; line-height: 1.1; }
+h2 { font-size: 21px; margin: 44px 0 4px; }
+p, .m { color: var(--mut); font-size: 14px; }
+.bt { display: flex; margin: 18px 0 6px; background: #171512; }
+.bt button { flex: 1; height: 44px; border: 0; background: none; color: var(--mut); font: 600 15px system-ui; }
+.bt [aria-pressed=true] { background: var(--ink); color: #000; }
+.ns { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px 16px; margin-top: 20px; }
+.ns b { display: block; font-size: 34px; line-height: 1.1; font-weight: 800; }
+.cols { display: grid; gap: 0 48px; }
+@media (min-width: 800px) { .cols { grid-template-columns: 1fr 1fr; } }
+.l { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 9px 0; border-top: 1px solid var(--ln); }
+.l span:last-of-type { color: var(--mut); font-size: 14px; white-space: nowrap; align-self: center; }
+.l i { grid-column: 1/-1; height: 6px; background: var(--ink); min-width: 2px; }
+.g { display: flex; align-items: flex-end; gap: 3px; height: 130px; margin-top: 14px; }
+.g div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; text-align: center; font-size: 11px; color: var(--mut); white-space: nowrap; }
+.g i { background: var(--ink); display: block; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<h1>Como o app é usado</h1>
+<p>Só somas. O app não manda nome nem tag, então não dá pra saber quem é quem.</p>
+<div class="bt" id="bt"><button data-d="1">Hoje</button><button data-d="7">7 dias</button><button data-d="30">30 dias</button><button data-d="90">90 dias</button></div>
+<div id="tudo"><p>Carregando</p></div>
+<script src="numeros.js"></script>
+</body>
+</html>

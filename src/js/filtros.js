@@ -29,6 +29,7 @@ const segm = (a, L, v) => html`
 
 $('flt').addEventListener('click', () =>
   open({
+    tipo: 'filtro',
     title: 'Filtrar',
     html: () => {
       const P = byPeriod(byMode(todas, filtroModo), filtroPeriodo);
@@ -82,6 +83,7 @@ $('shc').addEventListener('click', e => {
   else if (c) filtroDeck = c.dataset.deck;
   else if (l) filtroPeriodo = filtroModo = filtroDeck = '';
   else return;
+  uso.soma('filtro:' + (a ? 'período' : b ? 'modo' : c ? 'deck' : 'limpou'));
   limiteLista = 30;
   draw();
   paint($('shc').scrollTop);
@@ -105,13 +107,7 @@ $('qs').addEventListener('click', () => {
 $('qx').addEventListener('click', () => busca(false));
 
 for (const [id, f] of [
-  [
-    'res',
-    b => {
-      filtroResultado = b.dataset.r;
-      limiteLista = 30;
-    },
-  ],
+  ['jg', b => (visaoJogo = b.dataset.j)],
   ['ord', b => (visaoCartas = b.dataset.o)],
   [
     'tm',
@@ -119,9 +115,9 @@ for (const [id, f] of [
       visaoTops = b.dataset.t;
       if (visaoTops === 'meus' && !contasServidor)
         people().then(() => {
-          if (aba() === 'tops' && visaoTops === 'meus') {
+          if (aba() === 'meta' && visaoTops === 'meus') {
             versaoDados++;
-            pinta('tops');
+            pinta('meta');
           }
         });
     },
@@ -131,6 +127,7 @@ for (const [id, f] of [
     const b = e.target.closest('button');
     if (b) {
       marcaBotao($(id), b);
+      uso.soma(`parte:${aba()} ${b.textContent.toLowerCase()}`);
       f(b);
       draw();
     }

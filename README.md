@@ -5,7 +5,8 @@ Análise automática de partidas de Clash Royale: evolução, o que mais pesa na
 - `src/js` e `src/css`: código da página, um arquivo por assunto. `npm ci && python3 scripts/build.py` gera `index.html`.
 - `src/pack.js`: o formato em que as partidas viajam e ficam guardadas, usado pela página e pelo servidor. São cerca de 80 bytes por partida.
 - `server/`: guarda as partidas e busca as novas sozinho, no ritmo de cada jogador.
-- `scripts/collect.py`: partidas dos melhores do mundo e lista de cartas, uma vez por dia, no GitHub Actions. `scripts/balanceamento.py` lê os balanceamentos no site da Supercell.
+- `scripts/collect.py`: partidas dos 200 melhores do mundo e do Brasil, quatro vezes por dia, no GitHub Actions. Cada partida fica inteira em uma release por mês (`tops-AAAA-MM`), as somas por semana ficam em `data/meta.json` e a página baixa só as 3.000 mais novas.
+- `scripts/temporadas.py`: uso de cada carta no top 1.000 ao fim de cada temporada. Fonte: [SQURS](https://blog.squrs.com/clashroyale/), de Alpe. `scripts/balanceamento.py` lê os balanceamentos no site da Supercell.
 - `scripts/copia.py` e `scripts/restaurar.py`: cópia de segurança diária, só do que mudou, e a volta dela.
 - `data/jogadores.json`: profissionais para comparar, `[{"tag": "#ABC", "nome": "Fulano"}]`.
 
@@ -26,6 +27,10 @@ Guarda a chave e atende qualquer tag. Roda no plano gratuito do Cloudflare Worke
 A chave do jogo chega ao servidor pelo workflow `chave.yml`, que copia o segredo `CR_TOKEN` do repositório. O servidor confere a identidade assinada pelo GitHub e guarda a chave cifrada com o segredo `KEK`. Se trocar a chave, rode o workflow de novo.
 
 Depois de instalar, coloque o endereço em `data/config.json` (`{"api": "https://..."}`) e rode `python3 scripts/build.py`. Teste: `cd server && npm i && npm test`.
+
+## Uso do app (`server/src/uso.js`)
+
+Servidor e banco separados dos das partidas, publicados com `npx wrangler deploy -c wrangler-uso.jsonc`. O app manda um pacote por visita: abas, tempo, blocos vistos, toques, envios e erros, com um código sorteado do aparelho. Não manda nome, tag nem IP, e quem quiser desliga em Como funciona. As somas aparecem em `numeros.html`. Com muita gente, o painel lê uma amostra de aparelhos, então o custo não cresce junto.
 
 ## Coleta pelo GitHub
 

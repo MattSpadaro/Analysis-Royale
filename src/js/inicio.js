@@ -31,6 +31,7 @@ function load(docs) {
   const z = todas.filter(b => b.t).at(-1);
   textoUltima = z ? `Última partida ${quandoFoi(z.t)}.` : '';
   draw();
+  uso.abriu(CONTA.tag);
 }
 
 let larguraDesenhada = 0;
@@ -39,17 +40,9 @@ const observaLargura = new ResizeObserver(() =>
   requestAnimationFrame(() => {
     const w = $('main').clientWidth;
     if (w !== larguraDesenhada && carregou && atuais.length) {
-      if ($('v-resumo').hidden) {
-        telaPintada.resumo = 0;
-        return;
-      }
       larguraDesenhada = w;
-      form();
-      sct();
-      evo();
-      troph();
-      relogio();
-      fitName();
+      telaPintada = {};
+      pinta(aba());
     }
   }),
 );
@@ -112,7 +105,7 @@ const getTops = () =>
       partidasTops = d.battles
         .filter(b => Array.isArray(b.md) && Array.isArray(b.od))
         .map(b => ({ ...b, win: b.c > b.oc, deck: chaveDeck(b.md), ac: avgCost(b.od), arq: mainCard(b.od) }));
-      if (!$('v-tops').hidden) draw();
+      if (!$('v-meta').hidden) draw();
     },
     () => {
       pedidoTops = null;
@@ -138,12 +131,13 @@ const hello = m => {
   $('hfl').innerHTML = flag('?');
   $('hi').hidden = false;
   $('main').hidden = true;
+  uso.tela('entrada');
   $('hi').querySelector('[role=alert]').textContent = m || '';
   const list = () => {
-    const L = semRepetir(contasDoAparelho(), contasIndice, contasServidor || []);
-    $('hil').innerHTML = L.length
-      ? '<h2 style="margin-top:28px">Ou escolha uma conta</h2>' + L.map(accRow).join('')
-      : '';
+    const L = semRepetir(contasDoAparelho(), contasIndice, contasServidor || []).filter(a => !ehProfissional(a.tag));
+    $('hil').innerHTML =
+      (L.length ? '<h2 style="margin-top:28px">Ou escolha uma conta</h2>' + L.map(accRow).join('') : '') +
+      linhasProfissionais();
   };
   list();
   people().then(list);
@@ -153,15 +147,15 @@ const hello = m => {
   const Q = new URLSearchParams(location.search);
   const T = cleanTag(Q.get('p') || '') || (Q.has('app') && contasDoAparelho()[0]?.tag) || '';
   const idx = guardadoEDepoisRede('data/indice.json', v => (contasIndice = v));
-  guardadoEDepoisRede('data/jogadores.json', v => {
+  const pros = guardadoEDepoisRede('data/jogadores.json', v => {
     profissionais = v;
-    if (carregou && aba() === 'tops' && visaoTops === 'meus') {
+    if (carregou && aba() === 'meta' && visaoTops === 'meus') {
       versaoDados++;
-      pinta('tops');
+      pinta('meta');
     }
   });
   if (!T) {
-    await idx;
+    await Promise.all([idx, pros]);
     return hello();
   }
   guardadoEDepoisRede('data/patches.json', addPatch);
@@ -186,7 +180,7 @@ const hello = m => {
     if (d.perfil) perfil = d.perfil;
     if (d.furos) furosNaColeta = d.furos;
     part[k] = d;
-    await cards;
+    await Promise.all([cards, pros]);
     if (d.battles.length || carregou) {
       remember();
       show();
@@ -203,7 +197,7 @@ const hello = m => {
   const old = API && (await fichaGuardada(T));
   if (old) await usar(old);
   let err = null;
-  const servidor = API && !(old && recemBaixada.usa(T)) ? fresh().catch(e => (err = e)) : Promise.resolve();
+  const servidor = API && !(old && recemBaixada.usa(T)) ? fresh().catch(e => (uso.soma('falha:servidor ' + (e.s || 'sem conexão')), (err = e))) : Promise.resolve();
   // as antigas esperam a ficha: sozinhas, mostrariam por um instante um placar incompleto
   const site = idx.then(() => {
     if (!contasIndice.some(a => a.tag === T)) return;

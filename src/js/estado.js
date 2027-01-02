@@ -11,6 +11,7 @@ let filtroPeriodo = '';
 let filtroResultado = '';
 let visaoCartas = 'deck';
 let limiteLista = 30;
+let visaoJogo = 'decks';
 let carregou = false;
 
 // carreira do jogador, como o servidor mandou
@@ -23,6 +24,9 @@ let furosNaColeta = 0;
 let rivais = [];
 
 let contasServidor = null;
+
+// os fatores testados neste filtro, usados pelo Resumo e por Meu jogo
+let memoAnalises = null;
 
 // todas as cartas do rival neste filtro, com a mesma comparação justa das desculpas
 let memoCartas = null;

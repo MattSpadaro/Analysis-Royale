@@ -13,23 +13,20 @@ const linhaRival = x => html`
     <span class="num">${x.w}–${x.l}</span>
   </button>`;
 
-function reenc() {
-  $('rv').hidden = !rivais.length;
-  $('rv').innerHTML = rivais.length
-    ? html`
+function repetidos() {
+  $('cd').innerHTML = html`
+    <div class="sf" data-u="repetidos">
       <h2>Figurinha repetida</h2>
-      <p class="sub">Quem você já enfrentou mais de uma vez, em qualquer modo.</p>
-      ${rivais.slice(0, 4).map(linhaRival).join('')}
-      ${rivais.length > 4 ? `<button class="btn" id="rvt">Ver todos (${rivais.length})</button>` : ''}`
-    : '';
+      <p class="sub">
+        ${rivais.length ? 'Quem você já enfrentou mais de uma vez, em qualquer modo.' : 'Ninguém te encontrou duas vezes ainda. Ou estão evitando.'}
+      </p>
+      ${rivais.map(linhaRival).join('')}
+    </div>`;
 }
-
-$('rv').addEventListener('click', e => {
-  if (e.target.id === 'rvt') open({ title: 'Figurinha repetida', html: () => rivais.map(linhaRival).join('') });
-});
 
 const openRival = x =>
   open({
+    tipo: 'rival repetido',
     title: x.o,
     html() {
       return html`

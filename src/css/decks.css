@@ -11,10 +11,6 @@
   font-size: 20px;
 }
 
-#v-decks {
-  padding-top: 24px;
-}
-
 .mz i {
   display: grid;
   place-items: center;
@@ -83,12 +79,12 @@
 }
 
 @media (min-width: 820px) {
-  #v-decks:not([hidden]) {
+  .jp:not([hidden]) {
     display: block;
     columns: 2;
     column-gap: 56px;
   }
-  #v-decks > .sf {
+  .jp > .sf {
     margin-bottom: 56px;
     break-inside: avoid;
   }

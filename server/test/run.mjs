@@ -4,7 +4,7 @@ import http from 'node:http'; import { spawn, execFileSync } from 'node:child_pr
 import { getPlatformProxy } from 'wrangler';
 import { unpack } from '../../src/pack.js'; import { HORA as H, NUNCA, proximaBusca, pressa } from '../src/ritmo.js';
 import { ANTIGO, CHAVE, cliente, contaAntiga, DIA, duelo, falsas, HORA, jogo, jwt, limpo, noApp, noNode, partida, partidas, RELOGIOS, responder, resultado, teste, texto, zerarJogo } from './apoio.mjs';
-import regras from './regras.mjs'; import ataques from './ataques.mjs';
+import regras from './regras.mjs'; import ataques from './ataques.mjs'; import usos from './uso.mjs';
 process.chdir(path.resolve(import.meta.dirname, '..'));
 const A = 'YP9GLURRP', dorme = ms => new Promise(r => setTimeout(r, ms));
 
@@ -21,7 +21,7 @@ await teste('ritmo: quem joga agora é buscado logo, quem parou mais tarde, quem
   assert.equal(busca([20, 21], { aperto: 1 }), 12); assert.equal(busca([200], { aperto: 1 }), 24);
   assert.equal(proximaBusca({ horarios: [], ultima: '', ritmo: 0, agora, vista: agora - 46 * DIA, fixo: 0 }), NUNCA);
 });
-await noNode(async () => { await regras(); await ataques(); });
+await noNode(async () => { await regras(); await ataques(); await usos(); });
 
 // ---- wrangler ----
 zerarJogo(); let chaveErrada = 0;

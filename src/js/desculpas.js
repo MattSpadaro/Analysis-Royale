@@ -146,46 +146,50 @@ const curto = (x, i) => html`
     <span class="num">${porcentoGrande(x.yes.r)}</span>
   </button>`;
 
-function gapsDraw() {
-  analises = analyze(atuais);
-  const P = patterns(analises);
+// os fatores deste filtro: contados uma vez, lidos pelo Resumo e por Meu jogo
+const analisar = () => (analises = memoAnalises ??= analyze(atuais));
+
+const linhaPadrao = (x, bad) => {
   const up = t => t[0].toUpperCase() + t.slice(1);
-  const one = (x, bad) => {
-    const c =
-      x.ehCarta || !x.card
-        ? []
-        : byCard(x.list)
-            .filter(c => x.card(c.id))
-            .sort((a, b) => b.n - a.n)
-            .slice(0, 4);
-    const im = x.ehCarta ? x.id : c[0]?.id;
-    return html`
-      <article class="pt">
-        <button class="pr${im ? '' : ' na'}" data-x="${analises.indexOf(x)}">
-          ${im ? `<span class="cc">${art(im)}</span>` : ''}
-          <span>
-            <b>${esc(zoaPadrao(x, bad))}</b>
-            <span class="m">${up(x.txt)}, ${placar(x.yes.w, x.yes.l)}</span>
-            ${medidor(x)}
-          </span>
-          <span class="num">${porcentoGrande(x.yes.r)}</span>
-        </button>
-        ${
-          c.length > 1
-            ? `<span class="quais">${c
-                .slice(1)
-                .map(c => art(c.id))
-                .join('')}</span>`
-            : ''
-        }
-      </article>`;
-  };
+  const c =
+    x.ehCarta || !x.card
+      ? []
+      : byCard(x.list)
+          .filter(c => x.card(c.id))
+          .sort((a, b) => b.n - a.n)
+          .slice(0, 4);
+  const im = x.ehCarta ? x.id : c[0]?.id;
+  return html`
+    <article class="pt">
+      <button class="pr${im ? '' : ' na'}" data-x="${analises.indexOf(x)}">
+        ${im ? `<span class="cc">${art(im)}</span>` : ''}
+        <span>
+          <b>${esc(zoaPadrao(x, bad))}</b>
+          <span class="m">${up(x.txt)}, ${placar(x.yes.w, x.yes.l)}</span>
+          ${medidor(x)}
+        </span>
+        <span class="num">${porcentoGrande(x.yes.r)}</span>
+      </button>
+      ${
+        c.length > 1
+          ? `<span class="quais">${c
+              .slice(1)
+              .map(c => art(c.id))
+              .join('')}</span>`
+          : ''
+      }
+    </article>`;
+};
+
+// Resumo: só o que mais derruba
+function fraquezas() {
+  const P = patterns(analisar());
   $('dg').hidden = false;
   $('dg').innerHTML =
     html`
       <h2>O que mais te derruba</h2>
       <p class="sub">Os quadradinhos dizem quanta prova existe: palpite, pista, indício forte, confirmado.</p>` +
-    (P.bad.map(x => one(x, 1)).join('') ||
+    (P.bad.slice(0, 3).map(x => linhaPadrao(x, 1)).join('') ||
       html`
         <p class="sub">
           ${
@@ -197,9 +201,15 @@ function gapsDraw() {
                   ? 'Tudo. Você perdeu todas, então a culpa tá bem distribuída.'
                   : 'Nada se destaca. Você perde de forma democrática.'
           }
-        </p>`);
+        </p>`) +
+    '<button class="btn" data-vai="desculpas" data-u="ver todas as desculpas">Ver todas as desculpas testadas</button>';
+}
+
+// Meu jogo: todas, com e sem prova
+function desculpas() {
+  const P = patterns(analisar());
   $('gd').hidden = !P.good.length;
-  $('gd').innerHTML = '<h2>Onde você se cria</h2>' + P.good.map(x => one(x, 0)).join('');
+  $('gd').innerHTML = '<h2>Onde você se cria</h2>' + P.good.map(x => linhaPadrao(x, 0)).join('');
   const peso = x => (x.real ? 10 : 0) + (x.state === 'nada' ? -1 : 0) + x.sure;
   const F = [
     ['rival', 'O deck do outro', ''],
@@ -282,6 +292,7 @@ function julgamento(x) {
   const h = t => `<h3 class="fase">${t}</h3>`;
   const q = t => `<p class="sub" style="margin:0">${t}</p>`;
   open({
+    tipo: 'prova',
     title: x.nome,
     html() {
       return html`

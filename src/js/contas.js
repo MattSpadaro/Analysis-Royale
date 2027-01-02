@@ -18,7 +18,11 @@ const contasDoAparelho = () => {
   }
 };
 
+const ehProfissional = t => profissionais.some(p => p.tag === t);
+
+// abrir o perfil de um profissional não troca a conta que o ícone do app abre
 const remember = () => {
+  if (ehProfissional(CONTA.tag)) return;
   try {
     localStorage.setItem(
       'contas',
@@ -45,6 +49,9 @@ const accRow = a => html`
     </span>
   </button>`;
 
+const linhasProfissionais = () =>
+  profissionais.length ? '<h3 class="fase">Profissionais</h3>' + profissionais.map(accRow).join('') : '';
+
 const people = async () =>
   (contasServidor ??= API
     ? await buscaJson(API + '/contas').then(
@@ -63,6 +70,7 @@ const semRepetir = (...l) => {
 
 $('acc').addEventListener('click', () => {
   open({
+    tipo: 'contas',
     title: 'Contas',
     html: () => {
       const L = semRepetir(
@@ -70,12 +78,13 @@ $('acc').addEventListener('click', () => {
         contasDoAparelho(),
         contasIndice,
         contasServidor || [],
-      );
+      ).filter(a => !ehProfissional(a.tag));
       return (
         (API
           ? '<form class="tf" data-tf style="padding-top:8px"><input name="t" id="actag" aria-label="Tag do jogador" placeholder="Colar outra tag" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required><button>Ver</button><p class="l m" role="alert"></p></form>'
           : '') +
         L.map(accRow).join('') +
+        linhasProfissionais() +
         html`
           <button class="btn" id="shr">Compartilhar o link de ${esc(CONTA.nome)}</button>
           ${
@@ -176,6 +185,7 @@ $('dlg').addEventListener('click', e => {
 
 const como = () =>
   open({
+    tipo: 'como funciona',
     title: 'Como funciona',
     html: () => {
       const T = todas.filter(b => b.t);
@@ -209,6 +219,15 @@ const como = () =>
             <b>O que conta.</b> Geral soma Ranqueada e Troféus. Guerra, amistosas e eventos ficam guardados, mas fora das contas.
           </p>
           ${
+            API_USO
+              ? html`
+                <p>
+                  <b>O app conta o uso.</b> Quais abas abrem, quanto tempo ficam, onde tocam e o que dá erro. Vai com um código sorteado do seu aparelho, sem seu nome, sem sua tag e sem seu endereço de internet.
+                </p>
+                <button class="sec" id="usb" aria-pressed="${uso.ligado()}">${uso.ligado() ? 'Parar de contar o meu uso' : 'Voltar a contar o meu uso'}</button>`
+              : ''
+          }
+          ${
             T.length
               ? html`
                 <p class="m">
@@ -219,3 +238,11 @@ const como = () =>
         </div>`;
     },
   });
+
+$('dlg').addEventListener('click', e => {
+  if (e.target.id !== 'usb') return;
+  uso.liga(!uso.ligado());
+  paint($('shc').scrollTop);
+});
+
+$('cmo').addEventListener('click', como);

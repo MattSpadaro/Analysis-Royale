@@ -192,11 +192,11 @@
   flex: none;
 }
 
-#v-cartas {
+#v-contra {
   gap: 0;
 }
 
-#v-cartas #cd {
+#v-contra #cd {
   margin-top: 28px;
 }
 

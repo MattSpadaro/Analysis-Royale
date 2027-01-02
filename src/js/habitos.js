@@ -17,8 +17,8 @@ function relogio() {
   const guarda = registro('horas');
   const L = atuais.filter(b => b.t);
   const s = $('hrs');
-  const W = s.parentNode.clientWidth;
   $('hr').hidden = L.length < 8;
+  const W = s.parentNode.clientWidth;
   if (L.length < 8 || !W) return;
   const P = posicao(L);
   const d = L.map(b => new Date(b.ts));

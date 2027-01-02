@@ -1,4 +1,4 @@
-// A aba Resumo e o índice que acompanha a rolagem.
+// A aba Resumo. Os finais e os placares aparecem em Meu jogo.
 
 function session(st) {
   const a = lastSession(atuais);
@@ -22,7 +22,8 @@ function session(st) {
     </p>
     <p class="m" style="margin-top:6px">
       Sequência atual: <b class="${st.now > 0 ? 'w' : 'l'}">${Math.abs(st.now)}${st.now > 0 ? 'V' : 'D'}</b>. Recordes: <b class="w">${st.best}V</b> e <b class="l">${st.worst}D</b>.
-    </p>`;
+    </p>
+    <button class="btn" data-hist data-u="historico do resumo" style="margin-top:14px">Ver o histórico</button>`;
 }
 
 // o que já aconteceu vale com qualquer quantidade de partidas
@@ -213,7 +214,6 @@ function visita() {
 }
 
 function resumo() {
-  reenc();
   const r = balanco(atuais);
   const s = streaks(atuais);
   const ls = atuais.slice(-10);
@@ -226,79 +226,10 @@ function resumo() {
   visita();
   session(s);
   fatos();
-  gapsDraw();
-  finais();
-  placares();
-  relogio();
-  parou();
+  fraquezas();
   form();
-  sct();
-  evo();
-  troph();
   palco();
-  indice();
-  segue();
 }
-
-// índice do Resumo: pula para a parte e acompanha a rolagem
-const PARTES = [
-  ['fato', 'Fatos'],
-  ['dg', 'Fraquezas'],
-  ['hr', 'Hábitos'],
-  ['desc', 'Desculpas'],
-  ['fim', 'Desfechos'],
-  ['ls1', 'Fase'],
-  ['lkb', 'Elixir'],
-];
-
-let pulo = 0;
-
-const indice = () => {
-  $('ind').innerHTML = PARTES.filter(([i]) => !$(i).hidden)
-    .map(([i, t], n) => `<button data-ir="${i}" aria-pressed="${!n}">${t}</button>`)
-    .join('');
-};
-
-const segue = () => {
-  if ($('v-resumo').hidden || pulo > Date.now()) return;
-  const B = [...$('ind').children];
-  const fim = innerHeight + scrollY >= document.body.scrollHeight - 4;
-  let b = B[0];
-  for (const x of B) if ($(x.dataset.ir).getBoundingClientRect().top < innerHeight * 0.4) b = x;
-  if (fim) b = B.at(-1);
-  aponta(b);
-};
-
-const aponta = b => {
-  if (!b || b.getAttribute('aria-pressed') === 'true') return;
-  marcaBotao($('ind'), b);
-  $('ind').scrollTo({
-    left: b.offsetLeft - $('ind').offsetLeft - innerWidth / 2 + b.offsetWidth / 2,
-    behavior: calmo.matches ? 'auto' : 'smooth',
-  });
-};
-
-$('ind').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  pulo = Date.now() + 900;
-  aponta(b);
-  $(b.dataset.ir).scrollIntoView({ behavior: calmo.matches ? 'auto' : 'smooth' });
-});
-
-let quadro = 0;
-
-addEventListener(
-  'scroll',
-  () => {
-    if (!quadro)
-      quadro = requestAnimationFrame(() => {
-        quadro = 0;
-        segue();
-      });
-  },
-  { passive: true },
-);
 
 new IntersectionObserver(([e]) => document.body.classList.toggle('nm', !e.isIntersecting), {
   rootMargin: '-56px 0px 0px',

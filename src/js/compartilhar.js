@@ -447,6 +447,7 @@ function mostrar(desenhos) {
   };
   const foto = x => `<img src="${x.u}" alt="${esc(x.n)}">`;
   open({
+    tipo: 'compartilhar',
     title: 'Compartilhar',
     html: () => html`
       <div class="fot" id="fot">
@@ -507,6 +508,7 @@ function mostrar(desenhos) {
 }
 
 const salvar = x => {
+  uso.soma('envio:salvou ' + x.n.toLowerCase());
   const a = document.createElement('a');
   a.href = x.u;
   a.download = slug;
@@ -526,13 +528,16 @@ const mandaImagem = f => {
 const texto = x => x.t + '\n' + link(CONTA.tag);
 
 async function enviar(x) {
+  uso.soma('envio:tentou ' + x.n.toLowerCase());
   if (!mandaImagem(x.f)) return plano(x);
   try {
     await navigator.share({ files: [x.f], text: texto(x) });
+    uso.soma('envio:foi');
   } catch (e) {
-    if (e.name === 'AbortError') return;
+    if (e.name === 'AbortError') return uso.soma('envio:desistiu');
     try {
       await navigator.share({ files: [x.f] });
+      uso.soma('envio:foi');
     } catch (f) {
       if (f.name !== 'AbortError') plano(x, f.name);
     }
@@ -540,6 +545,7 @@ async function enviar(x) {
 }
 
 function plano(x, erro) {
+  uso.soma('envio:' + (erro ? 'recusado ' + erro : 'navegador não deixa'));
   const android = /Android/.test(navigator.userAgent);
   const dentro = /; wv\)|FBAN|FBAV|Instagram|Line\//.test(navigator.userAgent);
   const chrome =
@@ -547,6 +553,7 @@ function plano(x, erro) {
   const u = link(CONTA.tag);
   const copia = !!(navigator.clipboard?.write && window.ClipboardItem);
   open({
+    tipo: 'envio que falhou',
     title: 'Mandar a imagem',
     html: () => html`
       <p class="sub" style="margin:0">

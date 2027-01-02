@@ -1,8 +1,13 @@
 // Troca de aba por toque, por link e deslizando o dedo.
 
-const TELAS = { resumo, partidas, cartas, decks, tops };
+const TELAS = { resumo, contra, jogo, meta };
 const ORDEM = Object.keys(TELAS);
-const aba = () => (TELAS[location.hash.slice(1)] ? location.hash.slice(1) : 'resumo');
+// endereços das abas de antes, para link guardado não cair no lugar errado
+const ANTIGAS = { cartas: 'contra', decks: 'jogo', partidas: 'jogo', tops: 'meta' };
+const aba = () => {
+  const h = location.hash.slice(1);
+  return TELAS[h] ? h : ANTIGAS[h] || 'resumo';
+};
 const calmo = matchMedia('(prefers-reduced-motion:reduce)');
 let versaoDados = 0;
 let telaPintada = {};
@@ -12,6 +17,7 @@ const pinta = h => {
   if (telaPintada[h] !== versaoDados) {
     telaPintada[h] = versaoDados;
     TELAS[h]();
+    uso.olha();
   }
 };
 
@@ -27,8 +33,9 @@ function mostra(h) {
   solta();
   document.body.classList.remove('wait');
   document.body.dataset.v = h;
-  $('qs').hidden = h !== 'cartas';
-  if (h !== 'cartas') busca(false);
+  uso.tela(h);
+  $('qs').hidden = h !== 'contra' || visaoCartas === 'gente';
+  if ($('qs').hidden) busca(false);
   for (const x of ORDEM) $('v-' + x).hidden = x !== h;
   marca(h);
   pinta(h);
@@ -40,6 +47,7 @@ function draw() {
   atuais = byPeriod(P, filtroPeriodo).filter(b => !filtroDeck || b.fam === filtroDeck);
   memoContraCarta = null;
   memoCartas = null;
+  memoAnalises = null;
   scope();
   versaoDados++;
   $('none').hidden = !!atuais.length;
@@ -61,6 +69,7 @@ function vai(h, lado = 0) {
     scrollTo({ top: 0, behavior: calmo.matches ? 'auto' : 'smooth' });
     return;
   }
+  uso.soma(lado ? 'troca:deslizando' : 'troca:tocando');
   rolagemDaAba[a] = scrollY;
   history.pushState(null, '', '#' + h);
   setD(0);

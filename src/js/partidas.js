@@ -1,4 +1,4 @@
-// A aba Partidas e a folha de uma partida.
+// O histórico e a folha de uma partida.
 
 const horaMin = t => {
   const d = new Date(horarioMs(t));
@@ -57,13 +57,14 @@ const linhaPartida = b => html`
 
 const chaveDoDia = b => (b.dk ??= b.t ? new Date(b.ts).toDateString() : '-');
 
-function partidas() {
+// o histórico mora numa folha: pouca gente usa, então fica a dois toques
+function listaPartidas() {
   const a = [...atuais].reverse().filter(b => !filtroResultado || b.win === (filtroResultado === 'w'));
   const x = a.slice(0, limiteLista);
   const D = {};
   let d0;
   for (const b of a) (D[chaveDoDia(b)] ??= []).push(b);
-  $('ls').innerHTML =
+  return (
     x
       .map(b => {
         const d = chaveDoDia(b);
@@ -82,14 +83,33 @@ function partidas() {
       .join('') +
       (a.length > x.length
         ? `<button class="btn" id="more">Mostrar mais antigas (${a.length - x.length})</button>`
-        : '') || '<p class="m" style="padding:16px">Nenhuma partida com esse resultado.</p>';
+        : '') || '<p class="m" style="padding:16px 0">Nenhuma partida com esse resultado.</p>'
+  );
 }
 
-$('ls').addEventListener('click', e => {
-  if (e.target.id === 'more') {
-    limiteLista += 30;
-    partidas();
-  }
+const RESULTADOS = [
+  ['', 'Todas'],
+  ['w', 'Vitórias'],
+  ['l', 'Derrotas'],
+];
+
+const historico = () => {
+  limiteLista = 30;
+  open({
+    tipo: 'historico',
+    title: 'Histórico',
+    html: () => segm('res', RESULTADOS, filtroResultado) + listaPartidas(),
+  });
+};
+
+$('shc').addEventListener('click', e => {
+  const r = e.target.closest('[data-res]');
+  if (r) {
+    filtroResultado = r.dataset.res;
+    limiteLista = 30;
+  } else if (e.target.id === 'more') limiteLista += 30;
+  else return;
+  paint(r ? 0 : $('shc').scrollTop);
 });
 
 const panel = (t, ids, own, e) => html`
@@ -114,6 +134,7 @@ function detail(b) {
       }
     </div>`;
   open({
+    tipo: 'partida',
     title: (b.win ? 'Vitória' : 'Derrota') + (b.t ? ', ' + quandoFoi(b.t) : ''),
     html: () => html`
       <div class="face">
@@ -177,7 +198,8 @@ document.addEventListener('click', e => {
   const c = e.target.closest('[data-card]');
   const m = e.target.closest('[data-m]');
   const l = e.target.closest('[data-l]');
-  if (e.target.closest('[data-arq]')) openArq(+e.target.closest('[data-arq]').dataset.arq);
+  if (e.target.closest('[data-hist]')) historico();
+  else if (e.target.closest('[data-arq]')) openArq(+e.target.closest('[data-arq]').dataset.arq);
   else if (c) openCard(+c.dataset.card, c.dataset.own);
   else if (m) detail(todas[+m.dataset.m]);
   else if (e.target.closest('[data-x]')) julgamento(analises[+e.target.closest('[data-x]').dataset.x]);

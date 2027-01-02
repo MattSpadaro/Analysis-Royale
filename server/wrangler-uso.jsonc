@@ -1,0 +1,9 @@
+{
+  "name": "uso",
+  "main": "src/uso.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "ratelimits": [{ "name": "LIMITE", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }],
+  "d1_databases": [{ "binding": "USO", "database_name": "analysis-uso", "database_id": "921cd043-c53d-4015-93a2-8c73236c05d3" }]
+}

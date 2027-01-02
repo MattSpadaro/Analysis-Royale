@@ -29,7 +29,7 @@ with sync_playwright() as p:
     b = p.webkit.launch_persistent_context(tempfile.mkdtemp(), **op) if os.environ.get("NAVEGADOR") == "webkit" else p.chromium.launch(args=["--no-proxy-server"]).new_context(**op)
     g = b.new_page()
     err = []; g.on("pageerror", lambda e: err.append(str(e))); g.route("**fonts.g*/**", lambda r: r.abort()); g.route(API + "/**", api)
-    g.goto(U); g.wait_for_selector("#hi:visible"); assert not g.is_visible("nav"); g.wait_for_selector("#hil .op"); assert g.locator("#hil .op").count() == 2
+    g.goto(U); g.wait_for_selector("#hi:visible"); assert not g.is_visible("nav"); g.wait_for_selector("#hil .op"); assert g.locator("#hil .op").count() == 2 + len(json.loads((ROOT / "data/jogadores.json").read_text("utf8")))
     if OUT: g.screenshot(path=str(OUT / "hi.png"))
     A = "#hi [role=alert]"; go = lambda t: (g.fill("#hitag", t), g.click("#hi form button"), g.wait_for_timeout(300))
     go("#abc123"); assert "não parece certa" in g.inner_text(A)
@@ -38,9 +38,10 @@ with sync_playwright() as p:
     pedidos.clear(); go(" #2pp "); g.wait_for_selector("#main:visible"); g.wait_for_timeout(300); assert pedidos == ["2PP"], ("colar a tag baixa uma vez só", pedidos); assert g.inner_text("#who") == "Amigo <b>x</b>" and "p=2PP" in g.url; print("amigo", g.inner_text("#wr"), g.inner_text("#rc"))
     # um botão do Resumo abre a lista dele mesmo depois de a aba Decks criar as suas
     g.click("#fato [data-l] >> nth=0"); antes = titulo(g); assert antes.startswith("Contra"), antes
-    for h in ("decks", "resumo"): g.evaluate(f"location.hash='{h}'"); g.wait_for_timeout(100)
+    for h in ("jogo", "resumo"): g.evaluate(f"location.hash='{h}'"); g.wait_for_timeout(100)
     g.click("#fato [data-l] >> nth=0"); assert titulo(g) == antes
     # as barras do gráfico de horas funcionam pelo teclado
+    g.click('nav a[href="#jogo"]'); g.click('#jg [data-j=horas]'); g.wait_for_timeout(200)
     for tecla in ("Enter", " "):
         barra = g.locator("#hrs [role=button]").first; rotulo = barra.get_attribute("aria-label"); barra.focus(); g.keyboard.press(tecla); assert rotulo.startswith(titulo(g)), rotulo
     g.goto(U); g.wait_for_selector("#hi:visible"); g.wait_for_selector("#hil .op"); assert g.inner_text("#hil .op >> nth=0").startswith("Amigo"), "a última conta vem primeiro"; g.click("#hil .op >> nth=0"); g.wait_for_selector("#main:visible")

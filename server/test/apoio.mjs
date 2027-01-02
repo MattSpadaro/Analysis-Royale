@@ -89,6 +89,14 @@ export async function servidor(vars = {}) {
   return { ...c, env, sql: (q, ...a) => env.DB.db.prepare(q).all(...a), relogio: i => S.scheduled({ cron: RELOGIOS[i] }, env), relogios: () => Promise.all(RELOGIOS.map(cron => S.scheduled({ cron }, env))) };
 }
 
+// o servidor do uso, com o banco dele
+export async function servidorDeUso() {
+  const dir = path.join(pasta, String(copias++)); fs.mkdirSync(dir); fs.writeFileSync(dir + '/uso.mjs', fs.readFileSync(RAIZ + '/server/src/uso.js'));
+  const { default: S } = await import(pathToFileURL(dir + '/uso.mjs')); relogio.agora = INICIO + 30 * DIA;
+  const env = { USO: vigiado(d1()) }, pedir = (p, o) => S.fetch(new Request('http://x' + p, o), env);
+  return { env, pedir, get: async p => { const r = await pedir(p); return [r.status, r.status === 200 ? await r.json() : null]; } };
+}
+
 // ---- tabelas do formato antigo ----
 export const ANTIGO = ['CREATE TABLE accounts(tag TEXT PRIMARY KEY, nome TEXT, created INT, seen INT, checked INT, prox INT, furos INT, fixo INT DEFAULT 0)', 'CREATE TABLE battles(tag TEXT, t TEXT, o TEXT, n INT, j TEXT, PRIMARY KEY(tag, t, o, n)) WITHOUT ROWID', 'CREATE TABLE careers(tag TEXT PRIMARY KEY, at INT, formato INT, j TEXT)'];
 export const contaAntiga = (tag, L, fixo = 0) => [['INSERT INTO accounts VALUES(?,?,?,?,?,0,2,?)', tag, 'antigo ' + tag, 1, INICIO + 10 * DIA, INICIO + 10 * DIA, fixo], ['INSERT INTO careers VALUES(?,?,?,?)', tag, INICIO, 4, '{"v":9}'], ...L.map(b => ['INSERT INTO battles VALUES(?,?,?,?,?)', tag, b.t, b.o, b.n || 0, JSON.stringify(b)])];

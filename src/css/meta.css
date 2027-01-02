@@ -1,0 +1,82 @@
+/* A aba Meta: uso por temporada e o cardápio dos tops contra o seu. */
+
+#mt {
+  display: grid;
+  gap: 56px;
+  margin-top: 28px;
+}
+
+#mt[hidden] {
+  display: none;
+}
+
+#mt > .sf {
+  padding-top: 0;
+}
+
+button.bar2 {
+  width: 100%;
+  text-align: start;
+}
+
+.tmp {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 22px;
+  max-width: 140px;
+  margin-top: 6px;
+}
+
+.tmp > span {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  text-align: center;
+}
+
+.tmp i {
+  background: #6d675c;
+}
+
+.tmp > span:last-child i {
+  background: var(--ink);
+}
+
+.tmp.gde {
+  max-width: none;
+  gap: 6px;
+  height: auto;
+  margin: 12px 0 0;
+}
+
+.tmp.gde > span {
+  display: grid;
+  grid-template: 20px 110px 20px / 100%;
+  height: auto;
+}
+
+.tmp.gde i {
+  align-self: end;
+}
+
+.tmp.gde b {
+  font-size: 14px;
+  align-self: end;
+}
+
+.tmp.gde em {
+  font: 500 13px/20px Archivo, sans-serif;
+  color: var(--mut);
+}
+
+@media (min-width: 820px) {
+  #mt {
+    grid-column: 1/-1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -206,10 +206,6 @@
   background: #6d675c;
 }
 
-#v-partidas {
-  gap: 0;
-}
-
 .sum .num {
   font-size: 48px;
 }
@@ -255,8 +251,6 @@
   align-items: baseline;
   border-bottom: 3px solid var(--ink);
   padding: 32px 0 8px;
-  background: var(--bg);
-  margin-inline: -1px;
 }
 
 .dy h3 {

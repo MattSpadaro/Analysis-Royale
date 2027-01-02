@@ -52,6 +52,7 @@ function paint(top = 0) {
 }
 
 function open(s) {
+  uso.soma('folha:' + (s.tipo || 'outra'));
   if (stack.length) stack.at(-1).y = $('shc').scrollTop;
   stack.push(s);
   try {
@@ -207,6 +208,7 @@ const rows = (a, s) => {
 
 const openList = (title, a) =>
   open({
+    tipo: 'lista de partidas',
     title,
     html() {
       return sum(a) + rows(a, this);

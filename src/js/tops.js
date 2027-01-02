@@ -1,7 +1,7 @@
-// A aba Tops: você contra os melhores ou contra um jogador escolhido.
+// Dentro da aba Meta: você contra os melhores ou contra um jogador escolhido.
 
 let partidasTops = null;
-let visaoTops = 'deck';
+let visaoTops = 'alta';
 let topsJaTrocou = 0;
 
 // quem dá para escolher: profissionais, quem usa o app e quem você colar
@@ -37,7 +37,7 @@ function escolha() {
     a => a.tag !== CONTA.tag && !profissionais.some(p => p.tag === a.tag),
   );
   return (
-    g('Profissionais', profissionais) +
+    g('Profissionais', profissionais.filter(p => p.tag !== CONTA.tag)) +
     g('Amigos e quem usa o app', am) +
     html`
       <form class="tf" id="jf" style="margin-top:20px">
@@ -49,6 +49,7 @@ function escolha() {
 }
 
 async function jogador(tag) {
+  uso.soma(profissionais.some(p => p.tag === tag) ? 'comparou:profissional' : 'comparou:outra pessoa');
   $('je') && ($('je').textContent = 'Buscando as partidas.');
   try {
     const antes = await fichaGuardada(tag);
@@ -71,8 +72,8 @@ async function jogador(tag) {
       } catch {}
     }
     versaoDados++;
-    if (aba() === 'tops') {
-      pinta('tops');
+    if (aba() === 'meta') {
+      pinta('meta');
       $('t1').scrollIntoView({ behavior: calmo.matches ? 'auto' : 'smooth', block: 'start' });
     }
   } catch (e) {
@@ -83,6 +84,11 @@ async function jogador(tag) {
 $('t0').addEventListener('click', e => {
   const b = e.target.closest('[data-jg]');
   if (b) jogador(b.dataset.jg);
+});
+
+$('t1').addEventListener('click', e => {
+  const b = e.target.closest('[data-perfil]');
+  if (b) location.href = link(b.dataset.perfil);
 });
 
 $('t0').addEventListener('submit', e => {
@@ -125,6 +131,7 @@ function versus() {
     <p style="text-align:center;font-weight:600;font-size:17px">${esc(
       zoaVersus(x, y, jogadorEscolhido.nome, CONTA.tag + jogadorEscolhido.tag),
     )}</p>
+    <button class="shr" data-perfil="${esc(jogadorEscolhido.tag)}" data-u="abrir perfil">Abrir o perfil de ${esc(jogadorEscolhido.nome)}</button>
     <h3 class="fase">Na carreira</h3>
     <div class="du">
       <span class="m">Você</span>
@@ -176,7 +183,9 @@ function calma(A) {
     <p class="sub">
       O jogo te coloca contra gente do seu nível. Eles só pegam gente do nível deles${
         perfil?.lga
-          ? `: você joga na liga ${perfil.lga}, eles na 7, disputando o topo do ranking`
+          ? perfil.lga >= 7
+            ? ': vocês estão na mesma liga, a 7, mas eles disputam o topo do ranking'
+            : `: você joga na liga ${perfil.lga}, eles na 7, disputando o topo do ranking`
           : ', disputando o topo do ranking'
       }. Aproveitamento mede se você está subindo, não quem joga mais.
     </p>

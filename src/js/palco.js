@@ -102,6 +102,7 @@ $('cena').addEventListener('click', () => {
     [c.cds > 0 && c.cd + 'º de ' + c.cn, 'em doações no clã esta semana'],
   ].filter(x => x[0]);
   open({
+    tipo: 'carreira',
     title: CONTA.nome,
     html: () => html`
       <div style="width:150px;margin:0 auto">${flag(CONTA.tag, c.esc, c.anos)}</div>

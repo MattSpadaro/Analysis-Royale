@@ -398,13 +398,6 @@
     margin-bottom: 56px;
     break-inside: avoid;
   }
-  #v-resumo > #desc {
-    break-inside: auto;
-  }
-  #desc .dc,
-  #desc .lnk {
-    break-inside: avoid;
-  }
   #v-resumo > #stage,
   #v-resumo > .hero {
     column-span: all;
