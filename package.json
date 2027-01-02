@@ -1,6 +1,6 @@
 {
   "name": "analysis-royale",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "private": true,
   "description": "Só para montar a página: npm ci && python3 scripts/build.py",
   "devDependencies": {
