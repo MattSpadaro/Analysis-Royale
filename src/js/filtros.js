@@ -10,6 +10,7 @@ const MODOS = [
   ['', 'Geral'],
   ['Ranqueada', 'Ranqueada'],
   ['Troféus', 'Troféus'],
+  ['Outros', 'Outros'],
 ];
 
 function scope() {
@@ -22,6 +23,11 @@ function scope() {
   $('upd').textContent = f.length ? f.join(', ').replace(/^./, c => c.toUpperCase()) : 'Todas as partidas';
   $('fdot').hidden = !f.length;
 }
+
+const trocaModo = m => {
+  filtroModo = m;
+  if (m && m !== 'Ranqueada') filtroLiga = 0; // liga só existe na ranqueada
+};
 
 const segm = (a, L, v) => html`
   <div class="sw">
@@ -80,7 +86,7 @@ $('shc').addEventListener('click', e => {
     return;
   }
   if (a) filtroPeriodo = a.dataset.per;
-  else if (b) filtroModo = b.dataset.fm;
+  else if (b) trocaModo(b.dataset.fm);
   else if (c) filtroDeck = c.dataset.deck;
   else if (l) {
     filtroPeriodo = filtroModo = filtroDeck = '';

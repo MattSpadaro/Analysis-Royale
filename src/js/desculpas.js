@@ -1,17 +1,15 @@
 // Os fatores testados: selo, frase, quadradinhos, régua e a folha que explica cada um.
 
-const chip = x =>
-  x.real
-    ? x.diff > 0
-      ? ['bom', 'Aqui você se cria']
-      : ['ruim', 'Desculpa aceita']
-    : x.state === 'nada'
-      ? ['nada', 'Desculpa furada']
-      : x.sure >= 0.88
-        ? ['forte', x.diff > 0 ? 'Deve te ajudar' : 'Deve te atrapalhar']
-        : x.sure >= 0.7
-          ? ['', x.diff > 0 ? 'Talvez ajude' : 'Talvez atrapalhe']
-          : ['', x.conf >= 1 ? 'Não dá pra saber' : 'Cedo pra dizer'];
+// o veredito de hoje em poucas palavras; nunca fica em cima do muro
+const VEREDITO = {
+  nada: ['', 'Não muda nada', 'Não muda nada', 'Não te afeta'],
+  contra: ['', 'Pende contra você', 'Te atrapalha', 'Te atrapalha, confirmado'],
+  favor: ['', 'Pende a seu favor', 'Te ajuda', 'Te ajuda, confirmado'],
+};
+const sentenca = x => {
+  const v = leitura(x);
+  return VEREDITO[v.lado][v.forca];
+};
 
 const NIVEL = ['Palpite', 'Pista', 'Indício forte', 'Confirmado'];
 
@@ -24,12 +22,13 @@ const medidor = (x, t) => {
     </span>`;
 };
 
-const palpite = x =>
-  x.real || x.state === 'nada'
-    ? zoaFator(x)
-    : x.sure < 0.7
-      ? 'Por enquanto a diferença ainda pode ser só sorte.'
-      : `Chance de isso ser verdade, e não sorte: ${Math.min(9, Math.round(x.sure * 10))} em 10.`;
+const palpite = x => {
+  if (x.real || x.state === 'nada') return zoaFator(x);
+  const d = Math.round(Math.abs(x.diff) * 100);
+  return leitura(x).lado === 'nada'
+    ? `Comparando só partida parecida, a diferença é de ${plural(d, 'ponto', 'pontos')}. Procura outro culpado.`
+    : `Comparando só partida parecida, você ganha ${plural(d, 'ponto', 'pontos')} a ${x.diff < 0 ? 'menos' : 'mais'}. Chance de não ser sorte: ${Math.max(5, Math.min(9, Math.round(x.sure * 10)))} em 10.`;
+};
 
 // a frase que resume o gráfico sem precisar de legenda
 const frase = (x, eu = 'você ganha') =>
@@ -73,7 +72,7 @@ function regua(x) {
           <text class="n" x="${X(r.r)}" y="${y - 13}" text-anchor="${r.r > 0.9 ? 'end' : r.r < 0.1 ? 'start' : 'middle'}">${porcento(r.r)}</text>`;
       }).join('')}
       <text x="${mid((lo + hi) / 2)}" y="206" text-anchor="middle">${
-        hi > lo ? 'as duas faixas se encostam aqui' : 'as faixas não se encostam'
+        hi > lo ? (leitura(x).lado === 'nada' ? 'as duas caem no mesmo lugar' : 'aqui elas ainda se encostam') : 'as faixas não se encostam'
       }</text>
     </svg>`;
 }
@@ -95,37 +94,25 @@ const trilha = x => {
       </span>
     </span>`;
   return html`
-    <span class="tri" role="img" aria-label="Você tem ${n} partidas. Confiança boa com ${g}, veredito com ${f}.">
+    <span class="tri" role="img" aria-label="Você tem ${n} partidas. Confiança boa com ${g}, certeza com ${f}.">
       <i style="width:${P(n)}%"></i>
       ${fl(g, 'confiança boa', ok)}
-      ${fl(f, 'veredito', n >= f)}
+      ${fl(f, 'certeza', n >= f)}
     </span>
     <span class="m" style="display:block">
       ${
         n >= f
           ? x.real || x.state === 'nada'
             ? `${n} partidas. Julgado.`
-            : `${n} partidas, e o júri ainda não se decidiu.`
+            : `${n} partidas. Este é o veredito de hoje. Se as próximas mudarem a conta, ele muda junto.`
           : ok
-            ? `Você tem ${n}: a confiança já é boa. Faltam ${f - n} pro veredito.`
+            ? `Você tem ${n}: a confiança já é boa. ${f - n === 1 ? 'Falta 1' : 'Faltam ' + (f - n)} pra certeza.`
             : `Você tem ${n}. Mais ${g - n} e a confiança já fica boa.`
       }
     </span>`;
 };
 
 let analises = [];
-
-// versão curta, para os que não têm sinal forte
-const curto = (x, i) => html`
-  <button class="lnk" data-x="${i}">
-    <span>
-      ${x.nome}
-      <br>
-      <span class="m">Sem isso, ${porcento(x.no.r)}. ${plural(x.yes.n, 'partida', 'partidas')}.</span>
-      ${medidor(x, chip(x)[1])}
-    </span>
-    <span class="num">${porcentoGrande(x.yes.r)}</span>
-  </button>`;
 
 // os fatores deste filtro: contados uma vez, lidos pelo Resumo e pelas Desculpas
 const analisar = () => (analises = memoAnalises ??= analyze(atuais));
@@ -173,11 +160,12 @@ function julgamento(x) {
   const q = t => `<p class="sub" style="margin:0">${t}</p>`;
   open({
     tipo: 'prova',
-    title: x.nome,
+    title: nomeDoCaso(x),
     html() {
       return html`
         ${x.ehCarta ? `<div style="width:84px;margin:0 auto 14px">${art(x.id)}</div>` : ''}
-        <p style="font-size:19px;line-height:1.35;font-weight:600">${esc(palpite(x))}</p>
+        <h1 class="snt ${leitura(x).lado}">${sentenca(x)}</h1>
+        <p style="font-size:17px;line-height:1.4;margin-top:8px">${esc(palpite(x))}</p>
         ${h('Suas partidas, uma por uma')}
         ${q(frase(x))}
         ${quais(x)}
@@ -201,7 +189,9 @@ function julgamento(x) {
               : range(x.yes.w, x.yes.n)[0] > range(x.no.w, x.no.n)[1] ||
                   range(x.no.w, x.no.n)[0] > range(x.yes.w, x.yes.n)[1]
                 ? 'As faixas nem se encostam, sinal bom de que é real. Só falta partida pra cravar.'
-                : 'Enquanto as faixas se encostam, os dois grupos ainda podem ser iguais.',
+                : leitura(x).lado === 'nada'
+                  ? 'As duas faixas caem quase no mesmo lugar. Por isso o veredito é que não muda nada.'
+                  : 'As faixas ainda se encostam, então o veredito de hoje pode virar.',
         )}
         ${trilha(x)}
         ${x.fase === 'voce' ? '' : h('E os tops do mundo?') + `<div id="${id}">${q('Buscando.')}</div>`}

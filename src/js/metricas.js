@@ -361,7 +361,10 @@ function company(a, main, min) {
 }
 
 // Geral = ranqueada + troféus (e partidas antigas sem modo conhecido)
-const byMode = (a, m) => a.filter(b => (m ? b.m === m : !b.m || b.m === 'Ranqueada' || b.m === 'Troféus'));
+// 'Outros' junta evento, amistosa, duelo e guerra: aparece se pedir, mas nunca entra na conta geral
+const MODO_PRINCIPAL = m => !m || m === 'Ranqueada' || m === 'Troféus';
+
+const byMode = (a, m) => a.filter(b => (m === 'Outros' ? !MODO_PRINCIPAL(b.m) : m ? b.m === m : !b.m || b.m === 'Ranqueada' || b.m === 'Troféus'));
 
 const byPeriod = (a, p, now = Date.now()) =>
   p === 's' ? lastSession(a) : p === 't' ? a.filter(b => b.ts >= seasonStart(now)) : a;
@@ -562,6 +565,14 @@ function patterns(L, min = 5) {
   return { bad: pick(-1, 3), good: pick(1, 2) };
 }
 
+// O que os números dizem hoje, sem esperar certeza: 'nada' não muda, 'contra' e 'favor' com força 1 (pende) ou 2 (pesa).
+function leitura(x) {
+  const lado = x.diff < 0 ? 'contra' : 'favor';
+  if (x.real) return { lado, forca: 3 };
+  if (x.state === 'nada' || Math.abs(x.diff) < 0.05) return { lado: 'nada', forca: x.state === 'nada' ? 3 : 1 };
+  return { lado, forca: x.sure >= 0.7 ? 2 : 1 };
+}
+
 // Torres de um lado, cada uma de 0 a 1: [Rei, princesa, princesa]. Torre no nível 15 tem menos vida que no 16.
 const KING = [7728, 7032];
 
@@ -611,6 +622,11 @@ const robbed = b => {
   return !b.win && a != null && z != null && a - z >= 1500 ? [a, z] : null;
 };
 
+// Quase: perdeu por uma coroa e ele ficou com torre de princesa por um fio, ou você tirou bem mais vida e perdeu igual.
+const sobrou = b => (b.otw ? b.otw.slice(1).filter(x => x > 0) : []);
+const quase = b =>
+  !b.win && b.tw && b.otw && b.oc - b.c === 1 && sobrou(b).length > 0 && (Math.min(...sobrou(b)) < FIO || !!robbed(b));
+
 function endings(a) {
   const f = w => {
     const g = [[], [], []];
@@ -622,7 +638,7 @@ function endings(a) {
     loss: f(false),
     n: a.filter(b => b.tw).length,
     tie: a.filter(tiebreak),
-    rob: a.filter(robbed),
+    rob: a.filter(quase),
   };
 }
 

@@ -366,6 +366,32 @@ async function drawCaso(x, lado) {
   return c;
 }
 
+// as três torres de um lado, com a vida que sobrou em cada uma
+function torresNaImagem(k, tw, tp, x0, y0, nome) {
+  const t = towers(tw, tp);
+  const H = [190, 140, 140];
+  const X = { 1: 0, 0: 155, 2: 310 };
+  for (const i of [1, 0, 2]) {
+    const x = x0 + X[i];
+    const y = y0 + 190;
+    k.fillStyle = cvar('--off');
+    k.strokeStyle = cvar('--mut');
+    if (t[i]) {
+      k.fillRect(x, y - H[i], 130, H[i]);
+      const h = H[i] * Math.max(t[i], 0.05);
+      k.fillStyle = tw[i] < FIO ? '#e8b23a' : cvar('--ink');
+      k.fillRect(x, y - h, 130, h);
+    } else {
+      k.setLineDash([10, 8]);
+      k.lineWidth = 3;
+      k.strokeRect(x + 2, y - H[i] + 2, 126, H[i] - 4);
+      k.setLineDash([]);
+    }
+    text(k, t[i] ? milhar(tw[i]) : 'caiu', x + 65, y + 38, 32, { align: 'center', color: tw[i] && tw[i] < FIO ? '#e8b23a' : cvar('--ink') });
+  }
+  text(k, nome, x0, y0 + 272, 28, textoApagado());
+}
+
 async function drawAssalto(L) {
   const [c, k] = board(0.41);
   const im = await imagem('arte/p/bandit.webp');
@@ -373,10 +399,11 @@ async function drawAssalto(L) {
     const q = Math.min(860 / im.width, 600 / im.height);
     k.drawImage(im, (LARGURA - im.width * q) / 2, 40 + (600 - im.height * q) / 2, im.width * q, im.height * q);
   }
-  const soma = L.map(robbed).reduce((t, [fez, levou]) => t + fez - levou, 0);
-  cartaz(k, L.length === 1 ? 'Bati mais e saí sem nada.' : `Fui assaltado ${L.length} vezes. Bati mais em todas.`, 58, 670, LARGURA - 116, 290, { max: 124, base: 1 });
-  text(k, '+' + milhar(soma), 56, 1120, 130, { w: 900 });
-  text(k, 'de vida tirada a mais que os ladrões. E perdi todas.', 60, 1172, 34, { ...textoApagado(), max: LARGURA - 120 });
+  const b = L[0];
+  cartaz(k, frasedoQuase(b), 58, 650, LARGURA - 116, 250, { max: 104, base: 1 });
+  torresNaImagem(k, b.otw, b.otp, 60, 880, 'torres dele');
+  torresNaImagem(k, b.tw, b.tp, LARGURA / 2 + 30, 880, 'as minhas');
+  text(k, `E eu perdi de ${+b.oc} a ${+b.c}.`, 60, 1216, 34, textoApagado());
   text(k, 'de ' + CONTA.nome, LARGURA - 60, ALTURA - 128, 30, { ...textoApagado(), align: 'right', max: 500 });
   foot(k);
   return c;

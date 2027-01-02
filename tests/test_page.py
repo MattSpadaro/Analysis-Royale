@@ -64,6 +64,10 @@ with sync_playwright() as p:
         # rótulo do gráfico dentro do desenho, e botão de período sem letra para fora
         assert g.evaluate("(() => { const s = document.querySelector('#form'), b = s.getBoundingClientRect(); return [...s.querySelectorAll('text')].every(t => t.getBoundingClientRect().bottom <= b.bottom + 1) })()"), "rótulo do gráfico cortado"
         assert g.evaluate("[...document.querySelectorAll('.sw button')].every(b => b.scrollWidth <= b.clientWidth + 1)"), "texto maior que o botão"
+        # modos: quatro, com a taxa de cada um; o toque muda o app inteiro
+        assert g.locator("#mds button").count() == 4
+        if g.locator("#mds [data-md='Ranqueada']:enabled").count():
+            g.click("#mds [data-md='Ranqueada']"); assert "anqueada" in g.inner_text("#upd"); g.click("#mds [data-md='']"); assert "anqueada" not in g.inner_text("#upd")
         # trocar de parte com a tela lá embaixo volta ao começo, não ao fim
         g.click('nav a[href="#desculpas"]'); g.wait_for_timeout(300); g.evaluate("scrollTo(0, 1e5)"); g.click("#dt [data-d=favor]"); assert g.evaluate("scrollY") == 0; g.click("#dt [data-d=contra]"); g.click('nav a[href="#resumo"]'); g.wait_for_timeout(300)
         quebradas = g.evaluate("[...document.images].filter(i => i.complete && !i.naturalWidth && i.src.includes('/arte/')).map(i => i.src)"); assert not quebradas, quebradas

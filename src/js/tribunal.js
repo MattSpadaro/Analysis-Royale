@@ -18,8 +18,8 @@ const FIGURA_DO_CASO = {
   construcao: 'goblin_cage',
   nivel: 'mega_knight',
   espelho: 'mirror',
-  torre: 'princess',
-  tilt: 'mini_pekka',
+  torre: 'dagger_duchess',
+  tilt: 'rei_bravo',
   trocou: 'mother_witch',
   pressa: 'lumberjack',
   maratona: 'giant_skeleton',
@@ -124,6 +124,7 @@ const suspeita = x => html`
     <span>
       <b>${esc(nomeDoCaso(x))}</b>
       <span class="m">${placar(x.yes.w, x.yes.l)}, ${porcento(x.yes.r)}. No resto, ${porcento(x.no.r)}.</span>
+      <span class="snt ${leitura(x).lado}">${sentenca(x)}</span>
     </span>
   </button>`;
 
@@ -138,11 +139,17 @@ function larry(lado) {
       <summary>
         <img class="lar" src="arte/p/larry.webp" alt="" loading="lazy">
         <span>
-          <b>${plural(L.length, 'suspeita sem prova ainda', 'suspeitas sem prova ainda')}</b>
-          <span class="m">O Larry tá investigando. Toque pra ver a pasta dele.</span>
+          <b>${plural(L.length, 'suspeita menor', 'suspeitas menores')}</b>
+          <span class="m">O Larry tá investigando, e já deu um veredito pra cada uma.</span>
         </span>
       </summary>
-      ${L.map(suspeita).join('')}
+      ${[
+        [lado === 'contra' ? 'Pendem contra você' : 'Pendem a seu favor', L.filter(x => leitura(x).lado !== 'nada')],
+        ['Já pode tirar da lista', L.filter(x => leitura(x).lado === 'nada')],
+      ]
+        .filter(g => g[1].length)
+        .map(([t, G]) => `<h3>${t}</h3>${G.map(suspeita).join('')}`)
+        .join('')}
     </details>`;
 }
 

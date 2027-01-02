@@ -83,21 +83,45 @@ function fatos() {
     </div>`;
 }
 
-// ---- o assalto: você bateu mais e perdeu. É o que mais dói, então vem primeiro e maior ----
+// ---- o quase: ninguém lembra do rival nem do deck, lembra da torre que ficou de pé com um sopro de vida ----
+const menor = b => Math.min(...sobrou(b));
+const porDor = L =>
+  // duas torres quase no chão doem mais que uma
+  [...L].sort((a, b) => dorDe(b) - dorDe(a));
+const dorDe = b => {
+  const t = towers(b.otw, b.otp).slice(1).filter(x => x > 0);
+  return (1 - Math.min(...t)) * 2 + (t.length > 1 ? (1 - Math.max(...t)) * 1.5 : 0.6) + (robbed(b) ? 0.3 : 0);
+};
+
+// as torres como elas ficaram: as dele em cima, as suas embaixo
+const cena = b => html`
+  <span class="cna">
+    <span><span class="cnt">${torres(b.otw, 1, b.otp)}</span><em>Torres dele</em></span>
+    <span><span class="cnt">${torres(b.tw, 1, b.tp)}</span><em>As suas</em></span>
+  </span>`;
+
+const frasedoQuase = b => {
+  const [x, y] = [...sobrou(b)].sort((a, b) => a - b);
+  const rb = robbed(b);
+  return y && y < FIO
+    ? `As duas quase no chão: ${milhar(x)} de um lado, ${milhar(y)} do outro. Não caiu nenhuma.`
+    : x < 200
+      ? `${milhar(x)} de vida. Um espirro derrubava.`
+      : x < FIO
+        ? sorteia([`Sobrou ${milhar(x)} na torre dele. Você ainda pensa nisso.`, `${milhar(x)} de vida entre você e outro final.`, `Faltou ${milhar(x)}. Só isso.`], b.ts)
+        : `Você tirou ${milhar(rb[0])} e ele ${milhar(rb[1])}. Adivinha quem levou.`;
+};
+
 function assalto(L) {
   if (!L.length) return '';
   const guarda = registro('assalto');
-  const A = L.map(b => ({ b, r: robbed(b) })).sort((x, y) => y.r[0] - y.r[1] - (x.r[0] - x.r[1]));
-  const soma = A.reduce((t, x) => t + x.r[0] - x.r[1], 0);
-  const mx = Math.max(...A.flatMap(x => x.r));
-  const caso = ({ b, r: [fez, levou] }) => html`
+  const A = porDor(L);
+  const soma = A.reduce((t, b) => t + menor(b), 0);
+  const caso = b => html`
     <button class="roubo" data-m="${b.i}">
-      <span class="rbc">${capaDeck(b.od).slice(0, 1).map(i => art(i, b.oe?.[i])).join('')}</span>
-      <span class="rbt">
-        <span class="lb"><i style="width:${(fez / mx) * 100}%"></i><em>${milhar(fez)} você tirou</em></span>
-        <span class="lb t"><i style="width:${(levou / mx) * 100}%"></i><em>${milhar(levou)} ele tirou</em></span>
-        <span class="m">Perdeu de ${+b.oc} a ${+b.c}${b.t ? ', ' + quandoFoi(b.t) : ''}</span>
-      </span>
+      <b class="rbf">${frasedoQuase(b)}</b>
+      ${cena(b)}
+      <span class="m">Perdeu de ${+b.oc} a ${+b.c}${b.t ? ', ' + quandoFoi(b.t) : ''}</span>
     </button>`;
   return html`
     <div class="asl" data-u="assalto">
@@ -105,10 +129,15 @@ function assalto(L) {
       <img class="fgr g" src="arte/p/bandit.webp" alt="" loading="lazy">
       <div class="ctt">
         <span class="ver">${plural(A.length, 'assalto sofrido', 'assaltos sofridos')}</span>
-        <strong>${A.length === 1 ? 'Você bateu mais e saiu sem nada.' : 'Você bateu mais em todas. E perdeu todas.'}</strong>
-        <p class="sub">Somando, foram ${porcentoForteTexto(milhar(soma))} de vida a mais que os ladrões tiraram de você. O jogo só conta torre no chão.</p>
-        <button class="shr" id="aslc" style="margin:0 0 20px">Compartilhar</button>
-        ${A.slice(0, 3).map(caso).join('')}
+        <strong>${A.length === 1 ? 'Essa era sua.' : `Essas ${A.length} eram suas.`}</strong>
+        <p class="sub">${
+          A.length > 1
+            ? `Somando as ${A.length}, faltou derrubar ${porcentoForteTexto(milhar(soma))} de vida.${soma < 4858 ? ' É menos que uma torre inteira.' : ''}`
+            : `Faltou derrubar ${porcentoForteTexto(milhar(soma))} de vida.`
+        }</p>
+        ${caso(A[0])}
+        <button class="shr" id="aslc" style="margin:4px 0 20px">Compartilhar</button>
+        ${A.slice(1, 3).map(caso).join('')}
         ${A.length > 3 ? `<button class="btn" data-l="${guarda('Assaltos', L)}">Ver os ${A.length} assaltos</button>` : ''}
       </div>
     </div>`;
@@ -116,8 +145,8 @@ function assalto(L) {
 
 $('asl').addEventListener('click', e => {
   if (!e.target.closest('#aslc')) return;
-  const L = endings(atuais).rob;
-  mostrar([{ n: 'Assalto', t: `Bati mais e perdi mesmo assim, ${L.length === 1 ? 'uma vez' : L.length + ' vezes'}.`, d: () => drawAssalto(L) }]);
+  const L = porDor(endings(atuais).rob);
+  mostrar([{ n: 'Assalto', t: `${frasedoQuase(L[0])} E eu perdi.`, d: () => drawAssalto(L) }]);
 });
 
 const porcentoForteTexto = t => `<b style="color:var(--ink)">${t}</b>`;
@@ -196,6 +225,31 @@ function partidasDoPlacar(a = atuais) {
   return p === '50' ? a.slice(-50) : byPeriod(a, p);
 }
 
+// ---- caminho dos troféus, ranqueada e o resto: cada um com a sua taxa, e o toque muda o app inteiro ----
+function modos() {
+  const do_ = m => {
+    const a = byPeriod(byMode(todas, m), filtroPeriodo).filter(b => !filtroDeck || b.fam === filtroDeck);
+    return balanco(filtroPeriodo ? a : partidasDoPlacar(a));
+  };
+  $('mds').innerHTML = MODOS.map(([m, t]) => {
+    const r = do_(m);
+    const on = filtroModo === m;
+    return html`
+      <button data-md="${m}" aria-pressed="${on}"${r.n || on ? '' : ' disabled'}>
+        <span>${t}</span>
+        <b>${r.n ? porcento(r.r) : '–'}</b>
+      </button>`;
+  }).join('');
+}
+
+$('mds').addEventListener('click', e => {
+  const b = e.target.closest('[data-md]');
+  if (!b) return;
+  trocaModo(b.dataset.md);
+  uso.soma('modo do resumo:' + (b.dataset.md || 'geral').toLowerCase());
+  semPular('mds', draw);
+});
+
 function placarDoTopo() {
   // se o filtro de cima já escolheu o período, é ele que vale
   $('prs').hidden = !!filtroPeriodo;
@@ -215,6 +269,7 @@ function placarDoTopo() {
   $('tr').innerHTML = r.n > 10 ? `${porcentoForte(rate(a.slice(-10)))} nas últimas 10` : '';
   $('form').toggleAttribute('hidden', !r.n);
   form(a);
+  modos();
   ligas();
 }
 
@@ -235,6 +290,8 @@ let ligaNaTela = 0;
 
 function ligas(lado = 0) {
   const e = $('lig');
+  const no = lado && e.querySelector('.lgc');
+  const antes = no && { no, altura: no.offsetHeight };
   const R = (filtroPeriodo ? semLiga : partidasDoPlacar(semLiga)).filter(b => b.m === 'Ranqueada');
   e.hidden = !semLiga.some(b => b.m === 'Ranqueada') && !filtroLiga;
   if (e.hidden) return;
@@ -294,11 +351,75 @@ function ligas(lado = 0) {
       <button data-lp="1" aria-label="Próxima liga"${l === 7 ? ' disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
     </div>
     ${semDado ? `<p class="m" style="margin-top:12px">${plural(semDado, 'ranqueada antiga não diz', 'ranqueadas antigas não dizem')} em que liga foi. ${semDado === 1 ? 'Ela conta' : 'Elas contam'} no placar, mas não aqui.</p>` : ''}`;
-  if (lado && !calmo.matches) {
-    const op = { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' };
-    e.querySelector('.lgi').animate([{ transform: `translateX(${lado * 90}px) scale(.8)`, opacity: 0 }, { transform: 'none', opacity: getComputedStyle(e.querySelector('.lgi')).opacity }], op);
-    e.querySelector('.lgt').animate([{ transform: `translateX(${lado * 30}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], op);
-  }
+  if (lado && antes && !calmo.matches) trocaLiga(e.querySelector('.lgc'), antes, lado);
+}
+
+// A liga que sai vai para um lado enquanto a nova chega do outro; a cor de uma se dissolve na da outra.
+function trocaLiga(novo, velho, lado) {
+  const alto = novo.offsetHeight;
+  const de = velho.altura;
+  const v = velho.no;
+  v.classList.add('saindo');
+  novo.append(v);
+  const curva = 'cubic-bezier(.22,.8,.24,1)';
+  const anda = (el, quadros, t, atraso = 0) =>
+    el?.animate(quadros, { duration: t, delay: atraso, easing: curva, fill: 'backwards' });
+  const x = d => `translate3d(${d}px,0,0)`;
+  const opaco = k => getComputedStyle(novo.querySelector(k)).opacity;
+  novo.animate([{ height: de + 'px' }, { height: alto + 'px' }], { duration: 420, easing: curva });
+  anda(novo.querySelector('.mch'), [{ opacity: 0 }, { opacity: opaco('.mch') }], 420);
+  anda(novo.querySelector('.lgi'), [{ transform: `${x(lado * 220)} rotate(${lado * 14}deg) scale(.72)`, opacity: 0 }, { transform: 'none', opacity: opaco('.lgi') }], 480);
+  anda(novo.querySelector('.lgt'), [{ transform: x(lado * 64), opacity: 0 }, { transform: 'none', opacity: 1 }], 340, 130);
+  anda(novo.querySelector('.lgn'), [{ transform: x(lado * 40), opacity: 0 }, { transform: 'none', opacity: 1 }], 340, 170);
+  const some = (k, d, t) => {
+    const el = v.querySelector(k);
+    el?.animate([{ transform: 'none', opacity: getComputedStyle(el).opacity }, { transform: d, opacity: 0 }], { duration: t, easing: 'cubic-bezier(.4,0,.8,.4)', fill: 'forwards' });
+  };
+  some('.mch', 'none', 420);
+  some('.lgi', `${x(-lado * 200)} rotate(${-lado * 14}deg) scale(.72)`, 260);
+  some('.lgt', x(-lado * 40), 130);
+  some('.lgn', x(-lado * 24), 130);
+  setTimeout(() => v.remove(), 430);
+}
+
+const passaLiga = l => {
+  const antes = ligaNaTela;
+  ligaNaTela = Math.max(1, Math.min(7, l));
+  if (ligaNaTela !== antes) ligas(Math.sign(ligaNaTela - antes));
+};
+
+// deslizar o cartaz também troca; o símbolo acompanha o dedo
+{
+  let d = null;
+  const solta = () => d?.img && (d.img.style.transform = '');
+  $('lig').addEventListener(
+    'touchstart',
+    e => {
+      d = e.target.closest('.lgc') && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, img: $('lig').querySelector('.lgi') } : null;
+    },
+    { passive: true },
+  );
+  $('lig').addEventListener(
+    'touchmove',
+    e => {
+      if (!d) return;
+      const dx = e.touches[0].clientX - d.x;
+      if (!d.vai && Math.abs(e.touches[0].clientY - d.y) > Math.abs(dx)) return (d = null);
+      d.vai ||= Math.abs(dx) > 10;
+      d.dx = dx;
+      if (d.vai) d.img.style.transform = `translate3d(${dx * 0.5}px,0,0)`;
+    },
+    { passive: true },
+  );
+  $('lig').addEventListener('touchend', () => {
+    solta();
+    if (d && Math.abs(d.dx) > 45) passaLiga(ligaNaTela - Math.sign(d.dx));
+    d = null;
+  });
+  $('lig').addEventListener('touchcancel', () => {
+    solta();
+    d = null;
+  });
 }
 
 $('lig').addEventListener('click', e => {
@@ -311,9 +432,7 @@ $('lig').addEventListener('click', e => {
     uso.soma('filtro:liga');
     semPular('lig', draw);
   } else if (v || p) {
-    const antes = ligaNaTela;
-    ligaNaTela = v ? +v.dataset.lv : Math.max(1, Math.min(7, antes + +p.dataset.lp));
-    ligas(Math.sign(ligaNaTela - antes));
+    passaLiga(v ? +v.dataset.lv : ligaNaTela + +p.dataset.lp);
   }
 });
 

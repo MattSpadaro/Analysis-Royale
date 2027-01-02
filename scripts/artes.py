@@ -19,7 +19,7 @@ PERSONAGENS = {n.lower().replace(" ", "_").replace("-", "_"): f"{n} card render.
     "Void|Goblin Curse|Spirit Empress|Vines|Tower Princess|Cannoneer|Dagger Duchess").split("|")}
 PERSONAGENS |= {n: f"{t} Card Render.png" for n, t in (("goblinstein", "Goblinstein"), ("freeze", "Freeze"), ("lightning", "Lightning"), ("tower_princess", "Tower Princess"), ("royal_chef", "Royale Chef"))}
 PERSONAGENS |= {"rune_giant": "Rune Giant Card Render.png", "inferno_tower": "Inferno Tower 3.png",
-                "barbarian_hut": "Barbarian Hut.png", "giant_snowball": "Evolved Giant Snowball card render.png", "larry": "Skeletons card render.png"}
+                "barbarian_hut": "Barbarian Hut.png", "giant_snowball": "Evolved Giant Snowball card render.png", "larry": "Skeletons card render.png", "rei_bravo": "Red King Angry.png"}
 # evolução que o jogo ainda não manda na API
 CARTAS = {"archer-queen-ev1": "ArcherQueenCardEvolution.png"}
 # emotes animados, com fundo transparente, do GIPHY

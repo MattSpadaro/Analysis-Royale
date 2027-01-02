@@ -134,6 +134,7 @@ function solta() {
       if (
         e.touches.length > 1 ||
         innerWidth >= 820 ||
+        e.target.closest('.lgc') ||
         t.clientX < 20 ||
         t.clientX > innerWidth - 20 ||
         (r && r.scrollWidth > r.clientWidth + 2)

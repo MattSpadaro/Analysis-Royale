@@ -642,26 +642,108 @@ dialog.cheia .sb {
 
 .roubo {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  gap: 14px;
-  align-items: center;
+  gap: 12px;
   width: 100%;
-  padding: 14px 0;
+  padding: 18px 0;
   border-top: 1px solid var(--ln);
+}
+
+.rbf {
+  font: 800 23px/1.1 var(--dsp);
+  font-stretch: 78%;
+  text-wrap: balance;
 }
 
 .asl .sub {
   margin-bottom: 16px;
 }
 
-.rbt {
+/* as torres no fim da partida */
+.cna {
   display: grid;
-  gap: 5px;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
 }
 
-.rbt .lb {
+.cna > span {
+  background: var(--pn);
+  padding: 12px 6px 10px;
+  text-align: center;
+}
+
+.cna em {
+  font: 500 13px/18px Archivo, sans-serif;
+  color: var(--mut);
+}
+
+.cna svg {
+  max-width: none !important;
+}
+
+/* modos no alto do placar */
+#mds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--ln);
+}
+
+#mds button {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  min-height: 58px;
+  padding: 4px 0 10px;
+  color: var(--mut);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#mds b {
+  font: 800 22px/1 var(--dsp);
+  font-stretch: 78%;
+}
+
+#mds [aria-pressed="true"] {
+  color: var(--ink);
+  box-shadow: inset 0 -3px var(--ink);
+}
+
+#mds button:disabled {
+  opacity: 0.4;
+}
+
+/* veredito de hoje */
+h1.snt {
+  font: 900 34px/1 var(--dsp);
+  font-stretch: 76%;
+}
+
+.ssp .snt {
+  display: block;
+  font-weight: 700;
+  font-size: 15px;
+  margin-top: 2px;
+}
+
+.snt.contra {
+  color: var(--los);
+}
+
+.snt.favor {
+  color: var(--win);
+}
+
+.lry h3 {
+  margin: 20px 0 10px;
+}
+
+/* a liga que sai fica por cima da nova até sumir */
+.lgc.saindo {
+  position: absolute;
+  inset: 0;
   margin: 0;
-  padding-right: 126px;
+  pointer-events: none;
 }
 
 .fns {
