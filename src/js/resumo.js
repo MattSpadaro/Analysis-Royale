@@ -21,6 +21,7 @@ function session(st) {
         </span>
       </div>
     </div>
+    ${aperto(a)}
     <button class="fr" data-l="${guarda('Última sessão', a)}" aria-label="Ver as partidas da última sessão">${a.map(b => `<i class="${b.win ? '' : 'l'}"></i>`).join('')}</button>
     <p>
       ${placar(r.w, r.l)}, ${porcentoForte(r.r)}
@@ -31,6 +32,30 @@ function session(st) {
     </p>
     ${historico}`;
 }
+
+// a partida da sessão que mais mexe com a pessoa: derrota por um sopro ou vitória no susto
+function aperto(a) {
+  const L = a
+    .filter(b => b.tw && b.otw && Math.abs(b.c - b.oc) === 1)
+    .map(b => ({ b, v: b.win ? vivas(b.tw) : sobrou(b) }))
+    .filter(x => x.v.length)
+    .map(x => ({ b: x.b, m: Math.min(...x.v) }))
+    .sort((x, y) => x.m - y.m);
+  const x = L[0];
+  if (!x || x.m > 2000) return '';
+  const t = x.b.win
+    ? x.m < FIO
+      ? `Ganhou com uma torre em ${milhar(x.m)} de vida. Ufa.`
+      : `Ganhou por pouco: sua torre mais fraca ficou com ${milhar(x.m)}.`
+    : `A que doeu: a torre dele ficou com ${milhar(x.m)}.`;
+  return html`
+    <button class="roubo" data-m="${x.b.i}" style="border:0;padding-top:4px">
+      <b class="rbf">${t}</b>
+      ${cena(x.b)}
+    </button>`;
+}
+
+const vivas = tw => tw.slice(1).filter(x => x > 0);
 
 // o que já aconteceu vale com qualquer quantidade de partidas
 function fatos() {
@@ -155,6 +180,123 @@ $('asl').addEventListener('click', e => {
 
 const porcentoForteTexto = t => `<b style="color:var(--ink)">${t}</b>`;
 
+// ---- o outro lado: as vezes em que a torre quase no chão era a sua, e você levou ----
+const escapou = b => b.win && b.tw && b.otw && b.c - b.oc === 1 && vivas(b.tw).length > 0 && Math.min(...vivas(b.tw)) < FIO;
+
+function ladrao(n) {
+  const L = atuais.filter(escapou).sort((a, b) => Math.min(...vivas(a.tw)) - Math.min(...vivas(b.tw)));
+  if (!L.length) return '';
+  const guarda = registro('ladrao');
+  const b = L[0];
+  return html`
+    <div class="asl ldr" data-u="voce roubou">
+      <span class="feixe"></span>
+      <div class="ctt">
+        <span class="ver">${plural(L.length, 'assalto seu', 'assaltos seus')}</span>
+        <strong>${n ? (L.length > n ? 'Mas você rouba mais.' : 'E você também rouba.') : 'O ladrão é você.'}</strong>
+        <p class="sub">${n ? `Te roubaram ${n}. Você roubou ${L.length}.` : ''} Ganhou por uma coroa, com uma torre sua abaixo de 1.000 de vida.</p>
+        <button class="roubo" data-m="${b.i}">
+          <b class="rbf">Sua torre ficou com ${milhar(Math.min(...vivas(b.tw)))}. Você ganhou de ${+b.c} a ${+b.oc}.</b>
+          ${cena(b)}
+        </button>
+        ${L.length > 1 ? `<button class="btn" data-l="${guarda('Você roubou', L)}">Ver os ${L.length}</button>` : ''}
+      </div>
+    </div>`;
+}
+
+let vistoAssalto = false;
+
+function assaltos() {
+  const rob = atuais.filter(quase);
+  const e = $('asl');
+  e.innerHTML = assalto(rob) + ladrao(rob.length);
+  e.hidden = !e.innerHTML;
+  // a torre desce do cheio até onde parou, uma vez por visita
+  const alvo = e.querySelector('.roubo .cnt');
+  if (!alvo || !rob.length || vistoAssalto || calmo.matches) return;
+  new IntersectionObserver(
+    ([x], o) => {
+      if (!x.isIntersecting) return;
+      o.disconnect();
+      vistoAssalto = true;
+      despenca(alvo);
+    },
+    { threshold: 0.9 },
+  ).observe(alvo);
+}
+
+function despenca(alvo) {
+  const cheias = alvo.querySelectorAll('path[data-vida]');
+  cheias.forEach(p => {
+    const v = +p.dataset.vida;
+    if (v > 0.97) return;
+    p.style.transformOrigin = 'bottom';
+    p.style.transformBox = 'fill-box';
+    p.animate([{ transform: `scaleY(${1 / v})` }, { transform: 'scaleY(1)' }], { duration: 900, easing: 'cubic-bezier(.5,0,.9,.6)' });
+  });
+  alvo.animate([0, -5, 5, -3, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320, delay: 900 });
+}
+
+// ---- contas a acertar: quem te bateu em sequência, a vingança, e a sequência boa que morreu por pouco ----
+function contas() {
+  const m = {};
+  for (const b of atuais) if (b.arq) (m[b.arq] ??= []).push(b);
+  const guarda = registro('contas');
+  const V = [];
+  const A = [];
+  for (const [i, L] of Object.entries(m)) {
+    let k = 0;
+    while (k < L.length && !L.at(-1 - k).win) k++;
+    if (k >= 2) A.push({ i: +i, k, L: L.slice(-k) });
+    else if (!k) {
+      let w = 0;
+      while (w < L.length && L.at(-1 - w).win) w++;
+      const R = L.slice(0, -w);
+      let d = 0;
+      while (d < R.length && !R.at(-1 - d).win) d++;
+      if (d >= 2) V.push({ i: +i, k: d, L: L.slice(-w - d), b: L.at(-w) });
+    }
+  }
+  A.sort((a, b) => b.k - a.k);
+  V.sort((a, b) => b.k - a.k || b.b.ts - a.b.ts);
+  // sequência assassinada: 3 ou mais vitórias, e a derrota que acabou com ela foi um quase
+  const S = [];
+  let n = 0;
+  for (const b of atuais) {
+    if (b.win) n++;
+    else {
+      if (n >= 3 && quase(b) && menor(b) < FIO) S.push({ b, n });
+      n = 0;
+    }
+  }
+  S.sort((a, b) => b.n - a.n || menor(a.b) - menor(b.b));
+  $('cta').hidden = !A.length && !V.length && !S.length;
+  const nota = (x, t, d, pago) => html`
+    <button class="nta${pago ? ' pg' : ''}" data-l="${guarda(nomeCarta(x.i), x.L)}">
+      ${figura({ ehCarta: true, id: x.i })}
+      <span>
+        <b>${t}</b>
+        <span class="rsc">${'<i></i>'.repeat(Math.min(x.k, 8))}</span>
+        <span class="m">${d}</span>
+      </span>
+    </button>`;
+  $('cta').innerHTML = html`
+    <h2>Contas a acertar</h2>
+    <p class="sub">Um risco por derrota seguida contra o mesmo deck. Uma vitória zera a conta.</p>
+    ${A.slice(0, 2).map(x => nota(x, `${esc(nomeCarta(x.i))} te ${/^(\S+s|Três)( |$)/.test(nomeCarta(x.i)) ? 'devem' : 'deve'} ${x.k}`, `${x.k} derrotas seguidas. A próxima é sua.`)).join('')}
+    ${V[0] ? nota(V[0], `${esc(nomeCarta(V[0].i))}: vingado`, `Te bateu ${V[0].k} vezes seguidas. ${V[0].b.t ? quandoFoi(V[0].b.t).replace(/^./, c => c.toUpperCase()) + ', acabou' : 'Acabou'}: ${+V[0].b.c} a ${+V[0].b.oc}.`, 1) : ''}
+    ${
+      S[0]
+        ? html`
+          <button class="roubo" data-m="${S[0].b.i}" style="margin-top:20px">
+            <b class="rbf">${S[0].n} vitórias seguidas. Morreu por ${milhar(menor(S[0].b))} de vida.</b>
+            <span class="fr" style="margin:0">${'<i></i>'.repeat(Math.min(S[0].n, 9))}<i class="l"></i></span>
+            ${cena(S[0].b)}
+          </button>`
+        : ''
+    }`;
+}
+
 function finais() {
   const e = endings(atuais);
   const W = e.win.flat().length;
@@ -162,7 +304,6 @@ function finais() {
   $('fim').hidden = e.n < 5;
   if (e.n < 5) return;
   const guarda = registro('finais');
-  $('asl').innerHTML = assalto(e.rob);
   $('to-h').textContent = zoaFim(e, W, D);
   $('to-s').textContent = `Como suas partidas acabaram, torre por torre.${e.n < atuais.length ? ` Vale para ${e.n} de ${atuais.length}: as mais antigas não têm esse dado.` : ''}`;
   const T = [
@@ -445,6 +586,8 @@ function resumo() {
   session(streaks(atuais));
   fatos();
   fraquezas();
+  assaltos();
+  contas();
   finais();
   placares();
   evo();

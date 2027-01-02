@@ -262,12 +262,25 @@ function cartas() {
       ${quad(c, v)}
       ${selo(c.id)}
     </button>`;
+  // a que mais pesa do bloco: maior saldo contra (ou a favor)
+  const pico = (L, ruim) => [...L].sort((a, b) => (ruim ? a.w - a.l - (b.w - b.l) : b.w - b.l - (a.w - a.l)))[0];
+  const cartazCarta = c => html`
+    <button class="czc ${c.w < c.l ? 'contra' : 'favor'}" data-card="${c.id}">
+      ${figura({ ehCarta: true, id: c.id })}
+      <span>
+        <b>${esc(nomeCarta(c.id))}</b>
+        <span class="num">${porcentoGrande(c.r)}</span>
+        ${placar(c.w, c.l)}
+        <span class="m">em ${plural(c.n, 'partida', 'partidas')}</span>
+      </span>
+    </button>`;
   const bloco = (t, d, L, emo) =>
     L.length || !q
       ? html`
         <div class="sf" data-u="${t.toLowerCase()}">
           <div class="tte"><div><h2>${t}</h2><p class="sub">${L.length ? d : 'Nenhuma se destaca ainda.'}</p></div>${emo && L.length ? emote(emo) : ''}</div>
-          ${ordena(L).map(row).join('')}
+          ${L.length ? cartazCarta(pico(L, emo)) : ''}
+          ${ordena(L).filter(c => c !== pico(L, emo)).map(row).join('')}
         </div>`
       : '';
   $('cd').innerHTML = !all.length
