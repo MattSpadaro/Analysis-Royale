@@ -35,8 +35,8 @@
 }
 
 .emo {
-  width: 72px;
-  height: 72px;
+  width: 88px;
+  height: 80px;
   flex: none;
   object-fit: contain;
   object-position: bottom;
@@ -271,7 +271,7 @@ dialog.cheia .sb {
 .pg .fgr {
   position: relative;
   width: 100%;
-  height: min(300px, 36dvh);
+  height: min(290px, 32dvh);
   margin: 8px 0 14px;
 }
 
@@ -285,7 +285,12 @@ dialog.cheia .sb {
 }
 
 .pg h1 {
-  font-size: 42px;
+  font-size: 36px;
+}
+
+.pgk b {
+  color: var(--ink);
+  font-size: 17px;
 }
 
 .pg h3 {
@@ -307,6 +312,15 @@ dialog.cheia .sb {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin-top: 16px;
+}
+
+.pg .bts {
+  position: sticky;
+  bottom: calc(-28px - env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+  margin-inline: -20px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(#0000, #000 12px);
 }
 
 .pg .bts button {
@@ -351,68 +365,361 @@ dialog.cheia .sb {
   border-top: 1px solid var(--ln);
 }
 
-/* ligas no Resumo */
-.lgs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.lgs button {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 3px;
-  padding: 10px 4px 12px;
-  background: var(--pn);
-  font-size: 14px;
-  text-align: center;
-}
-
-.lgs img {
+/* setas do cartaz */
+.seta {
+  position: absolute;
+  z-index: 2;
+  top: calc(44px + 16dvh);
+  right: 0;
   width: 52px;
-  height: 52px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+}
+
+.seta.ant {
+  right: auto;
+  left: 0;
+}
+
+.seta[hidden] {
+  display: none;
+}
+
+.seta svg,
+.lgb > [data-lp] svg {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 5px #000);
+}
+
+.oqe {
+  margin: -4px 0 16px;
+}
+
+.oqe p {
+  color: var(--mut);
+  font-size: 15px;
+  margin-top: 2px;
+}
+
+/* ver mais */
+.vms,
+.mais summary.vms {
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 64px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 0;
+  background: var(--off);
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.vms b {
+  flex: 1;
+}
+
+.vmi {
+  display: flex;
+  flex: none;
+}
+
+.vmi .ct {
+  width: 32px;
+}
+
+.vmi .ct + .ct {
+  margin-left: -12px;
+}
+
+.mais[open] > .vms {
+  margin-bottom: 14px;
+}
+
+/* Larry e as suspeitas */
+.lar {
+  width: 92px;
+  height: 84px;
+  flex: none;
   object-fit: contain;
 }
 
-.lgs em {
+.lar.gde {
+  width: 200px;
+  height: 180px;
+}
+
+.ssp {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  min-height: 84px;
+  padding: 6px 0;
+  border-top: 1px solid var(--ln);
+}
+
+.ssp .fgr {
+  width: 76px;
+  height: 72px;
+}
+
+.ssp > span > b {
+  display: block;
+  font-size: 17px;
+}
+
+/* uma liga por vez */
+.lgc {
+  position: relative;
+  margin: 0 -16px;
+  padding: 20px 16px 22px;
+  overflow: hidden;
+}
+
+.mch {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(75% 62% at 72% 26%, color-mix(in srgb, var(--c) 82%, transparent), transparent 100%),
+    radial-gradient(60% 50% at 12% 78%, color-mix(in srgb, var(--c) 30%, transparent), transparent 100%);
+}
+
+.lgi {
+  position: absolute;
+  top: 6px;
+  right: -26px;
+  width: 232px;
+  height: 250px;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 22px #000a);
+}
+
+.lgt {
+  position: relative;
+  min-height: 222px;
+  max-width: 62%;
+}
+
+.lgt h2 {
+  font-size: 34px;
+  line-height: 36px;
+}
+
+.lgt .m {
+  color: #e9e2d4;
+}
+
+.lgr {
+  margin-top: 18px;
+  font-size: 92px;
+  letter-spacing: -0.03em;
+}
+
+.lgv {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.lgz {
+  margin-top: 26px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.lgn {
+  position: relative;
+}
+
+.lgn .nums {
+  align-items: start;
+  margin: 18px 0 16px;
+}
+
+.lgp {
+  display: grid;
+  grid-template-columns: 40px auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.lgp b {
+  display: block;
   font: 800 26px/1 var(--dsp);
   font-stretch: 78%;
+  margin-bottom: 4px;
 }
 
-.lgs button:disabled {
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--ln);
+.lgp .m {
+  display: block;
+  max-width: 11ch;
+  line-height: 17px;
 }
 
-.lgs button:disabled img {
+.lgn .sec {
+  width: 100%;
+  margin: 0;
+  background: #0006;
+}
+
+.lgc.vazio .lgi {
   filter: grayscale(1);
   opacity: 0.4;
 }
 
-.lgs button:disabled b {
-  color: var(--mut);
+.lgc.vazio .mch {
+  opacity: 0.35;
 }
 
-.lgs .m {
-  font-size: 13px;
-  line-height: 16px;
+.lgb {
+  display: grid;
+  grid-template-columns: 44px repeat(7, minmax(0, 1fr)) 44px;
+  align-items: center;
+  margin: 10px -12px 0;
 }
 
-.lgs [aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px var(--ink);
+.lgb button {
+  display: grid;
+  place-items: center;
+  height: 56px;
 }
 
-.lgs i {
+.lgb button:disabled {
+  opacity: 0.25;
+}
+
+.lgk img {
+  width: 30px;
+  height: 34px;
+  object-fit: contain;
+  transition: transform 0.2s;
+}
+
+.lgk.na img {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.lgk[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--ink);
+}
+
+.lgk[aria-pressed="true"] img {
+  transform: scale(1.25);
+}
+
+/* como acabou */
+.asl {
+  position: relative;
+  margin: 0 -16px 48px;
+  padding: 250px 16px 0;
+  overflow: hidden;
+}
+
+.asl .fgr {
   position: absolute;
-  top: 0;
-  right: 0;
-  background: var(--ink);
-  color: #000;
-  font: 700 12px/18px Archivo, sans-serif;
-  padding: 0 5px;
+  top: 14px;
+  left: 50%;
+  width: 320px;
+  height: 236px;
+  transform: translateX(-50%);
+}
+
+.asl strong {
+  display: block;
+  margin: 12px 0 8px;
+  font: 900 38px/1 var(--dsp);
+  font-stretch: 75%;
+  text-wrap: balance;
+}
+
+.roubo {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 14px 0;
+  border-top: 1px solid var(--ln);
+}
+
+.asl .sub {
+  margin-bottom: 16px;
+}
+
+.rbt {
+  display: grid;
+  gap: 5px;
+}
+
+.rbt .lb {
+  margin: 0;
+  padding-right: 126px;
+}
+
+.fns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.fns button {
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: 5px;
+  min-height: 236px;
+  padding: 128px 12px 14px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #3a3226, #14120f 62%);
+}
+
+.fns img {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 124px;
+  height: 116px;
+  object-fit: contain;
+  object-position: bottom;
+  transform: translateX(-50%);
+}
+
+.fns b {
+  font: 900 21px/1 var(--dsp);
+  font-stretch: 80%;
+}
+
+.fnn b {
+  font: 800 18px/1.2 Archivo, sans-serif;
+}
+
+.fns .m {
+  font-size: 13px;
+  line-height: 17px;
+  min-height: 51px;
+}
+
+.bvd {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+
+.bvd i {
+  background: var(--win);
+}
+
+.bvd i.l {
+  background: var(--los);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -430,8 +737,9 @@ dialog.cheia .sb {
   .ctz .feixe {
     clip-path: polygon(44% 0, 56% 0, 80% 100%, 20% 100%);
   }
-  .lgs {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+  .lgc,
+  .asl {
+    margin-inline: 0;
   }
   dialog.cheia {
     height: 92dvh;

@@ -20,7 +20,6 @@ function session(st) {
           ${d.toLocaleString('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
         </span>
       </div>
-      ${emote(!r.l ? 'barbaro-siu' : r.w > r.l ? 'goblin-palmas' : r.w < r.l ? 'goblin-chora' : 'mago-sei-la')}
     </div>
     <button class="fr" data-l="${guarda('Última sessão', a)}" aria-label="Ver as partidas da última sessão">${a.map(b => `<i class="${b.win ? '' : 'l'}"></i>`).join('')}</button>
     <p>
@@ -84,6 +83,45 @@ function fatos() {
     </div>`;
 }
 
+// ---- o assalto: você bateu mais e perdeu. É o que mais dói, então vem primeiro e maior ----
+function assalto(L) {
+  if (!L.length) return '';
+  const guarda = registro('assalto');
+  const A = L.map(b => ({ b, r: robbed(b) })).sort((x, y) => y.r[0] - y.r[1] - (x.r[0] - x.r[1]));
+  const soma = A.reduce((t, x) => t + x.r[0] - x.r[1], 0);
+  const mx = Math.max(...A.flatMap(x => x.r));
+  const caso = ({ b, r: [fez, levou] }) => html`
+    <button class="roubo" data-m="${b.i}">
+      <span class="rbc">${capaDeck(b.od).slice(0, 1).map(i => art(i, b.oe?.[i])).join('')}</span>
+      <span class="rbt">
+        <span class="lb"><i style="width:${(fez / mx) * 100}%"></i><em>${milhar(fez)} você tirou</em></span>
+        <span class="lb t"><i style="width:${(levou / mx) * 100}%"></i><em>${milhar(levou)} ele tirou</em></span>
+        <span class="m">Perdeu de ${+b.oc} a ${+b.c}${b.t ? ', ' + quandoFoi(b.t) : ''}</span>
+      </span>
+    </button>`;
+  return html`
+    <div class="asl" data-u="assalto">
+      <span class="feixe"></span>
+      <img class="fgr g" src="arte/p/bandit.webp" alt="" loading="lazy">
+      <div class="ctt">
+        <span class="ver">${plural(A.length, 'assalto sofrido', 'assaltos sofridos')}</span>
+        <strong>${A.length === 1 ? 'Você bateu mais e saiu sem nada.' : 'Você bateu mais em todas. E perdeu todas.'}</strong>
+        <p class="sub">Somando, foram ${porcentoForteTexto(milhar(soma))} de vida a mais que os ladrões tiraram de você. O jogo só conta torre no chão.</p>
+        <button class="shr" id="aslc" style="margin:0 0 20px">Compartilhar</button>
+        ${A.slice(0, 3).map(caso).join('')}
+        ${A.length > 3 ? `<button class="btn" data-l="${guarda('Assaltos', L)}">Ver os ${A.length} assaltos</button>` : ''}
+      </div>
+    </div>`;
+}
+
+$('asl').addEventListener('click', e => {
+  if (!e.target.closest('#aslc')) return;
+  const L = endings(atuais).rob;
+  mostrar([{ n: 'Assalto', t: `Bati mais e perdi mesmo assim, ${L.length === 1 ? 'uma vez' : L.length + ' vezes'}.`, d: () => drawAssalto(L) }]);
+});
+
+const porcentoForteTexto = t => `<b style="color:var(--ink)">${t}</b>`;
+
 function finais() {
   const e = endings(atuais);
   const W = e.win.flat().length;
@@ -91,54 +129,31 @@ function finais() {
   $('fim').hidden = e.n < 5;
   if (e.n < 5) return;
   const guarda = registro('finais');
-  const T = [
-    ['Por um fio', 'Quem ganhou tinha uma torre com menos de 1.000 de vida.'],
-    ['Por uma torre', 'Uma coroa de diferença, sem susto no fim.'],
-    ['Atropelo', 'Duas ou três coroas de diferença.'],
-  ];
-  const G = T.map((_, i) => score(e.win[i].length + e.loss[i].length, e.win[i].length));
-  const v = vale(...G);
+  $('asl').innerHTML = assalto(e.rob);
   $('to-h').textContent = zoaFim(e, W, D);
-  $('to-s').textContent =
-    `Como suas partidas acabaram, olhando torre por torre.${e.n < atuais.length ? ` Vale para ${e.n} de ${atuais.length}: as mais antigas não têm esse dado.` : ''}`;
-  $('to').innerHTML =
-    T.map(([t, d], i) =>
-      G[i].n
-        ? html`
-          <button class="dc" data-l="${guarda(
-            t,
-            [...e.win[i], ...e.loss[i]].sort((a, b) => a.i - b.i),
-          )}">
-            <span class="q">
-              <span>${t}</span>
-              <span>${placar(G[i].w, G[i].l)}</span>
-            </span>
-            <span class="m">${d}</span>
-            ${quad(G[i], v)}
-          </button>`
-        : '',
-    ).join('') +
-    (e.rob.length
-      ? html`
-        <button class="dc" data-l="${guarda('Assalto', e.rob)}">
-          <span class="q">
-            <span>Assalto</span>
-            <span class="num l">${e.rob.length}</span>
-          </span>
-          <span class="m">Você tirou bem mais vida que o rival e perdeu mesmo assim, porque ele levou a torre.</span>
-        </button>`
-      : '') +
-    (e.tie.length
-      ? html`
-        <button class="dc" data-l="${guarda('Desempate', e.tie)}">
-          <span class="q">
-            <span>Foi pro desempate</span>
-            <span>${placar(balanco(e.tie).w, balanco(e.tie).l)}</span>
-          </span>
-          <span class="m">Aquela hora em que as torres vão perdendo vida sozinhas.</span>
-          ${quad(balanco(e.tie))}
-        </button>`
-      : '');
+  $('to-s').textContent = `Como suas partidas acabaram, torre por torre.${e.n < atuais.length ? ` Vale para ${e.n} de ${atuais.length}: as mais antigas não têm esse dado.` : ''}`;
+  const T = [
+    ['Por um fio', 'O vencedor ficou com uma torre abaixo de 1.000 de vida', 'bomber', [...e.win[0], ...e.loss[0]]],
+    ['Por uma torre', 'Uma coroa de diferença, sem susto', 'knight', [...e.win[1], ...e.loss[1]]],
+    ['Atropelo', 'Duas ou três coroas de diferença', 'mega_knight', [...e.win[2], ...e.loss[2]]],
+    ['No desempate', 'As torres perdendo vida sozinhas até uma cair', 'royal_ghost', e.tie],
+  ];
+  $('to').innerHTML = html`
+    <div class="fns">
+      ${T.filter(t => t[3].length)
+        .map(([t, d, f, L]) => {
+          const r = balanco(L);
+          return html`
+            <button data-l="${guarda(t, L.sort((a, b) => a.i - b.i))}">
+              <img src="arte/p/${f}.webp" alt="" loading="lazy">
+              <b>${t}</b>
+              <span class="fnn">${placar(r.w, r.l)}</span>
+              <span class="bvd"><i style="flex:${r.w}"></i><i class="l" style="flex:${r.l}"></i></span>
+              <span class="m">${d}</span>
+            </button>`;
+        })
+        .join('')}
+    </div>`;
 }
 
 // placares: linha é você, coluna é o rival
@@ -171,53 +186,6 @@ function placares() {
       <span></span>
       <span class="m" style="grid-column:2/-1">coroas dele</span>
     </div>`;
-}
-
-// o que aconteceu desde a última vez que este aparelho abriu esta conta
-let vistoAte = null;
-
-function visita() {
-  const K = 'visto-' + CONTA.tag;
-  const z = todas.filter(b => b.t).at(-1)?.ts;
-  if (vistoAte === null) {
-    try {
-      vistoAte = +localStorage.getItem(K) || 0;
-    } catch {
-      vistoAte = 0;
-    }
-  }
-  if (z)
-    try {
-      localStorage.setItem(K, z);
-    } catch {}
-  const L = vistoAte ? atuais.filter(b => b.ts > vistoAte) : [];
-  const e = $('vis');
-  e.hidden = !L.length || L.length === atuais.length;
-  if (e.hidden) return;
-  const r = balanco(L);
-  const t = !r.l
-    ? sorteia(['Sumiu e voltou ganhando. Quem é você?', 'Nenhuma derrota. Tô decepcionado.'], CONTA.tag + r.n)
-    : !r.w
-      ? sorteia(
-          ['Eu saio por um minuto e você faz isso.', 'Zero vitórias. Melhor nem ter aberto o app.'],
-          CONTA.tag + r.n,
-        )
-      : r.w > r.l
-        ? 'Voltou no lucro. Não se acostuma.'
-        : r.w < r.l
-          ? 'Voltou no prejuízo. Nenhuma surpresa.'
-          : 'Jogou tudo isso pra ficar no mesmo lugar.';
-  e.innerHTML = html`
-    <h2>Desde a última visita</h2>
-    <button class="dc" style="border:0;padding-top:10px" data-l="${registro('visita')('Desde a última visita', L)}">
-      <span class="q">
-        <span>${t}</span>
-        <span>${placar(r.w, r.l)}</span>
-      </span>
-      <span class="qd">${L.slice(-100)
-        .map(b => `<i class="${b.win ? '' : 'l'}"></i>`)
-        .join('')}</span>
-    </button>`;
 }
 
 // ---- o placar do topo: tem período próprio, para o gráfico não virar um novelo ----
@@ -261,51 +229,96 @@ $('prs').addEventListener('click', e => {
   placarDoTopo();
 });
 
-// As sete ligas aparecem sempre. Sem partida, a liga fica apagada.
-function ligas() {
+// ---- uma liga por vez: cor, símbolo e números dela. As sete existem sempre; sem partida, ela fica apagada ----
+const COR_DA_LIGA = ['', '#b5372f', '#6b6a80', '#1f79c4', '#d08b21', '#b32145', '#2347d6', '#8a35d1'];
+let ligaNaTela = 0;
+
+function ligas(lado = 0) {
   const e = $('lig');
-  const base = filtroPeriodo ? semLiga : partidasDoPlacar(semLiga);
-  const R = base.filter(b => b.m === 'Ranqueada');
+  const R = (filtroPeriodo ? semLiga : partidasDoPlacar(semLiga)).filter(b => b.m === 'Ranqueada');
   e.hidden = !semLiga.some(b => b.m === 'Ranqueada') && !filtroLiga;
   if (e.hidden) return;
+  const G = Array.from({ length: 8 }, (_, l) => R.filter(b => b.lg === l));
+  const comPartida = [7, 6, 5, 4, 3, 2, 1].find(l => G[l].length);
+  const l = (ligaNaTela ||= filtroLiga || perfil?.lga || comPartida || 1);
+  const L = G[l];
+  const r = balanco(L);
+  const s = streaks(L);
+  const m = {};
+  for (const b of L) if (b.arq) (m[b.arq] ??= []).push(b);
+  const pior = Object.entries(m)
+    .map(([i, a]) => ({ i: +i, ...balanco(a) }))
+    .filter(x => x.l >= 2 && x.l > x.w)
+    .sort((x, y) => y.l - y.w - (x.l - x.w))[0];
   const semDado = R.filter(b => !b.lg).length;
-  const atual = perfil?.lga;
+  const quando = { t: 'nesta temporada', 50: 'nas últimas 50 partidas', s: 'nesta sessão' }[filtroPeriodo || periodoResumo] || 'em tudo que está guardado';
   e.innerHTML = html`
-    <h2>Por liga</h2>
-    <p class="sub">${
-      filtroLiga
-        ? `O app inteiro está só com a liga ${filtroLiga}. Toque nela de novo para soltar.`
-        : 'Só ranqueada. Toque numa liga e o app inteiro mostra só ela.'
-    }</p>
-    <div class="lgs">
+    <div class="lgc${r.n ? '' : ' vazio'}" style="--c:${COR_DA_LIGA[l]}">
+      <span class="mch"></span>
+      <img class="lgi" src="arte/l/${l + 3}.webp" alt="">
+      <div class="lgt">
+        <h2>Liga ${l}</h2>
+        <p class="m">${perfil?.lga === l ? 'Você está aqui' : perfil?.lga > l ? 'Você já passou por ela' : 'Ainda não chegou nela'}</p>
+        ${
+          r.n
+            ? html`
+              <p class="num lgr">${porcentoGrande(r.r)}</p>
+              <p class="lgv">${placar(r.w, r.l)}</p>
+              <p class="m">${quando}</p>`
+            : `<p class="lgz">${perfil?.lga > l ? 'Passou voando. Nenhuma partida guardada daqui.' : 'Sem partida. O lugar tá reservado.'}</p>`
+        }
+      </div>
+      ${
+        r.n
+          ? html`
+            <div class="lgn">
+              ${quad(r, vale(r))}
+              <div class="nums">
+                <p><b class="num">${saldo(r)}</b><span class="m">saldo</span></p>
+                <p><b class="num">${s.best}</b><span class="m">maior sequência</span></p>
+                ${pior ? `<p class="lgp"><span>${art(pior.i)}</span><span><b>${pior.l} a ${pior.w}</b><span class="m">quem mais te segura</span></span></p>` : ''}
+              </div>
+              <button class="sec" data-lg="${l}">${filtroLiga === l ? 'Voltar a ver tudo' : 'Ver o app só com a Liga ' + l}</button>
+            </div>`
+          : ''
+      }
+    </div>
+    <div class="lgb">
+      <button data-lp="-1" aria-label="Liga anterior"${l === 1 ? ' disabled' : ''}><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
       ${[1, 2, 3, 4, 5, 6, 7]
-        .map(l => {
-          const r = balanco(R.filter(b => b.lg === l));
-          return html`
-            <button data-lg="${l}" aria-pressed="${filtroLiga === l}"${r.n || filtroLiga === l ? '' : ' disabled'} aria-label="Liga ${l}: ${r.n ? `${r.w} vitórias, ${r.l} derrotas` : 'sem partida'}">
-              <img src="arte/l/${l + 3}.webp" alt="" loading="lazy">
-              <b>Liga ${l}</b>
-              ${r.n ? `<em>${porcento(r.r)}</em>${placar(r.w, r.l)}` : '<span class="m">sem partida</span>'}
-              ${atual === l ? '<i>você</i>' : ''}
-            </button>`;
-        })
+        .map(
+          k =>
+            `<button class="lgk${G[k].length ? '' : ' na'}" data-lv="${k}" aria-pressed="${k === l}" aria-label="Liga ${k}${G[k].length ? '' : ', sem partida'}"><img src="arte/l/${k + 3}.webp" alt=""></button>`,
+        )
         .join('')}
+      <button data-lp="1" aria-label="Próxima liga"${l === 7 ? ' disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
     </div>
     ${semDado ? `<p class="m" style="margin-top:12px">${plural(semDado, 'ranqueada antiga não diz', 'ranqueadas antigas não dizem')} em que liga foi. ${semDado === 1 ? 'Ela conta' : 'Elas contam'} no placar, mas não aqui.</p>` : ''}`;
+  if (lado && !calmo.matches) {
+    const op = { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' };
+    e.querySelector('.lgi').animate([{ transform: `translateX(${lado * 90}px) scale(.8)`, opacity: 0 }, { transform: 'none', opacity: getComputedStyle(e.querySelector('.lgi')).opacity }], op);
+    e.querySelector('.lgt').animate([{ transform: `translateX(${lado * 30}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], op);
+  }
 }
 
 $('lig').addEventListener('click', e => {
-  const b = e.target.closest('[data-lg]');
-  if (!b) return;
-  const l = +b.dataset.lg;
-  filtroLiga = filtroLiga === l ? 0 : l;
-  uso.soma('filtro:liga');
-  draw();
+  const f = e.target.closest('[data-lg]');
+  const v = e.target.closest('[data-lv]');
+  const p = e.target.closest('[data-lp]');
+  if (f) {
+    const l = +f.dataset.lg;
+    filtroLiga = filtroLiga === l ? 0 : l;
+    uso.soma('filtro:liga');
+    semPular('lig', draw);
+  } else if (v || p) {
+    const antes = ligaNaTela;
+    ligaNaTela = v ? +v.dataset.lv : Math.max(1, Math.min(7, antes + +p.dataset.lp));
+    ligas(Math.sign(ligaNaTela - antes));
+  }
 });
 
 function resumo() {
   placarDoTopo();
-  visita();
   session(streaks(atuais));
   fatos();
   fraquezas();

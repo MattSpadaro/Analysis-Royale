@@ -134,6 +134,8 @@ for (const [id, f] of [
       marcaBotao($(id), b);
       uso.soma(`parte:${aba()} ${b.textContent.toLowerCase()}`);
       f(b);
+      // a parte nova pode ser mais curta que a antiga: sem isto a tela caía no fim dela
+      scrollTo(0, 0);
       draw();
     }
   });

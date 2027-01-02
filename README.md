@@ -36,6 +36,6 @@ Servidor e banco separados dos das partidas, publicados com `npx wrangler deploy
 
 Requer o segredo `CR_TOKEN` em Settings, Secrets and variables, Actions. A chave é criada em developer.clashroyale.com com o IP `45.79.218.79` (proxy da RoyaleAPI).
 
-As artes ficam em `arte/` (personagens, cartas, ligas, escudos e emotes), geradas por `scripts/artes.py` a partir de RoyaleAPI/cr-api-assets, do Tenor e da Clash Royale Wiki. `data/topo.json` é o resumo dos tops que o robô conta com o mesmo código da página (`scripts/topo.mjs`): sem ele, o celular teria de baixar e somar todas as partidas.
+As artes ficam em `arte/` (personagens, cartas, ligas, escudos e emotes), geradas por `scripts/artes.py` a partir de RoyaleAPI/cr-api-assets, da Clash Royale Wiki e do GIPHY. `data/topo.json` é o resumo dos tops que o robô conta com o mesmo código da página (`scripts/topo.mjs`): sem ele, o celular teria de baixar e somar todas as partidas.
 
 Este material não é oficial e não é endossado pela Supercell. Veja a [Política de Conteúdo de Fãs](https://supercell.com/en/fan-content-policy/). Arte das cartas: Supercell, via RoyaleAPI/cr-api-assets.

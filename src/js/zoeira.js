@@ -377,6 +377,25 @@ function vexames(a, c, RV = [], AN = analyze(a), nivel = nivelDe(c)) {
   return V;
 }
 
+// o que conta como cada caso, dito como se a pessoa nunca tivesse visto
+const OQUE_E = {
+  barato: 'O rival leva no deck um feitiço de até 2 de elixir.',
+  barato2: 'O rival leva no deck dois ou mais feitiços de até 2 de elixir.',
+  caro: 'O rival leva no deck um feitiço de 4 ou mais de elixir.',
+  construcao: 'O rival leva no deck qualquer construção.',
+  tanque: 'O rival leva no deck uma tropa ou construção de 6 ou mais de elixir.',
+  rapido: 'O deck do rival custa em média até 3,3 de elixir.',
+  lento: 'O deck do rival custa em média 4 ou mais de elixir.',
+  nivel: 'As cartas do rival são de nível maior que as suas.',
+  espelho: 'O rival joga com a mesma carta principal que você.',
+  torre: 'O rival não usa a Princesa da Torre.',
+  tilt: 'A partida logo depois de uma derrota.',
+  trocou: 'Você perdeu, trocou de deck e jogou de novo.',
+  pressa: 'Você perdeu e entrou na próxima quase na hora.',
+  maratona: 'Da sexta partida seguida em diante, sem parar.',
+  madrugada: 'Partidas entre meia-noite e 6 da manhã.',
+};
+
 const NOME_DO_CASO = {
   barato2: 'Dois feitiços de 2',
   barato: 'Feitiço de 2',
@@ -461,10 +480,10 @@ function zoaPadrao(x, bad) {
   // a frase forte só sai quando o número sustenta: ganhar 57% não é apanhar
   if (bad && !mau)
     return diz([
-      `Ganha, mas suando: ${porcento(x.yes.r)} aqui, ${porcento(x.no.r)} no resto.`,
-      `Aqui cai de ${porcento(x.no.r)} pra ${porcento(x.yes.r)}. Ninguém viu, mas a gente viu.`,
-      `Dá pra ganhar, só não dá pra se gabar: ${porcento(x.yes.r)}, contra ${porcento(x.no.r)} no resto.`,
-      `Você ganha, mas sai de lá precisando de um abraço: ${porcento(x.yes.r)}, e no resto ${porcento(x.no.r)}.`,
+      `${q}: você ganha, mas suando. ${porcento(x.yes.r)} aqui, ${porcento(x.no.r)} no resto.`,
+      `${q} e você cai de ${porcento(x.no.r)} pra ${porcento(x.yes.r)}. Ninguém viu. A gente viu.`,
+      `${q}: dá pra ganhar, não dá pra se gabar. ${porcento(x.yes.r)}, contra ${porcento(x.no.r)} no resto.`,
+      `${q}: você ganha e sai precisando de um abraço. ${porcento(x.yes.r)}, e no resto ${porcento(x.no.r)}.`,
     ]);
   // feitiço não ganha partida sozinho: a frase vai atrás de quem joga com ele
   if (mau && x.ehCarta && isSpell(x.id) && pv < 3) {

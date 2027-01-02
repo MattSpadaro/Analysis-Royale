@@ -222,9 +222,8 @@ function suasCartas(hit) {
       'O número grande é o saldo: vitórias menos derrotas. A carta joga junto com o deck inteiro, então o mérito é dos oito.',
       L.filter(c => s(c) > 0),
       1,
-      'goblin-palmas',
     ) +
-      quadro('No prejuízo', 'Com estas você mais perdeu do que ganhou.', L.filter(c => s(c) < 0), 1, 'tronco-chora') +
+      quadro('No prejuízo', 'Com estas você mais perdeu do que ganhou.', L.filter(c => s(c) < 0), 1) +
       quadro('No zero a zero', 'Ganhou e perdeu igual.', L.filter(c => !s(c)), 1) ||
     '<p class="sub" style="padding:24px 0">Você não usou essa carta neste filtro.</p>';
 }
@@ -264,7 +263,7 @@ function cartas() {
     L.length || !q
       ? html`
         <div class="sf" data-u="${t.toLowerCase()}">
-          <div class="tte"><div><h2>${t}</h2><p class="sub">${L.length ? d : 'Nenhuma se destaca ainda.'}</p></div>${emote(L.length ? emo : 'larry-ideia')}</div>
+          <div class="tte"><div><h2>${t}</h2><p class="sub">${L.length ? d : 'Nenhuma se destaca ainda.'}</p></div>${emo && L.length ? emote(emo) : ''}</div>
           ${ordena(L).map(row).join('')}
         </div>`
       : '';
@@ -274,18 +273,18 @@ function cartas() {
         'Te atrapalham',
         `Você ganha menos quando o rival tem uma destas. Seu normal é ${normal}.`,
         all.filter(c => lado(c) < 0),
-        'barbaro-desconfia',
+        'barbaro-nariz',
       ) +
       bloco(
         'Você amassa',
         `Você ganha mais quando o rival tem uma destas. Seu normal é ${normal}.`,
         all.filter(c => lado(c) > 0),
-        'cavaleiro-festa',
+        '',
       ) +
       (resto.length
         ? html`
           <details class="mais ind" data-u="sem lado definido"${q ? ' open' : ''}>
-            <summary>${plural(resto.length, 'carta sem lado definido', 'cartas sem lado definido')}</summary>
+            ${verMais(`Ver ${plural(resto.length, 'carta sem lado definido', 'cartas sem lado definido')}`, ordena(resto).map(c => c.id))}
             <p class="sub" style="margin:0 0 14px">Apareceram pouco, ou o resultado é parecido com o seu normal.</p>
             <div class="gr gc">${ordena(resto).map(c => miniatura(c)).join('')}</div>
           </details>`

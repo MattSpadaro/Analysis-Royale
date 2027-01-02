@@ -55,9 +55,17 @@ with sync_playwright() as p:
         # resumo: sete ligas sempre, período muda o placar, liga filtra o app inteiro e solta no segundo toque
         g.click('nav a[href="#resumo"]'); g.wait_for_timeout(300); g.click("#prs [data-pr='']"); tudo = g.inner_text("#rc"); g.click("#prs [data-pr='50']"); cinq = [int(x.split()[0]) for x in g.inner_text("#rc").split("\n") if x.strip()]; assert sum(cinq) <= 50, cinq
         if g.is_visible("#lig"):
-            assert g.locator("#lig [data-lg]").count() == 7
-            if g.locator("#lig [data-lg]:enabled").count():
-                g.click("#lig [data-lg]:enabled >> nth=0"); assert "iga" in g.inner_text("#upd"), g.inner_text("#upd"); g.click("#lig [aria-pressed=true]"); assert "iga" not in g.inner_text("#upd")
+            assert g.locator("#lig [data-lv]").count() == 7
+            topo = lambda: g.evaluate("document.querySelector('#lig').getBoundingClientRect().top")
+            g.click("#lig [data-lv='1']"); assert "Liga 1" in g.inner_text("#lig h2"); g.click("#lig [data-lp='1']"); assert "Liga 2" in g.inner_text("#lig h2")
+            if g.locator("#lig .lgk:not(.na)").count():
+                g.click("#lig .lgk:not(.na) >> nth=0"); g.wait_for_timeout(300); y = topo(); g.click("#lig [data-lg]"); assert "iga" in g.inner_text("#upd"), g.inner_text("#upd"); assert abs(topo() - y) < 3, (topo(), y)
+                g.click("#lig [data-lg]"); assert "iga" not in g.inner_text("#upd")
+        # rótulo do gráfico dentro do desenho, e botão de período sem letra para fora
+        assert g.evaluate("(() => { const s = document.querySelector('#form'), b = s.getBoundingClientRect(); return [...s.querySelectorAll('text')].every(t => t.getBoundingClientRect().bottom <= b.bottom + 1) })()"), "rótulo do gráfico cortado"
+        assert g.evaluate("[...document.querySelectorAll('.sw button')].every(b => b.scrollWidth <= b.clientWidth + 1)"), "texto maior que o botão"
+        # trocar de parte com a tela lá embaixo volta ao começo, não ao fim
+        g.click('nav a[href="#desculpas"]'); g.wait_for_timeout(300); g.evaluate("scrollTo(0, 1e5)"); g.click("#dt [data-d=favor]"); assert g.evaluate("scrollY") == 0; g.click("#dt [data-d=contra]"); g.click('nav a[href="#resumo"]'); g.wait_for_timeout(300)
         quebradas = g.evaluate("[...document.images].filter(i => i.complete && !i.naturalWidth && i.src.includes('/arte/')).map(i => i.src)"); assert not quebradas, quebradas
         g.click("[data-hist]:visible"); g.wait_for_timeout(250); g.click("#shc [data-res=l]"); g.wait_for_timeout(100)
         assert g.locator("#shc .mt").count() == g.locator("#shc .mt .sc.l").count() > 0; g.click("#shc [data-res='']"); g.click("#shx"); g.wait_for_timeout(300)

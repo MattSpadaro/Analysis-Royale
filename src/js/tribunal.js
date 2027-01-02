@@ -108,7 +108,24 @@ const cartaz2 = (x, lado) => html`
     </span>
   </button>`;
 
+// botão de ver mais: diz quantas são e mostra a cara das escondidas
+const verMais = (texto, L = []) => html`
+  <summary class="vms">
+    ${L.length ? `<span class="vmi">${L.slice(0, 5).map(i => art(i)).join('')}</span>` : ''}
+    <b>${texto}</b>
+  </summary>`;
+
 const emote = (n, c = '') => `<img class="emo ${c}" src="arte/e/${n}.webp" alt="" loading="lazy">`;
+
+// na pasta do Larry: a cara da carta, o placar e quanto falta para virar pista
+const suspeita = x => html`
+  <button class="ssp" data-x="${analises.indexOf(x)}">
+    ${figura(x)}
+    <span>
+      <b>${esc(nomeDoCaso(x))}</b>
+      <span class="m">${placar(x.yes.w, x.yes.l)}, ${porcento(x.yes.r)}. No resto, ${porcento(x.no.r)}.</span>
+    </span>
+  </button>`;
 
 function larry(lado) {
   const s = lado === 'contra' ? -1 : 1;
@@ -119,13 +136,13 @@ function larry(lado) {
   return html`
     <details class="mais lry" data-u="larry">
       <summary>
-        ${emote(lado === 'contra' ? 'larry-ideia' : 'larry-unha')}
+        <img class="lar" src="arte/p/larry.webp" alt="" loading="lazy">
         <span>
           <b>${plural(L.length, 'suspeita sem prova ainda', 'suspeitas sem prova ainda')}</b>
           <span class="m">O Larry tá investigando. Toque pra ver a pasta dele.</span>
         </span>
       </summary>
-      ${L.map(x => curto(x, analises.indexOf(x))).join('')}
+      ${L.map(suspeita).join('')}
     </details>`;
 }
 
@@ -155,7 +172,7 @@ function desculpas() {
             <div class="sf" data-u="${t.toLowerCase()}">
               <div class="tte">
                 <h2>${t}</h2>
-                ${k ? '' : emote(ruim ? 'goblin-chora' : 'barbaro-siu')}
+                ${k || ruim ? '' : emote('arqueira-beijo')}
               </div>
               ${L.slice(0, 5)
                 .map(x => faixa(x, lado, C.indexOf(x)))
@@ -164,7 +181,7 @@ function desculpas() {
                 L.length > 5
                   ? html`
                     <details class="mais">
-                      <summary>Mais ${L.length - 5}</summary>
+                      ${verMais(`Ver mais ${L.length - 5}`, L.slice(5).filter(x => x.ehCarta).map(x => x.id))}
                       ${L.slice(5)
                         .map(x => faixa(x, lado, C.indexOf(x)))
                         .join('')}
@@ -177,7 +194,7 @@ function desculpas() {
       ${larry(lado)}`
     : html`
       <div class="sf vazia">
-        ${emote('larry-poca')}
+        <img class="lar gde" src="arte/p/larry.webp" alt="">
         <h2>${ruim ? 'Nada pra culpar ainda' : 'Ainda sem freguês'}</h2>
         <p class="sub">
           ${
@@ -194,7 +211,7 @@ function desculpas() {
 
 // As cartas de que a desculpa fala. Se ela já é uma carta, as que mais pesam quando vêm junto.
 function companhia(x) {
-  if (!x.ehCarta) return quais(x) && `<h3>As cartas do caso</h3>${quais(x)}`;
+  if (!x.ehCarta) return '';
   const s = x.diff < 0 ? -1 : 1;
   const L = company(x.list, x.id, 2)
     .filter(c => c.diff * s > 0 && (c.yes.w - c.yes.l) * s > 0)
@@ -216,8 +233,9 @@ const paginaDoCaso = (x, lado, i) => {
       <span class="feixe"></span>
       ${figura(x, 'g')}
       <div class="pgt">
-        <p class="pgk"><span class="ver">${veredito(x)}</span><span>${tipoDoCaso(x)}</span></p>
+        <p class="pgk"><span class="ver">${veredito(x)}</span><b>${esc(nomeDoCaso(x))}</b></p>
         <h1>${esc(zoaPadrao(x, lado === 'contra'))}</h1>
+        ${x.ehCarta ? '' : `<div class="oqe"><p>${OQUE_E[x.id] || ''}</p>${quais(x)}</div>`}
         <p class="pl">${placar(x.yes.w, x.yes.l)}<span>${porcento(x.yes.r)} aqui, ${porcento(x.no.r)} no resto</span></p>
         ${quad(x.yes, vale(x.yes))}
         <p class="ch">Chance de ser verdade, e não ${lado === 'contra' ? 'azar' : 'sorte'}: <b>${x.real ? 'confirmado' : Math.min(9, Math.round(x.sure * 10)) + ' em 10'}</b></p>
@@ -250,10 +268,30 @@ function abreCaso(lado, i) {
     title: TITULO_DO_LADO[lado],
     cheia: true,
     i,
-    html: () => `<div class="pgs">${C.map((x, k) => paginaDoCaso(x, lado, k)).join('')}</div>`,
+    html: () => html`
+      <div class="pgs">${C.map((x, k) => paginaDoCaso(x, lado, k)).join('')}</div>
+      ${
+        C.length > 1
+          ? html`
+            <button class="seta ant" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+            <button class="seta" aria-label="Próxima"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>`
+          : ''
+      }`,
     pronto() {
       const p = $('shc').querySelector('.pgs');
-      const poe = () => ($('sht').textContent = `${TITULO_DO_LADO[lado]}, ${f.i + 1} de ${C.length}`);
+      const setas = [...$('shc').querySelectorAll('.seta')];
+      const poe = () => {
+        $('sht').textContent = `${TITULO_DO_LADO[lado]}, ${f.i + 1} de ${C.length}`;
+        if (setas.length) {
+          setas[0].hidden = !f.i;
+          setas[1].hidden = f.i === C.length - 1;
+        }
+      };
+      setas.forEach((b, k) =>
+        b.addEventListener('click', () =>
+          p.scrollTo({ left: (f.i + (k ? 1 : -1)) * p.clientWidth, behavior: calmo.matches ? 'auto' : 'smooth' }),
+        ),
+      );
       p.scrollLeft = f.i * p.clientWidth;
       poe();
       // deslizar para o lado passa para a próxima; nada passa sozinho
@@ -291,7 +329,6 @@ function fraquezas() {
   $('dg').innerHTML = html`
     <div class="tte">
       <h2>${C.length ? 'O que mais te derruba' : 'Onde você se cria'}</h2>
-      ${emote(C.length ? 'rei-ri' : 'barbaro-siu')}
     </div>
     ${C.slice(0, 2)
       .map((x, i) => faixa(x, 'contra', i))

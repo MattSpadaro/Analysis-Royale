@@ -65,6 +65,13 @@ function draw() {
   mostra(aba());
 }
 
+// redesenha sem mexer no lugar do bloco em que a pessoa tocou, mesmo que o que está acima mude de altura
+function semPular(id, f) {
+  const antes = $(id).getBoundingClientRect().top;
+  f();
+  scrollBy(0, $(id).getBoundingClientRect().top - antes);
+}
+
 function vai(h, lado = 0) {
   const a = aba();
   if (h === a) {

@@ -142,7 +142,7 @@ const addCards = c => {
     CARDS[i] ??= [n, e, n];
     const r = ['common', 'rare', 'epic', 'legendary', 'champion'].indexOf(String(u[3]).toLowerCase());
     if (r >= 0) RARIDADE[i] = r;
-    ARTES[i] = u.slice(0, 3).map(x => (/^https:\/\/api-assets\.clashroyale\.com\/[\w\/.\-]+$/.test(x) ? x : null));
+    ARTES[i] = u.slice(0, 3).map((x, v) => (/^https:\/\/api-assets\.clashroyale\.com\/[\w\/.\-]+$/.test(x) ? x : ARTE_PROPRIA[i]?.[v] || null));
   }
 };
 

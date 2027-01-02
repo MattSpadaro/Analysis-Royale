@@ -4,6 +4,8 @@
 const slugCarta = en => en.toLowerCase().replace(/\./g, '').replace(/[^a-z0-9]+/g, '-');
 
 const ARTES = {};
+// evolução que o jogo ainda não entrega pela API: [comum, evolução, herói]
+const ARTE_PROPRIA = { 26000072: [null, 'arte/c/archer-queen-ev1.webp', null] };
 const RARIDADE = {}; // 0 comum, 1 rara, 2 épica, 3 lendária, 4 campeão
 
 const art = (i, v) => {

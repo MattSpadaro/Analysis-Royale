@@ -121,7 +121,7 @@ function subindo() {
       ${L.slice(0, 6).map(linhaAlta).join('') || '<p class="sub">Nada mudou muito. O topo também tem preguiça.</p>'}
       ${
         L.length > 6
-          ? `<details class="mais"><summary>Mais ${plural(L.length - 6, 'carta', 'cartas')} em alta</summary>${L.slice(6).map(linhaAlta).join('')}</details>`
+          ? `<details class="mais">${verMais(`Ver mais ${plural(L.length - 6, 'carta', 'cartas')} em alta`, L.slice(6).map(x => partesDe(x.k)[0]))}${L.slice(6).map(linhaAlta).join('')}</details>`
           : ''
       }
     </div>`;

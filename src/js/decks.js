@@ -79,7 +79,7 @@ function decksRivais() {
         poucos.length
           ? html`
             <details class="mais ind">
-              <summary>${plural(poucos.length, 'deck que apareceu pouco', 'decks que apareceram pouco')}</summary>
+              ${verMais(`Ver ${plural(poucos.length, 'deck que apareceu pouco', 'decks que apareceram pouco')}`, poucos.map(a => a.id).filter(Boolean))}
               <div class="gr gc">
                 ${poucos
                   .map(

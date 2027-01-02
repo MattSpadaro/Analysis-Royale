@@ -26,7 +26,7 @@ function repetidos() {
     ${rivais.slice(0, 5).map(linhaRival).join('')}
     ${
       rivais.length > 5
-        ? `<details class="mais"><summary>Mais ${plural(rivais.length - 5, 'rival repetido', 'rivais repetidos')}</summary>${rivais.slice(5).map(linhaRival).join('')}</details>`
+        ? `<details class="mais">${verMais(`Ver mais ${plural(rivais.length - 5, 'rival repetido', 'rivais repetidos')}`)}${rivais.slice(5).map(linhaRival).join('')}</details>`
         : ''
     }`;
 }

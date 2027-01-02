@@ -190,7 +190,7 @@ async function card(x, i, px, py, w, v = 0) {
   const U =
     SPRITE.m[i] == null
       ? [v && `data/arte/${i}-${v}.png`, `data/arte/${i}-0.png`]
-      : [v && n + (v === 2 ? '-hero' : '-ev1') + '.webp', n + '.webp'];
+      : [v && ARTE_PROPRIA[i]?.[v], v && n + (v === 2 ? '-hero' : '-ev1') + '.webp', n + '.webp'];
   for (const u of U) {
     const a = u && (await imagem(u));
     if (a) {
@@ -361,6 +361,22 @@ async function drawCaso(x, lado) {
     k.fillStyle = cvar(cor);
     k.fillRect(60 + (i % 24) * (s + 7), 1118 + Math.floor(i / 24) * (s + 7), s, s);
   });
+  text(k, 'de ' + CONTA.nome, LARGURA - 60, ALTURA - 128, 30, { ...textoApagado(), align: 'right', max: 500 });
+  foot(k);
+  return c;
+}
+
+async function drawAssalto(L) {
+  const [c, k] = board(0.41);
+  const im = await imagem('arte/p/bandit.webp');
+  if (im) {
+    const q = Math.min(860 / im.width, 600 / im.height);
+    k.drawImage(im, (LARGURA - im.width * q) / 2, 40 + (600 - im.height * q) / 2, im.width * q, im.height * q);
+  }
+  const soma = L.map(robbed).reduce((t, [fez, levou]) => t + fez - levou, 0);
+  cartaz(k, L.length === 1 ? 'Bati mais e saí sem nada.' : `Fui assaltado ${L.length} vezes. Bati mais em todas.`, 58, 670, LARGURA - 116, 290, { max: 124, base: 1 });
+  text(k, '+' + milhar(soma), 56, 1120, 130, { w: 900 });
+  text(k, 'de vida tirada a mais que os ladrões. E perdi todas.', 60, 1172, 34, { ...textoApagado(), max: LARGURA - 120 });
   text(k, 'de ' + CONTA.nome, LARGURA - 60, ALTURA - 128, 30, { ...textoApagado(), align: 'right', max: 500 });
   foot(k);
   return c;
